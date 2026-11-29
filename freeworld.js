@@ -674,7 +674,7 @@ function trainingPanel(s){
 }
 
 /* ---------- live wrestling at Buzz Arena (Phase 6) ---------- */
-var RING_Y = 1.25;
+var RING_Y = 1.28;   /* a hair above the mat (top 1.26) and the BUZZ logo (1.27), so boots are never buried or hidden under them */
 function hash32(str){ var h = 2166136261; for(var i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 function mkRng(seed){ var a = seed >>> 0; return function(){ a = (a + 0x6D2B79F5) >>> 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function shadeHex(c, k){ return (Math.min(255, Math.round(((c>>16)&255)*k)) << 16) | (Math.min(255, Math.round(((c>>8)&255)*k)) << 8) | Math.min(255, Math.round((c&255)*k)); }
@@ -689,7 +689,8 @@ function wrestlerLook(name){ var hh = hash32(name), g = GEAR[hh % GEAR.length];
 var STAND = {rx:0, rz:0, y:0, tor:0, torz:0, hx:0, aLx:-0.45, aLz:0.14, aRx:-0.45, aRz:-0.14, lLx:0, lLz:0.06, lRx:0, lRz:-0.06};
 var GUARD = {aLx:-0.95, aRx:-0.95, aLz:0.25, aRz:-0.25, tor:0.12, lLx:-0.12, lRx:0.12};
 function pz(o){ var p = {}, k; for(k in STAND) p[k] = STAND[k]; if(o) for(k in o) p[k] = o[k]; return p; }
-function makeWrestler(o){
+var gv = null, GROUND_PTS = [["lL",0,-0.83,0.25],["lL",0,-0.83,-0.2],["lR",0,-0.83,0.25],["lR",0,-0.83,-0.2],["aL",0,-1.06,0],["aR",0,-1.06,0],["hd",0,-0.1,0],["hd",0,0.55,0],["tor",0,0.05,-0.22],["tor",0,0.5,-0.22],["tor",0,0.95,-0.22],["root",0,-0.18,-0.23]];
+function makeWrestler(o){ if(!gv) gv = new T.Vector3();
   var g = new T.Group(), root = new T.Group(), sm = M(o.skin), tr = M(o.trunks), tm = M(o.trim), bt = M(o.boots), legM = o.tights ? tr : sm, top = o.shirt != null ? M(o.shirt) : sm;
   root.position.y = 1.0; g.add(root);
   box(root,0.8,0.36,0.46,tr,0,0,0); box(root,0.82,0.07,0.48,tm,0,0.18,0);
@@ -704,9 +705,9 @@ function makeWrestler(o){
   function arm(sd){ var pv = new T.Group(); pv.position.set(sd*0.58,0.88,0); tor.add(pv); box(pv,0.28,0.9,0.3,o.shirt != null ? top : sm,0,-0.45,0); box(pv,0.32,0.2,0.34,tm,0,-0.42,0); box(pv,0.3,0.1,0.32,M(0xf2f2f2),0,-0.78,0); box(pv,0.26,0.2,0.28,sm,0,-0.96,0); return pv; }
   function leg(sd){ var pv = new T.Group(); pv.position.set(sd*0.2,-0.18,0); root.add(pv); box(pv,0.36,0.82,0.4,legM,0,-0.41,0); box(pv,0.4,0.2,0.44,tm,0,-0.42,0.02); box(pv,0.4,0.38,0.5,bt,0,-0.64,0.05); return pv; }
   var aL = arm(-1), aR = arm(1), lL = leg(-1), lR = leg(1);
-  if(o.label !== false){ var lbl = label(o.name, 3.2); lbl.position.set(0,3.4,0); g.add(lbl); }
+  var lbl = null; if(o.label !== false){ lbl = label(o.name, 2.3); lbl.position.set(0,3.55,0); g.add(lbl); }
   var Q = pz(), Tg = pz(), rate = 12, wt = 0;
-  var w = {g:g, id:o.id || 0, name:o.name, walking:false, hdg:0, tw:null, ac:null, lf:null, ly:0, base:0, joints:{root:root, tor:tor, hd:hd, aL:aL, aR:aR, lL:lL, lR:lR}};
+  var w = {g:g, label:lbl, id:o.id || 0, name:o.name, walking:false, hdg:0, tw:null, ac:null, lf:null, ly:0, base:0, joints:{root:root, tor:tor, hd:hd, aL:aL, aR:aR, lL:lL, lR:lR}};
   w.set = function(p, r){ for(var k in p) Tg[k] = p[k]; rate = r || 12; };
   w.snap = function(p){ for(var k in p){ Tg[k] = p[k]; Q[k] = p[k]; } };
   w.go = function(x, z, d, now){ w.tw = {t0:now, t1:now + Math.max(0.05, d), x0:g.position.x, z0:g.position.z, x1:x, z1:z}; };
@@ -722,10 +723,23 @@ function makeWrestler(o){
     if(w.lf){ var u2 = Math.max(0, Math.min(1, (now - w.lf.t0)/(w.lf.t1 - w.lf.t0))), e2 = u2*u2*(3 - 2*u2); w.ly = w.lf.y0 + (w.lf.y1 - w.lf.y0)*e2; if(u2 >= 1) w.lf = null; }
     var ar = 0; if(w.ac){ var u3 = Math.max(0, Math.min(1, (now - w.ac.t0)/(w.ac.t1 - w.ac.t0))); ar = Math.sin(Math.PI*u3)*w.ac.h; if(u3 >= 1) w.ac = null; }
     g.position.y = w.base + w.ly + ar; g.rotation.y += C.angDiff(g.rotation.y, w.hdg) * (1 - Math.exp(-dt*9));
+    /* ground clamp: while a body tilts and drops at the same time the boots, hands, head or back can dip through the mat for a moment; lift the body so nothing ever does */
+    g.updateMatrixWorld(true); var low = 1e9, i, p;
+    for(i = 0; i < GROUND_PTS.length; i++){ p = GROUND_PTS[i]; gv.set(p[1], p[2], p[3]); w.joints[p[0]].localToWorld(gv); if(gv.y < low) low = gv.y; }
+    if(low < g.position.y + 0.02){ root.position.y += g.position.y + 0.02 - low; }
   };
   return w;
 }
 
+/* a curved block of seating: top, outer wall and inner riser only. (CylinderGeometry with thetaLength builds a pie slice whose flat top starts at the CENTRE, which covered the ring.) Angles run from +z towards +x like the rest of the arena. */
+function standGeo(r0, r1, h, a0, a1, segs){
+  var pos = [], idx = [], i, a, sx, cz;
+  for(i = 0; i <= segs; i++){ a = a0 + (a1 - a0)*i/segs; sx = Math.sin(a); cz = Math.cos(a);
+    pos.push(r0*sx,h,r0*cz, r1*sx,h,r1*cz, r1*sx,h,r1*cz, r1*sx,0,r1*cz, r0*sx,h,r0*cz, r0*sx,0,r0*cz); }
+  for(i = 0; i < segs; i++){ var b = i*6, n = (i+1)*6;
+    idx.push(b,b+1,n+1, b,n+1,n,   b+2,b+3,n+3, b+2,n+3,n+2,   b+4,n+4,n+5, b+4,n+5,b+5); }
+  var g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
 /* ---- the arena: ring, stage and ramp, stands full of fans, lights ---- */
 function buildArena(info){
   var sc = new T.Scene(); sc.background = new T.Color(0x07070c); sc.fog = new T.Fog(0x07070c, 45, 120);
@@ -749,7 +763,7 @@ function buildArena(info){
   var TIERS = 4, ARC = 2.35, bases = [], cols = [0xE01B32,0xf2f2f2,0x2f6fdb,0x15151a,0xEDBA3E,0x27ae60,0x8e44ad,0xff7a1a], skins = SKINS6;
   var barrier = new T.Mesh(new T.CylinderGeometry(9,9,1.1,40,1,true,-ARC,ARC*2), new T.MeshLambertMaterial({color:0x1e3a8a, side:T.DoubleSide})); barrier.position.y = 0.55; sc.add(barrier);
   for(var ti = 0; ti < TIERS; ti++){
-    var R = 13 + ti*2.6, H = (ti + 1)*0.9; var st = new T.Mesh(new T.CylinderGeometry(R+1.3,R+1.3,H,48,1,false,-ARC,ARC*2), M(0x22222c)); st.position.y = H/2; sc.add(st);
+    var R = 13 + ti*2.6, H = (ti + 1)*0.9; var st = new T.Mesh(standGeo(R-1.3, R+1.3, H, -ARC, ARC, 48), new T.MeshLambertMaterial({color:0x22222c, side:T.DoubleSide})); sc.add(st);
     var n = Math.floor(R*ARC*2/1.05); for(var i = 0; i < n; i++){ var th = -ARC + (i + 0.5)/n*ARC*2, rr = R - 0.2; bases.push({x:Math.sin(th)*rr, z:Math.cos(th)*rr, y:H + 0.4, ry:th + Math.PI, ph:Math.random()*6.28, k:Math.random()}); }
   }
   var bl = bases.map(function(b, i){ return [b.x,b.y,b.z,1,1,1,0,cols[(i*7 + (i>>2)) % cols.length]]; }), hl = bases.map(function(b, i){ return [b.x,b.y + 0.62,b.z,1,1,1,0,skins[(i*5) % skins.length]]; });
@@ -757,7 +771,7 @@ function buildArena(info){
   var crowd = {bases:bases, bodies:bodies, heads:heads, m:new T.Matrix4(), q:new T.Quaternion(), p:new T.Vector3(), s:new T.Vector3(1,1,1), up:new T.Vector3(0,1,0)};
   /* light beams and truss */
   var beams = []; for(var bi = 0; bi < 6; bi++){ var ang = bi/6*Math.PI*2, bx = Math.sin(ang)*10, bz = Math.cos(ang)*10, grp = new T.Group(); grp.position.set(bx,14,bz);
-    var cone = new T.Mesh(new T.ConeGeometry(2.4,13,18,1,true), new T.MeshBasicMaterial({color:bi % 2 ? 0xff5a6a : 0x7aa6ff, transparent:true, opacity:0.09, blending:T.AdditiveBlending, side:T.DoubleSide, depthWrite:false})); cone.position.y = -6.5; grp.add(cone); sc.add(grp); beams.push({g:grp, dx:-bx/10, dz:-bz/10, ph:bi}); }
+    var cone = new T.Mesh(new T.ConeGeometry(1.7,13,18,1,true), new T.MeshBasicMaterial({color:bi % 2 ? 0xff5a6a : 0x7aa6ff, transparent:true, opacity:0.04, blending:T.AdditiveBlending, side:T.DoubleSide, depthWrite:false})); cone.position.y = -6.5; grp.add(cone); sc.add(grp); beams.push({g:grp, dx:-bx/10, dz:-bz/10, ph:bi}); }
   var trussL = []; for(var li = 0; li < 14; li++){ var la = li/14*Math.PI*2; trussL.push([Math.sin(la)*8,14.3,Math.cos(la)*8,1,1,1,0,0xfff3b0]); } instanced(sc, new T.BoxGeometry(0.5,0.3,0.5), MB(0xffffff), trussL); cyl(sc,8.2,8.2,0.25,24,M(0x2a2a34),0,14.6,0);
   return {scene:sc, crowd:crowd, beams:beams};
 }
@@ -950,27 +964,50 @@ function skipIntro(wt){
   while(wt.t < wt.sc.bellT - 0.4 && guard++ < 2000) stepScript(wt, 0.05);
   wt.skipping = false;
 }
+/* how far back a camera must be so that a box (w wide, hh tall) fits the screen, whatever shape the phone is held in */
+function fitDist(cam, w, hh){ var tv = Math.tan(cam.fov*Math.PI/360), th = tv*cam.aspect; return Math.max(w/(2*th), hh/(2*tv)); }
+var RING_POSTS = [[-3.7,-3.7],[3.7,-3.7],[3.7,3.7],[-3.7,3.7]];
+/* Keeps a camera where it can actually see: inside the first row of seats (never in the crowd), and never straight behind a corner post or its pad.
+   If a post is in the way it swings round the action, the smallest amount that clears it. */
+function clearCam(tp, lk, maxR, others){
+  var targets = [lk].concat(others || []);
+  function hold(){ var r = Math.sqrt(tp.x*tp.x + tp.z*tp.z); if(r > maxR){ tp.x *= maxR/r; tp.z *= maxR/r; } }
+  function score(x, z){   /* how many of the things we want to film have a post between them and the lens */
+    var n = 0, i, k, t0, vx, vz, L2, t, cx, cz;
+    for(k = 0; k < targets.length; k++){ t0 = targets[k]; vx = t0.x - x; vz = t0.z - z; L2 = vx*vx + vz*vz; if(L2 < 1e-6) continue;
+      for(i = 0; i < 4; i++){ t = ((RING_POSTS[i][0] - x)*vx + (RING_POSTS[i][1] - z)*vz)/L2; if(t <= 0 || t >= 1) continue; cx = x + vx*t - RING_POSTS[i][0]; cz = z + vz*t - RING_POSTS[i][1]; if(cx*cx + cz*cz < 1.35*1.35){ n++; break; } } }
+    return n; }
+  hold(); var base = score(tp.x, tp.z); if(base === 0) return;
+  var ox = tp.x - lk.x, oz = tp.z - lk.z, best = base, bx = tp.x, bz = tp.z, k, sg, a, c, sn, x, z, sc;
+  for(k = 1; k <= 24 && best > 0; k++) for(sg = -1; sg <= 1; sg += 2){ a = sg*k*0.08; c = Math.cos(a); sn = Math.sin(a); x = lk.x + ox*c - oz*sn; z = lk.z + ox*sn + oz*c;
+    if(Math.sqrt(x*x + z*z) > maxR + 0.01) continue; sc = score(x, z); if(sc < best){ best = sc; bx = x; bz = z; if(best === 0) break; } }
+  tp.x = bx; tp.z = bz; if(best > 0) tp.y += 1.3;   /* cannot swing clear inside the seats: rise and look down over the pad instead */
+}
 function watchCam(wt, dt){
   var A = wt.A.g.position, B = wt.B.g.position, cam = wt.cam, tp = wt.tp, lk = wt.lp, name = wt.shotName;
-  var mx = (A.x + B.x)/2, mz = (A.z + B.z)/2, my = RING_Y + 1.5, dx = B.x - A.x, dz = B.z - A.z, dd = Math.sqrt(dx*dx + dz*dz) || 1, px = -dz/dd*wt.side, pz2 = dx/dd*wt.side;
-  if(name === "ramp" && wt.focus){ var f = wt.focus.g.position; tp.set(f.x + 5.2*wt.side, f.y + 2.3, f.z + 5.6); lk.set(f.x, f.y + 1.9, f.z); }
-  else if(name === "close"){ tp.set(mx + px*5.2, my + 0.5, mz + pz2*5.2); lk.set(mx, my, mz); }
-  else if(name === "low"){ tp.set(mx + px*3.4, RING_Y + 0.5, mz + pz2*3.4); lk.set(mx, RING_Y + 0.4, mz); }
-  else if(name === "hard"){ tp.set(8.4*wt.side, RING_Y + 1.8, 8.4); lk.set(mx, my, mz); }
-  else if(name === "crowd"){ tp.set(0, 8.6, 17.5); lk.set(0, 3.2, -3); }
-  else { wt.ang += dt*0.14; tp.set(Math.cos(wt.ang)*11.5, RING_Y + 4.8, Math.sin(wt.ang)*11.5 - 2); lk.set(mx*0.5, my - 0.4, mz*0.5); }
-  cam.position.lerp(tp, 1 - Math.exp(-dt*2.6)); wt.lk.lerp(lk, 1 - Math.exp(-dt*4)); 
+  var mx = (A.x + B.x)/2, mz = (A.z + B.z)/2, my = RING_Y + 1.5, dx = B.x - A.x, dz = B.z - A.z, dd = Math.sqrt(dx*dx + dz*dz) || 1, qx = -dz/dd, qz = dx/dd, R = wt.R.g.position;
+  var rs = (R.x - mx)*qx + (R.z - mz)*qz; if(wt.sdv === undefined || name !== wt.sdName || wt.t - wt.sdT > 3){ wt.sdv = (wt.R.g.visible && Math.abs(rs) > 0.7 && Math.abs(rs) < 4) ? (rs > 0 ? -1 : 1) : wt.side; wt.sdName = name; wt.sdT = wt.t; } var sd = wt.sdv, px = qx*sd, pz2 = qz*sd;   /* film from the side the referee is NOT on */
+  var cw = Math.max(5.8, dd + 3.8);   /* width the action needs on screen */
+  if(name === "ramp" && wt.focus){ var f = wt.focus.g.position, rd = Math.max(5, fitDist(cam, 3.2, 4.2) + 1.2); tp.set(f.x + rd*0.7*wt.side, f.y + 2.4, Math.min(f.z + rd*0.75, -7.2)); lk.set(f.x, f.y + 1.9, f.z); }   /* never from inside the ring: as they reach the ring the camera stays on the ramp side */
+  else if(name === "close"){ var cd = Math.min(15, fitDist(cam, cw, 4.2) + 1.0); tp.set(mx + px*cd, my + 0.9, mz + pz2*cd); lk.set(mx, my - 0.1, mz); clearCam(tp, lk, 11.0, [A, B]); }
+  else if(name === "low"){ var ld = Math.min(11, fitDist(cam, cw, 3.4) + 0.5); tp.set(mx + px*ld*0.85, RING_Y + 4.9, mz + pz2*ld*0.85); lk.set(mx, RING_Y + 0.8, mz); clearCam(tp, lk, 11.0, [A, B]); }   /* the pin cam: high and outside the ropes, looking down at the cover */
+  else if(name === "hard"){ var hd = Math.min(17, Math.max(10, fitDist(cam, cw + 2, 4.2) + 1.5)); tp.set(4.2*wt.side, RING_Y + 2.9, hd); lk.set(mx, my - 0.1, mz); clearCam(tp, lk, 11.0, [A, B]); }   /* from the middle of a ring side, so no corner post is in the way */
+  else if(name === "crowd"){ var zd = Math.min(26, Math.max(16, fitDist(cam, 13, 7) + 2)); tp.set(0, 8.4, zd); lk.set(0, 2.8, 0); }
+  else { wt.ang += dt*0.14; var od = Math.min(20, Math.max(10, fitDist(cam, 10, 5.5) + 1.5)); tp.set(Math.cos(wt.ang)*od, RING_Y + 6.6, Math.sin(wt.ang)*od); lk.set(mx*0.6, my - 0.6, mz*0.6); clearCam(tp, lk, 22, [A, B]); }
+  if(cam.position.distanceTo(tp) > 6){ cam.position.copy(tp); wt.lk.copy(lk); }   /* a camera cut: never fly through the ring and the wrestlers to get to the other side */
+  else { cam.position.lerp(tp, 1 - Math.exp(-dt*2.6)); wt.lk.lerp(lk, 1 - Math.exp(-dt*4)); }
   if(wt.shake > 0.01){ cam.position.x += (Math.random() - 0.5)*wt.shake; cam.position.y += (Math.random() - 0.5)*wt.shake; wt.shake *= Math.exp(-dt*5); }
   cam.lookAt(wt.lk);
 }
 function stepWatch(s, dt){
   var wt = s.watch, d = wt.done ? dt : dt*wt.speed, cam = wt.cam;
-  if(Math.abs(cam.aspect - innerWidth/innerHeight) > 0.01){ cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); }
+  if(Math.abs(cam.aspect - innerWidth/innerHeight) > 0.01){ cam.aspect = innerWidth/innerHeight; cam.fov = cam.aspect < 1 ? 70 : 52; cam.updateProjectionMatrix(); }
   if(!wt.done) stepScript(wt, d);
   wt.ex += (0.22 - wt.ex) * Math.min(1, dt*0.35); wt.cf = (wt.cf||0) + 1; if(wt.cf % 2 === 0) crowdUpdate(wt.ar.crowd, wt.clock, wt.ex); wt.clock += dt;
   wt.ar.beams.forEach(function(b){ var sw = Math.sin(wt.clock*0.6 + b.ph)*0.18; b.g.rotation.x = -(0.62 + sw)*b.dz; b.g.rotation.z = (0.62 + Math.cos(wt.clock*0.5 + b.ph)*0.18)*b.dx; });
   if(wt.audio){ wt.ca = (wt.ca||0) + dt; if(wt.ca > 0.25){ wt.ca = 0; wt.audio.crowd(wt.ex); } }
   watchCam(wt, dt);
+  var far = wt.shotName === "ring" || wt.shotName === "crowd" || wt.shotName === "ramp"; [wt.A, wt.B].forEach(function(w){ if(w.label) w.label.visible = far; });   /* name tags only on wide shots; the names are in the top bar */
 }
 function startWatch(s, info){
   closePanel(s); if(s.watch) endWatch(s, true); faceCam(s, false); s.keys = {}; s.pedal = s.pedal || {}; s.pedal.gas = s.pedal.brake = s.pedal.hb = false;
@@ -978,7 +1015,7 @@ function startWatch(s, info){
   var A = makeWrestler(Object.assign({id:1}, la)), B = makeWrestler(Object.assign({id:2}, lb)), R = makeWrestler({id:3, name:"Referee", skin:0xe0ac82, hair:0x1a1410, trunks:0x0b0b0f, trim:0xf2f2f2, boots:0x0b0b0f, tights:true, shirt:0xf2f2f2, stripes:true, label:false});
   A.style = la.style; A.finisher = la.finisher; B.style = lb.style; B.finisher = lb.finisher;
   [A, B, R].forEach(function(w){ ar.scene.add(w.g); w.g.visible = false; });
-  var cam = new T.PerspectiveCamera(52, innerWidth/innerHeight, 0.1, 220); cam.position.set(0, 9, 24);
+  var cam = new T.PerspectiveCamera(innerWidth/innerHeight < 1 ? 70 : 52, innerWidth/innerHeight, 0.1, 220); cam.position.set(0, 9, 24);
   var wt = {scene:ar.scene, cam:cam, ar:ar, A:A, B:B, R:R, info:info, t:0, i:0, speed:1, shotMode:"auto", shotName:"crowd", ang:0.6, focus:null, side:1, tp:new T.Vector3(), lp:new T.Vector3(), lk:new T.Vector3(0,3,-3), ex:0.22, shake:0, clock:0, done:false, skipping:false, mute:false, audio:null};
   s.watch = wt; s.root.classList.add("fwwatching"); var ui = watchUi(s, wt); wt.audio = makeAudio(); if(wt.audio) wt.audio.crowd(0.22);
   var rng = mkRng(hash32(String(info.id || "")+"|"+info.a+"|"+info.b));
