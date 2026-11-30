@@ -684,6 +684,53 @@ select:focus{border-color:var(--gold);outline:none}
 .ember{position:absolute;z-index:1;bottom:-6px;left:var(--x);width:4px;height:4px;border-radius:50%;background:#FF6A3D;box-shadow:0 0 8px 2px rgba(255,90,40,.7);opacity:0;pointer-events:none;animation:rise var(--w) linear var(--d) infinite}
 @keyframes rise{0%{opacity:0;transform:translate(0,0)}15%{opacity:.9}100%{opacity:0;transform:translate(14px,-210px)}}
 @media (prefers-reduced-motion:reduce){.hero img{animation:none}.ember{display:none}}
+
+/* ===== NAV + HOME LAYER (additive) ===== */
+.hm-eye{font-family:var(--display);letter-spacing:.16em;font-size:14px;color:var(--crimson)}
+.hm-welcome{padding:6px 0 14px}.hm-welcome h2{margin:2px 0 6px}
+.hm-name{margin-top:12px;max-width:420px}.hm-name label{display:block;font-weight:600;margin-bottom:6px}
+.hm-daily{display:grid;gap:4px;text-decoration:none;color:var(--rope);border-radius:16px;padding:18px;border:1px solid var(--crimson);
+  background:radial-gradient(120% 140% at 0 0,#4A0F1A,#14080B 75%);box-shadow:0 10px 30px var(--glow);margin-bottom:14px}
+.hm-tag{font-size:12px;letter-spacing:.16em;font-weight:800;color:var(--gold)}
+.hm-daily b{font-family:var(--display);font-weight:400;font-size:26px;letter-spacing:.02em}
+.hm-daily span:not(.hm-tag){color:var(--steel);font-size:15px}
+.hm-go{justify-self:start;margin-top:8px;font-style:normal;font-family:var(--display);letter-spacing:.06em;background:var(--crimson);border-radius:10px;padding:10px 20px;min-height:44px;display:inline-flex;align-items:center}
+.hm-xp{margin-bottom:6px}.hm-xp .lv{font-family:var(--display);font-size:22px}.hm-xp .xpn{color:var(--gold);font-weight:700}
+.hm-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.hm-tile{display:grid;gap:2px;align-content:start;min-height:96px;padding:14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--rope);transition:transform .15s,border-color .2s}
+.hm-tile:hover,.hm-tile:active{border-color:var(--crimson);transform:translateY(-2px)}
+.hm-tile em{font-style:normal;font-family:var(--display);width:30px;height:30px;border-radius:8px;background:var(--crimson);display:grid;place-items:center;margin-bottom:6px}
+.hm-tile b{font-family:var(--display);font-weight:400;font-size:19px;letter-spacing:.02em}.hm-tile span{color:var(--steel);font-size:13px}
+.hm-cols{display:grid;gap:0 14px;margin-top:8px}
+.hm-card{display:block;text-decoration:none;color:var(--rope)}.hm-more{display:inline-block;margin-top:8px;color:var(--gold);font-weight:700;font-size:15px}
+.bnav,.sheet{display:none}
+@media (max-width:767px){
+  body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px));overflow-x:hidden}
+  .bar nav{display:none}
+  .bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(20,8,11,.97);backdrop-filter:blur(10px);
+    border-top:2px solid var(--crimson);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .bnav a,.bnav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;background:none;border:0;color:var(--steel);text-decoration:none;font-size:11px;font-weight:700;cursor:pointer}
+  .bnav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .bnav [aria-current="page"],.bnav .on{color:#fff}.bnav [aria-current="page"] svg,.bnav .on svg{stroke:var(--crimson)}
+  .bnav [aria-current="page"]{background:linear-gradient(180deg,rgba(224,27,50,.22),transparent)}
+  .mus{bottom:calc(76px + env(safe-area-inset-bottom,0px))}.toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  .sheet{display:block;position:fixed;inset:0;z-index:60}.sheet[hidden]{display:none!important}
+  .sheet-bg{position:absolute;inset:0;background:rgba(0,0,0,.65)}
+  .sheet-box{position:absolute;left:0;right:0;bottom:0;background:#14080B;border-top:2px solid var(--crimson);border-radius:18px 18px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px));display:grid;gap:8px;animation:up .2s ease-out}
+  .sheet-h{font-family:var(--display);font-weight:400;font-size:22px;letter-spacing:.04em}
+  .sheet-box a{display:flex;align-items:center;min-height:52px;padding:0 14px;border-radius:12px;background:var(--canvas);border:1px solid var(--line);color:var(--rope);text-decoration:none;font-weight:700}
+  .sheet-box a[aria-current="page"]{border-color:var(--crimson)}
+  footer{padding-bottom:20px}
+}
+@media (min-width:768px){
+  .wrap{width:min(100% - 48px,1040px)}.hm-grid{grid-template-columns:repeat(3,1fr)}.hm-cols{grid-template-columns:1fr 1fr}
+  .bar nav{gap:2px;flex-wrap:nowrap}.bar nav a{font-size:15px;padding:8px 10px}
+}
+@media (min-width:1100px){.hm-grid{grid-template-columns:repeat(6,1fr)}}
+body:not([data-view="home"]) header{display:none}
+body[data-view="home"] .title p{max-width:38ch}
+.view.on{animation:up .25s ease-out}@keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.view.on,.sheet-box{animation:none}}
 </style>
 </head>
 <body>
@@ -725,15 +772,16 @@ select:focus{border-color:var(--gold);outline:none}
 
 <div class="bar">
   <div class="wrap">
-    <a class="logo" href="#quiz">WRESTLING <b>BUZZ</b></a>
+    <a class="logo" href="#home">WRESTLING <b>BUZZ</b></a>
     <nav aria-label="Main">
-      <a href="#quiz" data-nav="quiz">Home</a>
+      <a href="#home" data-nav="home">Home</a>
+      <a href="#quiz" data-nav="quiz">WWE Quiz</a>
       <a href="#promoter" data-nav="promoter">Promoter</a>
-      <a href="#predict" data-nav="predict">Predict</a>
-      <a href="#career" data-nav="career">Career</a>
-      <a href="#ranks" data-nav="ranks">Ranks</a>
-      <a href="#chat" data-nav="chat">Chat</a>
-      <a href="#trending" data-nav="trending">Trending</a>
+      <a href="#ranks" data-nav="ranks">Leaderboard</a>
+      <a href="#trending" data-nav="trending">News</a>
+      <a href="#chat" data-nav="chat">Community</a>
+      <a href="#predict" data-nav="predict">Predictions</a>
+      <a href="#career" data-nav="career">Locker Room</a>
       <a href="#app" data-nav="app" id="nav-app">Get App</a>
       <a href="#contact" data-nav="contact">Message</a>
     </nav>
@@ -750,8 +798,34 @@ select:focus{border-color:var(--gold);outline:none}
 
 <main class="wrap">
 
+<section id="v-home" class="view" aria-label="Home">
+  <div class="hm-welcome"><p class="hm-eye">WELCOME BACK</p><h2 id="hm-hi">Ready to enter the ring?</h2>
+    <p class="lead" style="margin:0">Your wrestling entertainment and gaming home.</p>
+    <form id="hm-name" class="hm-name" novalidate hidden><label for="hm-nm">What should we call you?</label>
+      <div class="chatrow"><input id="hm-nm" type="text" maxlength="24" autocomplete="nickname" placeholder="Your name"><button class="btn" type="submit" style="padding:10px 20px;min-height:0;font-size:19px">Save</button></div>
+    </form></div>
+  <a class="hm-daily" href="#quiz"><span class="hm-tag">DAILY CHALLENGE</span><b id="hm-dq">Play today's quiz round</b><span id="hm-dqs">10 timed questions. Earn XP and keep your streak.</span><i class="hm-go">PLAY NOW</i></a>
+  <div class="panel hm-xp"><div class="striptop"><span class="lv" id="hm-lv">Level 1</span><span class="xpn" id="hm-xp">0 XP</span></div>
+    <div class="xpbar"><i id="hm-bar" style="width:0%"></i></div><p class="stripinfo" id="hm-xpi"></p></div>
+  <h3>Jump in</h3>
+  <div class="hm-grid">
+    <a class="hm-tile" href="#quiz"><em>Q</em><b>WWE Quiz</b><span>Timed rounds, XP</span></a>
+    <a class="hm-tile" href="#promoter"><em>P</em><b>Promoter Mode</b><span>Build your company</span></a>
+    <a class="hm-tile" href="#predict"><em>V</em><b>Predictions</b><span>Call the next show</span></a>
+    <a class="hm-tile" href="#ranks"><em>#</em><b>Leaderboard</b><span>Weekly and all-time</span></a>
+    <a class="hm-tile" href="#trending"><em>N</em><b>WWE News</b><span>What is trending</span></a>
+    <a class="hm-tile" id="hm-chat" href="#chat"><em>C</em><b>Community</b><span>Locker Room chat</span></a>
+  </div>
+  <div class="hm-cols">
+    <a class="card hm-card" href="#promoter"><h4>Promoter Mode</h4><p class="hint">Sign superstars, manage contracts and run your own promotion.</p><span class="hm-more">Open dashboard</span></a>
+    <a class="card hm-card" href="#ranks"><h4>Leaderboard</h4><p class="hint">See where you stand this week and across all time.</p><span class="hm-more">View rankings</span></a>
+    <a class="card hm-card" href="#trending"><h4>Trending news</h4><p class="hint">Fresh WWE stories and posts from the Buzz team.</p><span class="hm-more">Read the news</span></a>
+    <a class="card hm-card" href="#career"><h4>Your Locker Room</h4><p class="hint">Badges, stats and your career progress.</p><span class="hm-more">Open profile</span></a>
+  </div>
+</section>
+
 <!-- ===================== QUIZ ===================== -->
-<section id="v-quiz" class="view" aria-label="Home">
+<section id="v-quiz" class="view" aria-label="WWE Quiz">
 
   <!-- latest highlights, posted by admins -->
   <div class="watch" id="watch" hidden>
@@ -1361,6 +1435,18 @@ select:focus{border-color:var(--gold);outline:none}
   <span id="mus-t">Music</span>
 </button>
 
+<nav class="bnav" id="bnav" aria-label="Primary">
+  <a href="#home" data-nav="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
+  <a href="#quiz" data-nav="quiz"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg><span>Quiz</span></a>
+  <a href="#promoter" data-nav="promoter"><svg viewBox="0 0 24 24"><path d="M4 20V8l8-4 8 4v12M9 20v-6h6v6"/></svg><span>Promoter</span></a>
+  <a href="#ranks" data-nav="ranks"><svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0zM5 5H3v2a3 3 0 0 0 3 3M19 5h2v2a3 3 0 0 1-3 3M12 13v4M8 20h8"/></svg><span>Ranks</span></a>
+  <button type="button" id="bn-more" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>More</span></button>
+</nav>
+<div class="sheet" id="sheet" hidden><div class="sheet-bg" id="sheet-bg"></div>
+  <div class="sheet-box" role="dialog" aria-label="More"><b class="sheet-h">More</b>
+    <a href="#trending" data-nav="trending">WWE News</a><a href="#chat" data-nav="chat" id="sh-chat">Community</a>
+    <a href="#predict" data-nav="predict">Predictions</a><a href="#career" data-nav="career">Profile / Locker Room</a>
+    <a href="#app" data-nav="app">Get the app</a><a href="#contact" data-nav="contact">Message us</a></div></div>
 <footer>
   <div class="wrap">Wrestling Buzz is a fan-made community site and isn't affiliated with WWE. <a class="admin-foot" href="#admin">Admin</a></div>
 </footer>
@@ -2271,17 +2357,17 @@ try{
    ROUTER
    ===================================================================== */
 var adminOpen = false;
-var VIEWS = ["quiz","promoter","predict","career","ranks","chat","trending","contact","app","admin"];
+var VIEWS = ["home","quiz","promoter","predict","career","ranks","chat","trending","contact","app","admin"];
 function route(){
-  var h = (location.hash||"#quiz").replace("#","");
+  var h = (location.hash||"#home").replace("#","");
   if(h.indexOf("news-")===0) h = "trending";
   if(h.indexOf("promoter")===0) h = "promoter";
-  if(VIEWS.indexOf(h)<0) h="quiz";
+  if(VIEWS.indexOf(h)<0) h="home";
   VIEWS.forEach(function(n){ $("v-"+n).classList.toggle("on", n===h); });
   document.querySelectorAll("[data-nav]").forEach(function(a){
     if(a.getAttribute("data-nav")===h) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current");
   });
-  var names = {quiz:"Wrestling Buzz", promoter:"Promoter Mode", predict:"Predict", career:"Your career", ranks:"Leaderboard", chat:"Locker Room", trending:"Trending", contact:"Message us", app:"Get the app", admin:"Admin"};
+  var names = {home:"Wrestling Buzz", quiz:"WWE Quiz", promoter:"Promoter Mode", predict:"Predict", career:"Your career", ranks:"Leaderboard", chat:"Locker Room", trending:"Trending", contact:"Message us", app:"Get the app", admin:"Admin"};
   document.title = names[h] + " | Wrestling Buzz";
   adminOpen = (h==="admin");
   if(h!=="quiz"){ stopTimer(); stopWatch(); }
@@ -3949,14 +4035,14 @@ $("qc-all").addEventListener("change", renderAudit);
    No names, emails or phone numbers are stored.
    ===================================================================== */
 var statsTimer = 0, lastPing = 0, lastPingPage = "";
-var PAGE_LABELS = {quiz:"Quiz", promoter:"Promoter", predict:"Predict", career:"Career", ranks:"Leaderboard", chat:"Chat", trending:"Trending", contact:"Message us", admin:"Admin"};
+var PAGE_LABELS = {home:"Home", quiz:"Quiz", promoter:"Promoter", predict:"Predict", career:"Career", ranks:"Leaderboard", chat:"Chat", trending:"Trending", contact:"Message us", admin:"Admin"};
 
 function statsConfigured(){ return !!(SUPABASE_URL && SUPABASE_KEY); }
 function currentView(){
-  var h = (location.hash||"#quiz").replace("#","");
+  var h = (location.hash||"#home").replace("#","");
   if(h.indexOf("news-")===0) h = "trending";
   if(h.indexOf("promoter")===0) h = "promoter";
-  return VIEWS.indexOf(h)<0 ? "quiz" : h;
+  return VIEWS.indexOf(h)<0 ? "home" : h;
 }
 function pingStats(force){
   if(!statsConfigured() || document.hidden) return;
@@ -5810,9 +5896,63 @@ document.addEventListener("visibilitychange", function(){
 route();
 
 </script>
+<script>
+(function(){
+  var sheet=document.getElementById("sheet"), more=document.getElementById("bn-more");
+  function closeSheet(){ sheet.hidden=true; more.setAttribute("aria-expanded","false"); }
+  more.addEventListener("click",function(){ sheet.hidden=!sheet.hidden; more.setAttribute("aria-expanded",String(!sheet.hidden)); });
+  document.getElementById("sheet-bg").addEventListener("click",closeSheet);
+  sheet.addEventListener("click",function(e){ if(e.target.closest("a")) closeSheet(); });
+  document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeSheet(); });
+  try{ if(!chatConfigured()){ ["hm-chat","sh-chat"].forEach(function(i){ var n=document.getElementById(i); if(n) n.hidden=true; }); } }catch(e){}
+  function paintHome(){
+    try{
+      var L=levelFor(PROF.xp), N=nextLevel(L);
+      document.getElementById("hm-lv").textContent="Level "+L.n+": "+L.t;
+      document.getElementById("hm-xp").textContent=PROF.xp+" XP";
+      document.getElementById("hm-bar").style.width=Math.round(levelPct()*100)+"%";
+      var bits=[N?(N.xp-PROF.xp)+" XP to Level "+N.n:"Top level reached"], s=liveStreak();
+      if(s>0) bits.push(s+"-day streak");
+      document.getElementById("hm-xpi").textContent=bits.join("   |   ");
+      var played=PROF.lastPlay===todayStr();
+      document.getElementById("hm-dq").textContent=played?"Play another round":"Play today's quiz round";
+      document.getElementById("hm-dqs").textContent=played?"Daily bonus claimed. Keep climbing the ranks.":"10 timed questions. Earn XP and keep your streak.";
+      var nm=""; try{ nm=(store(NAME_KEY)||"").trim().split(/\s+/)[0].slice(0,24); }catch(e){}
+      var hr=new Date().getHours(), g=hr<12?"Good morning":(hr<17?"Good afternoon":"Good evening");
+      document.getElementById("hm-hi").textContent=nm?(g+", "+nm):g;
+      document.getElementById("hm-name").hidden=!!nm;
+    }catch(e){}
+  }
+  function sync(){
+    var h=(location.hash||"#home").replace("#","");
+    if(h.indexOf("news-")===0) h="trending"; if(h.indexOf("promoter")===0) h="promoter";
+    if(typeof VIEWS!=="undefined" && VIEWS.indexOf(h)<0) h="home";
+    document.body.setAttribute("data-view",h);
+    more.classList.toggle("on",["trending","chat","predict","career","app","contact","vip","legends"].indexOf(h)>=0);
+    if(h==="home") paintHome();
+  }
+  /* vip.js and legends.js add their own links to the top nav; mirror them into the More sheet for phones */
+  function addExtras(){
+    var known={}; document.querySelectorAll("#sheet [data-nav],#bnav [data-nav]").forEach(function(a){ known[a.getAttribute("data-nav")]=1; });
+    var box=document.querySelector("#sheet .sheet-box");
+    document.querySelectorAll("nav[aria-label=Main] [data-nav]").forEach(function(a){
+      var k=a.getAttribute("data-nav"); if(known[k]||k==="home") return; known[k]=1;
+      var c=document.createElement("a"); c.href=a.getAttribute("href"); c.setAttribute("data-nav",k); c.textContent=a.textContent; box.appendChild(c);
+    });
+  }
+  document.getElementById("hm-name").addEventListener("submit",function(e){
+    e.preventDefault(); var v=document.getElementById("hm-nm").value.replace(/\s+/g," ").trim().slice(0,24);
+    if(!v) return; try{ store(NAME_KEY,v); }catch(x){} paintHome();
+  });
+  window.addEventListener("hashchange",function(){ closeSheet(); sync(); });
+  window.addEventListener("load",function(){ addExtras(); sync(); if(typeof route==="function" && document.querySelector("#sheet [data-nav]")) route(); });
+  sync();
+})();
+</script>
 <script src="vip.js"></script>
 <script src="legends.js"></script>
 <script src="music-bg.js"></script>
 <script src="freeworld.js"></script>
+<script src="freeworld-social.js"></script>
 </body>
 </html>
