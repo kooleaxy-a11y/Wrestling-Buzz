@@ -23,14 +23,23 @@ function money(n){ return "B "+Number(n).toLocaleString(); }
 function stop(){ clearInterval(timer); timer = 0; }
 function close(){ stop(); if(panelEl) panelEl.dispatchEvent(new Event("fwclose")); if(panelEl && panelEl.parentNode) panelEl.parentNode.removeChild(panelEl); panelEl = null; }
 
+/* Free World's own CSS stretches every .fwbtn inside a panel to 100% width, which squeezed the text box to nothing; these rules override that here only */
+function css(){
+  if(document.getElementById("fw-social-css")) return;
+  var st = h("style"); st.id = "fw-social-css";
+  st.textContent = "#fw-social .fwbtn{display:inline-flex;align-items:center;justify-content:center;width:auto;min-width:0;margin:0;padding:10px 16px;flex:none}"+
+    "#fw-social .fwtabs .fwbtn,#fw-social .fwtwo .fwbtn{flex:1}#fw-social input{font-family:inherit;box-sizing:border-box}"+
+    "#fw-social .fwsend{min-width:88px}";
+  document.head.appendChild(st);
+}
 function open(){
-  if(panelEl || !root) return;
+  if(panelEl || !root) return; css();
   panelEl = h("div","fwpanel"); panelEl.id = "fw-social";
   var box = h("div","fwbox"); box.style.cssText = "display:flex;flex-direction:column;gap:8px;height:min(560px,88dvh)";
   panelEl.appendChild(box);
   var top = h("div"); top.style.cssText = "display:flex;justify-content:space-between;align-items:center";
   top.appendChild(h("h3","","City chat")); var x = h("button","fwbtn","Close"); x.type = "button"; x.addEventListener("click", close); top.appendChild(x); box.appendChild(top);
-  var tabs = h("div"); tabs.style.cssText = "display:flex;gap:6px";
+  var tabs = h("div","fwtabs"); tabs.style.cssText = "display:flex;gap:6px";
   var tChat = h("button","fwbtn red","Chat"), tPl = h("button","fwbtn","Players"); tChat.type = tPl.type = "button"; tabs.appendChild(tChat); tabs.appendChild(tPl); box.appendChild(tabs);
   var list = h("div"); list.style.cssText = "flex:1;min-height:0;overflow-y:auto;background:#0b0b0d;border:1px solid #2a2a30;border-radius:10px;padding:8px"; list.setAttribute("aria-live","polite"); box.appendChild(list);
   var pv = h("div"); pv.style.cssText = "flex:1;min-height:0;display:none;flex-direction:column;gap:8px"; box.appendChild(pv);
@@ -43,9 +52,9 @@ function open(){
   var msg = h("p"); msg.style.cssText = "font-size:13px;min-height:1.2em;margin:0;color:#EDBA3E"; box.appendChild(msg);
   var form = h("div"); form.style.cssText = "display:flex;gap:8px";
   var inp = h("input"); inp.type = "text"; inp.maxLength = 200; inp.placeholder = "Say something..."; inp.setAttribute("aria-label","Message");
-  inp.style.cssText = "flex:1;min-width:0;background:#0b0b0d;border:2px solid #2a2a30;border-radius:10px;padding:10px;color:#fff;font-size:16px";
+  inp.style.cssText = "flex:1 1 auto;min-width:0;width:100%;background:#0b0b0d;border:2px solid #2a2a30;border-radius:10px;padding:10px;color:#fff;font-size:16px";
   ["keydown","keyup","keypress"].forEach(function(k){ inp.addEventListener(k, function(e){ e.stopPropagation(); }); });
-  var send = h("button","fwbtn red","Send"); send.type = "button"; form.appendChild(inp); form.appendChild(send); box.appendChild(form);
+  var send = h("button","fwbtn red fwsend","Send"); send.type = "button"; form.appendChild(inp); form.appendChild(send); box.appendChild(form);
   root.appendChild(panelEl);
 
   var seen = {}, tab = "chat", plTimer = 0, qT = 0, plBusy = false;
@@ -124,7 +133,7 @@ function open(){
         m2.style.color = "#3fbf7f"; m2.textContent = "Sent "+money(n)+" to "+name+"."; setTimeout(function(){ ov.remove(); }, 1200);
       }).catch(function(e){ m2.style.color = "#ff5468"; m2.textContent = why(e); go.disabled = false; });
     });
-    var rw = h("div"); rw.style.cssText = "display:flex;gap:8px"; rw.appendChild(go); rw.appendChild(cn); b.appendChild(rw);
+    var rw = h("div","fwtwo"); rw.style.cssText = "display:flex;gap:8px"; rw.appendChild(go); rw.appendChild(cn); b.appendChild(rw);
     ov.appendChild(b); panelEl.appendChild(ov);
   }
 }
