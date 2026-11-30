@@ -1,8 +1,8 @@
-/* WRESTLING BUZZ FREE WORLD, Phase 7: day and night (morning, afternoon, evening, night), on top of Phase 6 live wrestling in Buzz Arena, Phase 5 driving, a bigger road network and parking, Phase 4 shops (BUZZ CASH checked on the server), Phase 3 locations, Phase 2 multiplayer and the Phase 1 city.
+/* WRESTLING BUZZ FREE WORLD, Phase 8: a bigger map with an outer highway, country lanes and diagonal avenues, on top of Phase 7 day and night, and Phase 6 live wrestling in Buzz Arena, Phase 5 driving, a bigger road network and parking, Phase 4 shops (BUZZ CASH checked on the server), Phase 3 locations, Phase 2 multiplayer and the Phase 1 city.
    Needs three.min.js (r128) and fw-core.js, both loaded on demand when a player enters Free World. */
 (function(){
 "use strict";
-var VERSION = "phase-7", GFX_KEY = "wb_fw_gfx", T = null, C = null, A = null;   /* T = THREE, C = FWCore, A = active session */
+var VERSION = "phase-8", GFX_KEY = "wb_fw_gfx", T = null, C = null, A = null;   /* T = THREE, C = FWCore, A = active session */
 function h(tag, cls, text){ var e = document.createElement(tag); if(cls) e.className = cls; if(text!==undefined) e.textContent = text; return e; }
 function isTouch(){ return window.matchMedia && matchMedia("(pointer:coarse)").matches; }
 function loadScript(src){ return new Promise(function(ok, no){ var s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = function(){ no(new Error("load "+src)); }; document.head.appendChild(s); }); }
@@ -71,11 +71,20 @@ function buildCity(scene){
   var W = C.WORLD, g = new T.Group(); scene.add(g);
   var ground = new T.Mesh(new T.PlaneGeometry(520,520), M(0x4cae6c)); ground.rotation.x = -Math.PI/2; g.add(ground);
   var road = M(0x2b2d33), side = M(0xc9ccd3);
-  box(g,212,0.1,12,road,0,0.05,0); box(g,12,0.1,212,road,0,0.05,0);   /* the two main roads */
+  box(g,342,0.1,12,road,0,0.05,0); box(g,12,0.1,342,road,0,0.05,0);   /* the two main roads, out to the outer highway */
   box(g,212,0.1,12,road,0,0.05,-100); box(g,212,0.1,12,road,0,0.05,100); box(g,12,0.1,212,road,-100,0.05,0); box(g,12,0.1,212,road,100,0.05,0);   /* the ring road */
+  box(g,282,0.1,12,road,0,0.05,-165); box(g,282,0.1,12,road,0,0.05,165); box(g,12,0.1,282,road,-165,0.05,0); box(g,12,0.1,282,road,165,0.05,0);   /* the outer highway (corners cut off, see the diagonal roads below) */
+  box(g,342,0.1,12,road,0,0.05,-132); box(g,342,0.1,12,road,0,0.05,132); box(g,12,0.1,342,road,-132,0.05,0); box(g,12,0.1,342,road,132,0.05,0);   /* country lanes */
+  W.segs.forEach(function(sg){ var dx = sg.bx - sg.ax, dz = sg.bz - sg.az, len = Math.sqrt(dx*dx + dz*dz), rb = box(g, len, 0.1, sg.w, road, (sg.ax + sg.bx)/2, 0.05, (sg.az + sg.bz)/2); rb.rotation.y = -Math.atan2(dz, dx); });   /* diagonal avenues */
   [-7.5,7.5].forEach(function(z){ box(g,184,0.16,3,side,0,0.08,z); }); [-7.5,7.5].forEach(function(x){ box(g,3,0.16,184,side,x,0.08,0); });
-  var dh = [], dv = [];
-  for(var i=-88;i<=88;i+=8){ if(Math.abs(i)>=18){ dh.push([i,0.11,0]); dv.push([0,0.11,i]); } if(Math.abs(i)>=10){ dh.push([i,0.11,-100],[i,0.11,100]); dv.push([-100,0.11,i],[100,0.11,i]); } }
+  var dh = [], dv = [], dd = [];
+  function clearOfCrossings(t){ var a = Math.abs(t); return !((a > 92 && a < 108) || (a > 120 && a < 140) || (a > 156 && a < 174)); }
+  for(var i = -168; i <= 168; i += 8){
+    if(Math.abs(i) >= 18 && clearOfCrossings(i)){ dh.push([i,0.11,0]); dv.push([0,0.11,i]); }
+    if(Math.abs(i) >= 10 && clearOfCrossings(i)){ [-100,100,-132,132,-165,165].forEach(function(c){ if(Math.abs(c) === 165 && Math.abs(i) > 136) return; dh.push([i,0.11,c]); dv.push([c,0.11,i]); }); }
+  }
+  W.segs.forEach(function(sg){ var dx = sg.bx - sg.ax, dz = sg.bz - sg.az, len = Math.sqrt(dx*dx + dz*dz), rot = -Math.atan2(dz, dx); for(var u = 14; u < len - 12; u += 8) dd.push([sg.ax + dx*u/len, 0.115, sg.az + dz*u/len, 1, 1, 1, rot]); });
+  instanced(g, new T.BoxGeometry(3,0.02,0.3), MB(0xffffff), dd);
   instanced(g, new T.BoxGeometry(3,0.02,0.3), MB(0xffffff), dh); instanced(g, new T.BoxGeometry(0.3,0.02,3), MB(0xffffff), dv);
   var plaza = new T.Mesh(new T.CircleGeometry(16,40), M(0xdcd5c6)); plaza.rotation.x = -Math.PI/2; plaza.position.y = 0.2; g.add(plaza);
   var ring = new T.Mesh(new T.RingGeometry(10,10.7,40), MB(0xE01B32)); ring.rotation.x = -Math.PI/2; ring.position.y = 0.22; g.add(ring);
@@ -95,11 +104,13 @@ function buildCity(scene){
   var bl = [];
   W.parking.forEach(function(b){ var sn = Math.sin(b.rot), cs = Math.cos(b.rot); function L(lx, lz, sx, sz){ bl.push([b.x + lx*cs + lz*sn, 0.115, b.z - lx*sn + lz*cs, sx, 1, sz, b.rot]); } L(1.5,0,0.12,5.4); L(-1.5,0,0.12,5.4); L(0,2.7,3.1,0.12); L(0,-2.7,3.1,0.12); });
   instanced(g, new T.BoxGeometry(1,0.02,1), MB(0xffffff), bl);
-  /* houses */
-  var hc = [[0xe8d9b8,0xb5483a],[0xc9d6e3,0x5a6a8a],[0xe3c9c9,0x7a3a3a],[0xd6e3c9,0x4a6a4a]];
-  W.boxes.filter(function(b){ return b.id==="house"; }).forEach(function(b, i){ var c = hc[i%4], f = b.z < 0 ? 1 : -1, hg = new T.Group(); g.add(hg);
-    box(hg,b.w,5,b.d,M(c[0]),b.x,2.5,b.z); box(hg,b.w+1,0.8,b.d+1,M(c[1]),b.x,5.4,b.z); box(hg,b.w-2.5,1.6,b.d-1.5,M(c[1]),b.x,6.6,b.z);
-    box(hg,1.6,2.8,0.3,M(0x5a3a1f),b.x,1.4,b.z+f*b.d/2); [-1,1].forEach(function(sd){ box(hg,1.8,1.6,0.3,WIN(),b.x+sd*3.4,2.8,b.z+f*b.d/2); }); });
+  /* houses (drawn in bulk: a few instanced meshes however many houses there are) */
+  var hc = [[0xe8d9b8,0xb5483a],[0xc9d6e3,0x5a6a8a],[0xe3c9c9,0x7a3a3a],[0xd6e3c9,0x4a6a4a]], hbody = [], hroofA = [], hroofB = [], hdoor = [], hwinL = [], hwinD = [];
+  W.boxes.filter(function(b){ return b.id === "house"; }).forEach(function(b, i){ var c = hc[i%4], f = b.z < 0 ? 1 : -1;
+    hbody.push([b.x,2.5,b.z,1,1,1,0,c[0]]); hroofA.push([b.x,5.4,b.z,1,1,1,0,c[1]]); hroofB.push([b.x,6.6,b.z,1,1,1,0,c[1]]); hdoor.push([b.x,1.4,b.z + f*b.d/2]);
+    [-1,1].forEach(function(sd){ ((WIN_N++ % 5) < 3 ? hwinL : hwinD).push([b.x + sd*3.4,2.8,b.z + f*b.d/2]); }); });
+  WIN(); instanced(g, new T.BoxGeometry(12,5,10), M(0xffffff), hbody); instanced(g, new T.BoxGeometry(13,0.8,11), M(0xffffff), hroofA); instanced(g, new T.BoxGeometry(9.5,1.6,8.5), M(0xffffff), hroofB);
+  instanced(g, new T.BoxGeometry(1.6,2.8,0.3), M(0x5a3a1f), hdoor); instanced(g, new T.BoxGeometry(1.8,1.6,0.3), WIN_LIT, hwinL); instanced(g, new T.BoxGeometry(1.8,1.6,0.3), WIN_DIM, hwinD);
   /* buildings */
   function building(o){
     var f = o.face, fz = o.z + f*o.d/2, bg = new T.Group(); g.add(bg);
@@ -1151,6 +1162,7 @@ function drawMap(s){
   var c = document.getElementById("fw-map"), x = c.getContext("2d"), W = C.WORLD, SPAN = (W.bounds.maxX-W.bounds.minX), S = c.width/SPAN, ox = c.width/2, oy = c.height/2;
   x.clearRect(0,0,c.width,c.height); x.fillStyle = "#1f5c34"; x.fillRect(0,0,c.width,c.height); x.fillStyle = "#3a3d45";
   W.roads.forEach(function(r){ x.fillRect(ox+r.x0*S, oy+r.z0*S, (r.x1-r.x0)*S, (r.z1-r.z0)*S); });
+  x.strokeStyle = "#3a3d45"; W.segs.forEach(function(sg){ x.lineWidth = sg.w*S; x.beginPath(); x.moveTo(ox+sg.ax*S, oy+sg.az*S); x.lineTo(ox+sg.bx*S, oy+sg.bz*S); x.stroke(); });
   x.fillStyle = "#cfc8b8"; x.beginPath(); x.arc(ox,oy,16*S,0,7); x.fill(); x.fillStyle = "#4fc3f7"; x.beginPath(); x.arc(ox,oy,8*S,0,7); x.fill();
   W.boxes.forEach(function(b){ if(b.id==="bench"||b.id==="car") return; x.fillStyle = b.id==="house" ? "#8a8a95" : "#E01B32"; x.fillRect(ox+b.x0*S, oy+b.z0*S, b.w*S, b.d*S); });
   x.fillStyle = "#ffffff"; W.parking.forEach(function(b){ x.fillRect(ox+b.x*S-1.5, oy+b.z*S-1.5, 3, 3); });
