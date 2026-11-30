@@ -5,7 +5,7 @@
 var PLAYER_R = 0.5, WALK = 3.6, RUN = 7.2, TURN = 10, ACCEL = 10;
 /* x runs east, z runs south. Boxes are centred: {x,z,w (east-west size),d (north-south size)}. */
 var WORLD = {
-  bounds: {minX:-118, maxX:118, minZ:-118, maxZ:118},
+  bounds: {minX:-190, maxX:190, minZ:-190, maxZ:190},
   spawn: {x:0, z:12},
   boxes: [
     {id:"motors",   x:-42, z:-24, w:26, d:18},
@@ -18,6 +18,10 @@ var WORLD = {
     /* a few houses between the town and the ring road */
     {id:"house", x:-72, z:-40, w:12, d:10}, {id:"house", x:-72, z:38, w:12, d:10}, {id:"house", x:72, z:-36, w:12, d:10}, {id:"house", x:72, z:42, w:12, d:10},
     {id:"house", x:-72, z:64, w:12, d:10}, {id:"house", x:72, z:66, w:12, d:10}, {id:"house", x:-32, z:70, w:12, d:10}, {id:"house", x:34, z:72, w:12, d:10},
+    {id:"house", x:-118, z:-45, w:12, d:10}, {id:"house", x:-118, z:-85, w:12, d:10}, {id:"house", x:-118, z:45, w:12, d:10}, {id:"house", x:-118, z:85, w:12, d:10},
+    {id:"house", x:118, z:-45, w:12, d:10}, {id:"house", x:118, z:-85, w:12, d:10}, {id:"house", x:118, z:45, w:12, d:10}, {id:"house", x:118, z:85, w:12, d:10},
+    {id:"house", x:-45, z:-118, w:12, d:10}, {id:"house", x:-85, z:-118, w:12, d:10}, {id:"house", x:45, z:-118, w:12, d:10}, {id:"house", x:85, z:-118, w:12, d:10},
+    {id:"house", x:-45, z:118, w:12, d:10}, {id:"house", x:-85, z:118, w:12, d:10}, {id:"house", x:45, z:118, w:12, d:10}, {id:"house", x:85, z:118, w:12, d:10},
     /* parked cars */
     {id:"car", x:17, z:-13, w:4.4, d:2.2}, {id:"car", x:23, z:-13, w:4.4, d:2.2}, {id:"car", x:29, z:-13, w:4.4, d:2.2},
     {id:"car", x:-17, z:13, w:4.4, d:2.2}, {id:"car", x:-23, z:13, w:4.4, d:2.2}, {id:"car", x:-29, z:13, w:4.4, d:2.2}
@@ -50,10 +54,16 @@ WORLD.posts = [];
 })();
 /* drivable surfaces (anywhere else is grass, which slows cars down) */
 WORLD.roads = [
-  {x0:-106,x1:106,z0:-6,z1:6}, {x0:-6,x1:6,z0:-106,z1:106},                                            /* the two main roads */
+  {x0:-171,x1:171,z0:-6,z1:6}, {x0:-6,x1:6,z0:-171,z1:171},                                            /* the two main roads, out to the outer highway */
   {x0:-106,x1:106,z0:-106,z1:-94}, {x0:-106,x1:106,z0:94,z1:106}, {x0:-106,x1:-94,z0:-106,z1:106}, {x0:94,x1:106,z0:-106,z1:106},   /* the ring road */
-  {x0:12,x1:34,z0:-16.25,z1:-9.75}, {x0:-34,x1:-12,z0:9.75,z1:16.25}                                  /* the two parking lots */
+  {x0:12,x1:34,z0:-16.25,z1:-9.75}, {x0:-34,x1:-12,z0:9.75,z1:16.25},                                 /* the two parking lots */
+  {x0:-141,x1:141,z0:-171,z1:-159}, {x0:-141,x1:141,z0:159,z1:171}, {x0:-171,x1:-159,z0:-141,z1:141}, {x0:159,x1:171,z0:-141,z1:141},   /* the outer highway (its corners are cut off, see below) */
+  {x0:-171,x1:171,z0:126,z1:138}, {x0:-171,x1:171,z0:-138,z1:-126}, {x0:126,x1:138,z0:-171,z1:171}, {x0:-138,x1:-126,z0:-171,z1:171}       /* country lanes */
 ];
+/* four diagonal avenues from the corners of the ring road out to the cut corners of the outer highway */
+WORLD.segs = [{ax:100,az:100,bx:150,bz:150,w:12}, {ax:-100,az:100,bx:-150,bz:150,w:12}, {ax:100,az:-100,bx:150,bz:-150,w:12}, {ax:-100,az:-100,bx:-150,bz:-150,w:12},
+  /* the corners of the outer highway are cut off, so every bend is a gentle 45 degrees and each avenue meets the highway at a right angle */
+  {ax:165,az:135,bx:135,bz:165,w:12}, {ax:-165,az:135,bx:-135,bz:165,w:12}, {ax:165,az:-135,bx:135,bz:-165,w:12}, {ax:-165,az:-135,bx:-135,bz:-165,w:12}];
 WORLD.plazaR = 16;
 /* approved places where your car can be parked and spawned (rot = direction the car faces) */
 WORLD.parking = [
@@ -63,11 +73,37 @@ WORLD.parking = [
   {name:"Headquarters", x:46, z:4.2, rot:-Math.PI/2}, {name:"Headquarters", x:38, z:4.2, rot:-Math.PI/2},
   {name:"Buzz Arena", x:4.2, z:-40, rot:Math.PI}, {name:"Buzz Arena", x:-4.2, z:-40, rot:0}
 ];
-function onRoad(x, z){
-  if(x*x+z*z < WORLD.plazaR*WORLD.plazaR) return true;
-  for(var i=0;i<WORLD.roads.length;i++){ var r = WORLD.roads[i]; if(x>=r.x0 && x<=r.x1 && z>=r.z0 && z<=r.z1) return true; }
+/* how far past the edge of a road a point may be and still count (m = 0: exactly on it) */
+function nearRoad(x, z, m){
+  var i, r, sg, dx, dz, L2, t, cx, cz;
+  for(i=0;i<WORLD.roads.length;i++){ r = WORLD.roads[i]; if(x>=r.x0-m && x<=r.x1+m && z>=r.z0-m && z<=r.z1+m) return true; }
+  for(i=0;i<WORLD.segs.length;i++){ sg = WORLD.segs[i]; dx = sg.bx-sg.ax; dz = sg.bz-sg.az; L2 = dx*dx+dz*dz; t = Math.max(0, Math.min(1, ((x-sg.ax)*dx + (z-sg.az)*dz)/L2)); cx = sg.ax+dx*t-x; cz = sg.az+dz*t-z; if(cx*cx+cz*cz <= (sg.w/2+m)*(sg.w/2+m)) return true; }
   return false;
 }
+function onRoad(x, z){
+  if(x*x+z*z < WORLD.plazaR*WORLD.plazaR) return true;
+  return nearRoad(x, z, 0);
+}
+/* the countryside: lamps along the new roads and trees scattered in the open fields (the same everywhere, because the random numbers are seeded) */
+(function(){
+  var P = WORLD.posts, i, k, t, sd = 20261201;
+  function rnd(){ sd = (sd*1664525 + 1013904223) >>> 0; return sd/4294967296; }
+  WORLD.posts = P = P.filter(function(p){ return !(p.kind === "tree" && nearRoad(p.x, p.z, 2.5)); });   /* the old tree line must not stand on a new road */
+  function lamp(x, z){ if(!nearRoad(x, z, 0) && Math.abs(x) < 186 && Math.abs(z) < 186) P.push({kind:"lamp", x:x, z:z, r:0.35}); }
+  for(t = -140; t <= 140; t += 28){ lamp(t, -157.5); lamp(t, 157.5); lamp(-157.5, t); lamp(157.5, t); }          /* inside edge of the outer highway */
+  for(t = -150; t <= 150; t += 30){ lamp(t, 124.5); lamp(t, -124.5); lamp(124.5, t); lamp(-124.5, t); }          /* along the country lanes */
+  for(t = 118; t <= 135; t += 17){ [[1,1],[-1,1],[1,-1],[-1,-1]].forEach(function(q){ lamp(q[0]*(t + 5.1), q[1]*(t - 5.1)); }); }   /* along the diagonal avenues */
+  var placed = [];
+  for(k = 0; k < 2200 && placed.length < 150; k++){
+    var x = (rnd()*2 - 1)*181, z = (rnd()*2 - 1)*181; if(Math.max(Math.abs(x), Math.abs(z)) < 114) continue; if(nearRoad(x, z, 6)) continue;
+    var bad = false; for(i = 0; i < WORLD.boxes.length && !bad; i++){ var b = WORLD.boxes[i]; if(x > b.x0-4 && x < b.x1+4 && z > b.z0-4 && z < b.z1+4) bad = true; }
+    for(i = 0; i < placed.length && !bad; i++){ var q = placed[i], ddx = q.x-x, ddz = q.z-z; if(ddx*ddx + ddz*ddz < 49) bad = true; }
+    for(i = 0; i < P.length && !bad; i++){ var pp = P[i], px = pp.x-x, pz = pp.z-z; if(px*px + pz*pz < 16) bad = true; }
+    if(!bad){ placed.push({x:x, z:z}); P.push({kind:"tree", x:x, z:z, r:0.7}); }
+  }
+  /* a border of trees just inside the hedge */
+  for(t = -182; t <= 182; t += 14){ P.push({kind:"tree", x:t, z:-186, r:0.7}, {kind:"tree", x:t, z:186, r:0.7}, {kind:"tree", x:-186, z:t, r:0.7}, {kind:"tree", x:186, z:t, r:0.7}); }
+})();
 /* ---------- cars (driving rules shared with the server) ---------- */
 var CAR_STATS = {   /* speed and handling are 1 to 5 stars, len and wid in metres */
   car_pup:{speed:2,handling:4,len:3.4,wid:1.8}, car_rookie:{speed:3,handling:3,len:4.3,wid:1.9}, car_van:{speed:2,handling:2,len:4.6,wid:2.0}, car_main:{speed:4,handling:4,len:4.3,wid:1.9},
@@ -137,5 +173,5 @@ function stepCar(c, inp, dt, sp){
   c.hit = push > 0.02; if(c.hit){ var kk = Math.pow(0.04, dt); c.vx *= kk; c.vz *= kk; }
   c.speed = c.vx*nfx + c.vz*nfz; return c;
 }
-return {WORLD:WORLD, onRoad:onRoad, carSpec:carSpec, CAR_STATS:CAR_STATS, createCar:createCar, stepCar:stepCar, PLAYER_R:PLAYER_R, WALK:WALK, RUN:RUN, step:step, resolve:resolve, createState:createState, nearestSpot:nearestSpot, angDiff:angDiff};
+return {WORLD:WORLD, onRoad:onRoad, nearRoad:nearRoad, carSpec:carSpec, CAR_STATS:CAR_STATS, createCar:createCar, stepCar:stepCar, PLAYER_R:PLAYER_R, WALK:WALK, RUN:RUN, step:step, resolve:resolve, createState:createState, nearestSpot:nearestSpot, angDiff:angDiff};
 });
