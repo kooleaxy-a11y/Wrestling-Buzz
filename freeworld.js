@@ -142,8 +142,9 @@ function buildCity(scene){
     box(j,3,0.25,15,M(trim),0.5,1.3,0); box(j,2,2.6,0.25,M(trim),-5.8,3.1,0); box(j,1.6,0.2,5,M(trim),-5.8,2.2,0);
     [-3.6,3.6].forEach(function(ez){ cyl(j,0.5,0.5,2,10,M(0x3a4150),1.6,0.7,ez).rotation.z = Math.PI/2; });
     j.position.set(x,0.1,z); g.add(j); return j; }
-  jet(-70,-181,0xf2f2f2,0xE01B32); jet(20,-172.5,0xE01B32,0xf2f2f2); jet(52,-172.5,0x1d2a38,0xEDBA3E);
-  var jl = label("PRIVATE JETS", 5); jl.position.set(36,6,-172.5); g.add(jl);
+  function jetNew(id, x, z, col, trim){ try{ if(window.FWVehicles){ var pj = window.FWVehicles.plane3d(T, id); pj.position.set(x, 0.1, z); g.add(pj); return pj; } }catch(e){ try{ console.warn("fw-vehicles plane", e); }catch(x){} } return jet(x, z, col, trim); }
+  jetNew("light_jet",-85,-181,0xf2f2f2,0xE01B32); jetNew("mid_jet",-45,-181,0xE01B32,0xf2f2f2); jetNew("heavy_jet",-2,-181,0x1d2a38,0xEDBA3E); jetNew("buzz_one",50,-182.5,0x0b0b0f,0xE01B32);
+  var jl = label("PRIVATE JETS", 5); jl.position.set(-40,12,-181); g.add(jl);
   /* headquarters: your plot, fenced, with a starter building and construction cones */
   var hq = new T.Group(); g.add(hq); box(hq,16,6,10,M(0xe0b43a),42,3,29); box(hq,17,0.6,11,M(0x7a5a10),42,6.3,29); box(hq,3.6,4.4,0.5,M(0x15151a),42,2.2,23.9);
   [-1,1].forEach(function(s){ box(hq,4.5,2.6,0.3,WIN(),42+s*5.2,3.6,23.9); });
@@ -597,7 +598,8 @@ var CARS = [
   {id:"car_gt", name:"Hall of Fame GT", type:"Sports car", speed:5, handling:5, color:0xff7a1a, len:4.5, wid:1.95, bodyH:0.55, cabinLen:1.6, cabinH:0.5, cabinX:-0.25, wheel:0.42, spoiler:true},
   {id:"car_limo", name:"Title Belt Limo", type:"Limousine", speed:2, handling:1, color:0x101014, len:7.2, wid:1.95, bodyH:0.8, cabinLen:5.2, cabinH:0.65, cabinX:-0.3, wheel:0.44}
 ];
-function carModel(c){
+function carModel(c){ try{ if(window.FWVehicles) return window.FWVehicles.car(T, c, {beam:beamMat, low:gfx()==="low"}); }catch(e){ try{ console.warn("fw-vehicles car", e); }catch(x){} } return carModelOld(c); }
+function carModelOld(c){
   var g = new T.Group(), w = c.wheel, by = w + c.bodyH/2 - 0.1;
   box(g, c.len, c.bodyH, c.wid, M(c.color), 0, by, 0);
   box(g, c.cabinLen, c.cabinH, c.wid-0.15, M(0x1d2a38), c.cabinX, by + c.bodyH/2 + c.cabinH/2, 0);
