@@ -239,7 +239,7 @@ function cinematic(o, done){
       sky("#5aa6ee","#cfe9ff"); var run = Math.max(0, 1 - w); x.fillStyle = "#6b7f5a"; x.fillRect(0,gy-26,Wd,60); x.fillStyle = "#3b3f47"; x.fillRect(0,gy+L*0.17,Wd,Ht); x.fillStyle = "#e8e9ee";
       var sv = (w < 0.78 ? 1 : Math.max(0,1-(w-0.78)/0.22))*Wd*2.4*(w*4.8); for(i = 0; i < 12; i++){ var r2 = ((i*Wd/6 - sv) % (Wd*2)); if(r2 < -80) r2 += Wd*2; x.fillRect(r2, gy+L*0.17+Ht*0.06, 70, 7); }
       if(w < 0.6) cloud(Wd*(1.1 - w*1.6), Ht*0.2, 1.2); }
-    x.save(); x.translate(px, py); x.rotate(-pitch); drawPlane(x, jet, L, lv[0], lv[1], gear); x.restore();
+    x.save(); x.translate(px, py); x.rotate(-pitch); if(window.FWVehicles && window.FWVehicles.spec(o.livery)) window.FWVehicles.draw2D(x, o.livery, L, gear); else drawPlane(x, jet, L, lv[0], lv[1], gear); x.restore();
     x.textAlign = "center"; x.fillStyle = "#fff"; x.font = "800 28px Anton, Impact, sans-serif"; x.fillText(phase, Wd/2, Ht*0.14);
     x.font = "700 15px Barlow, sans-serif"; x.fillStyle = "#EDBA3E"; x.fillText(o.line1, Wd/2, Ht*0.14 + 26); x.fillStyle = "#ffffffcc"; x.fillText(o.from+"  >  "+o.to, Wd/2, Ht*0.14 + 48);
     var p = Math.max(0, Math.min(1, (t - 2.8)/(13.2 - 2.8))), bx = Wd*0.12, bw = Wd*0.76, by = Ht*0.88; x.strokeStyle = "rgba(255,255,255,.35)"; x.lineWidth = 3; x.setLineDash([2,8]); x.beginPath(); x.moveTo(bx,by); x.quadraticCurveTo(Wd/2,by-60,bx+bw,by); x.stroke(); x.setLineDash([]);
