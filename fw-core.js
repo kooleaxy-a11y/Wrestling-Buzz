@@ -5,7 +5,7 @@
 var PLAYER_R = 0.5, WALK = 3.6, RUN = 7.2, TURN = 10, ACCEL = 10;
 /* x runs east, z runs south. Boxes are centred: {x,z,w (east-west size),d (north-south size)}. */
 var WORLD = {
-  bounds: {minX:-190, maxX:190, minZ:-190, maxZ:190},
+  bounds: {minX:-190, maxX:190, minZ:-262, maxZ:190},   /* the airfield lies north of the outer highway */
   spawn: {x:0, z:12},
   boxes: [
     {id:"motors",   x:-42, z:-24, w:26, d:18},
@@ -16,6 +16,10 @@ var WORLD = {
     /* Phase 9: Buzz Bank, the airport terminal and three ATM kiosks */
     {id:"bank", x:72, z:-20, w:22, d:14}, {id:"airport", x:40, z:-148.5, w:40, d:14},
     {id:"atm", x:-9, z:-13, w:1.4, d:1.1}, {id:"atm", x:16.5, z:-146, w:1.4, d:1.1}, {id:"atm", x:84, z:-8.6, w:1.4, d:1.1},
+    /* Phase 12: the airfield (hangars, parked aircraft, ground vehicles) */
+    {id:"hangar", x:-135, z:-190, w:36, d:28}, {id:"hangar", x:150, z:-190, w:36, d:28},
+    {id:"plane", x:-75, z:-189, w:11, d:3.4}, {id:"plane", x:-42, z:-189, w:14, d:3.4}, {id:"plane", x:-5, z:-189, w:17, d:3.6}, {id:"plane", x:45, z:-189, w:20, d:4},
+    {id:"truck", x:-22, z:-199.5, w:7, d:2.6}, {id:"truck", x:12, z:-179, w:3.4, d:1.8},
     /* plaza benches */
     {id:"bench", x:-16, z:-16, w:1.2, d:3.6}, {id:"bench", x:16, z:-16, w:1.2, d:3.6}, {id:"bench", x:-16, z:16, w:1.2, d:3.6}, {id:"bench", x:16, z:16, w:1.2, d:3.6},
     /* a few houses between the town and the ring road */
@@ -32,7 +36,8 @@ var WORLD = {
   cylinders: [
     {id:"fountain", x:0, z:0, r:8},
     {id:"tower", x:68, z:-62, r:3.2},
-    {id:"atc", x:76, z:-148, r:2.6}
+    {id:"atc", x:76, z:-148, r:2.6},
+    {id:"tank", x:118, z:-247, r:4.5}, {id:"tank", x:130, z:-247, r:4.5}, {id:"tank", x:142, z:-247, r:4.5}
   ],
   /* where a player can interact. door = where the entrance is, r = how close you need to be */
   spots: [
@@ -118,14 +123,16 @@ function onRoad(x, z){
   for(t = 118; t <= 135; t += 17){ [[1,1],[-1,1],[1,-1],[-1,-1]].forEach(function(q){ lamp(q[0]*(t + 5.1), q[1]*(t - 5.1)); }); }   /* along the diagonal avenues */
   var placed = [];
   for(k = 0; k < 2200 && placed.length < 150; k++){
-    var x = (rnd()*2 - 1)*181, z = (rnd()*2 - 1)*181; if(Math.max(Math.abs(x), Math.abs(z)) < 114) continue; if(nearRoad(x, z, 6)) continue;
+    var x = (rnd()*2 - 1)*181, z = (rnd()*2 - 1)*181; if(Math.max(Math.abs(x), Math.abs(z)) < 114) continue; if(z < -166) continue; if(nearRoad(x, z, 6)) continue;   /* no trees on the airfield */
     var bad = false; for(i = 0; i < WORLD.boxes.length && !bad; i++){ var b = WORLD.boxes[i]; if(x > b.x0-4 && x < b.x1+4 && z > b.z0-4 && z < b.z1+4) bad = true; }
     for(i = 0; i < placed.length && !bad; i++){ var q = placed[i], ddx = q.x-x, ddz = q.z-z; if(ddx*ddx + ddz*ddz < 49) bad = true; }
     for(i = 0; i < P.length && !bad; i++){ var pp = P[i], px = pp.x-x, pz = pp.z-z; if(px*px + pz*pz < 16) bad = true; }
     if(!bad){ placed.push({x:x, z:z}); P.push({kind:"tree", x:x, z:z, r:0.7}); }
   }
   /* a border of trees just inside the hedge */
-  for(t = -182; t <= 182; t += 14){ P.push({kind:"tree", x:t, z:-186, r:0.7}, {kind:"tree", x:t, z:186, r:0.7}, {kind:"tree", x:-186, z:t, r:0.7}, {kind:"tree", x:186, z:t, r:0.7}); }
+  for(t = -182; t <= 182; t += 14){ P.push({kind:"tree", x:t, z:186, r:0.7}, {kind:"tree", x:t, z:-258, r:0.7}, {kind:"tree", x:-186, z:t, r:0.7}, {kind:"tree", x:186, z:t, r:0.7}); }
+  for(t = -196; t >= -252; t -= 14){ P.push({kind:"tree", x:-186, z:t, r:0.7}, {kind:"tree", x:186, z:t, r:0.7}); }
+  [[-100,-174],[5,-174],[110,-174],[-100,-202],[5,-202],[110,-202]].forEach(function(m){ P.push({kind:"mast", x:m[0], z:m[1], r:0.5}); });   /* apron floodlight masts (drawn by the renderer) */
 })();
 /* ---------- cars (driving rules shared with the server) ---------- */
 var CAR_STATS = {   /* speed and handling are 1 to 5 stars, len and wid in metres */
