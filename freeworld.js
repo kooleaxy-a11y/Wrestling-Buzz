@@ -252,6 +252,7 @@ function enter(){
   .catch(function(){ if(s.alive) fail("Could not load the 3D engine. Check your connection and try again."); });
 }
 function exit(){
+  try{ if(window.FWTravel) window.FWTravel.reset(); }catch(e){}
   if(!A) return; var s = A; A = null; s.alive = false; cancelAnimationFrame(s.raf); try{ endWatch(s); }catch(e){}
   netClose(s); window.removeEventListener("resize", s.onResize); window.removeEventListener("keydown", s.onKD); window.removeEventListener("keyup", s.onKU);
   try{ if(s.renderer){ s.renderer.dispose(); } }catch(e){} if(s.root.parentNode) s.root.parentNode.removeChild(s.root);
@@ -1165,6 +1166,7 @@ function interact(s){
   if(carNear(s)){ enterCar(s); return; }
   var sp = C.nearestSpot(s.p.x, s.p.z); if(!sp || !sp.interact) return;
   if(sp.id==="motors") return motorsPanel(s); if(sp.id==="fashion") return fashionPanel(s); if(sp.id==="hq") return hqPanel(s); if(sp.id==="arena") return arenaPanel(s); if(sp.id==="training") return trainingPanel(s);
+  if(sp.id.indexOf("trip_")===0 && window.FWTravel){ closePanel(s); return window.FWTravel.interact(sp, s); }
   if((sp.id==="bank"||sp.id==="atm"||sp.id==="airport") && window.FWServices){ closePanel(s); return window.FWServices.open(sp.id, s.root); }
 }
 function togglePause(s){ if(document.getElementById("fw-panel")){ closePanel(s); return; }
