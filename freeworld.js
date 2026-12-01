@@ -124,6 +124,26 @@ function buildCity(scene){
   building({x:-42,z:-24,w:26,d:18,h:8,face:1,color:0xd9363e,roof:0x7a0b19,accent:0xf2f2f2,sign:"BUZZ MOTORS",sub:"CARS FOR MANAGERS",signBg:"#7a0b19"});
   building({x:42,z:-24,w:26,d:18,h:8,face:1,color:0xeeeef4,roof:0x9a9aa8,accent:0xE01B32,sign:"BUZZ FASHION",sub:"LOOK LIKE A CHAMPION",signBg:"#101014"});
   building({x:-42,z:26,w:26,d:18,h:9,face:-1,color:0x2c2f3a,roof:0x15151a,accent:0xE01B32,sign:"BUZZ TRAINING",sub:"CENTRE",signBg:"#101014"});
+  /* Phase 9: Buzz Bank, ATMs, the airport (terminal, control tower, runway and parked jets) */
+  building({x:72,z:-20,w:22,d:14,h:9,face:1,color:0x262a35,roof:0x101014,accent:0xEDBA3E,sign:"BUZZ BANK",sub:"SAFE  |  SMART  |  SECURE",signBg:"#101014"});
+  [-9,-5.5,5.5,9].forEach(function(dx){ box(g,1.1,8,1.1,M(0xd8d2c4),72+dx,4,-12.6); });   /* columns */
+  W.boxes.filter(function(b){ return b.id === "atm"; }).forEach(function(b){
+    box(g,1.4,2.2,1.1,M(0x2b2d33),b.x,1.1,b.z); box(g,1.0,0.7,0.12,MB(0x3fbf7f),b.x,1.6,b.z+0.58); box(g,1.3,0.3,0.12,MB(0xE01B32),b.x,2.35,b.z+0.58);
+    var al = label("ATM", 2.2); al.position.set(b.x,3.2,b.z); g.add(al); });
+  building({x:40,z:-148.5,w:40,d:14,h:10,face:1,color:0xe6e9ef,roof:0x3a4150,accent:0x2f6fdb,sign:"BUZZ AIRPORT",sub:"FLY FIRST CLASS",signBg:"#101014"});
+  box(g,30,3,0.3,WIN(),40,6,-141.2); box(g,34,0.5,3,M(0x3a4150),40,8.2,-142.6);   /* glass front and canopy */
+  var atc = new T.Group(); g.add(atc); cyl(atc,1.6,2.2,16,14,M(0xd8d2c4),76,8,-148); cyl(atc,3.6,2.6,3.2,14,M(0x1d2a38),76,17.6,-148); cyl(atc,3.9,3.9,0.5,14,M(0xE01B32),76,19.4,-148);
+  var tl = label("CONTROL TOWER", 6); tl.position.set(76,22,-148); g.add(tl);
+  box(g,330,0.1,10,M(0x23252b),0,0.05,-181);                                          /* runway, just beyond the outer highway */
+  var rd = []; for(var rx = -150; rx <= 150; rx += 12) rd.push([rx,0.11,-181]); instanced(g, new T.BoxGeometry(6,0.02,0.5), MB(0xffffff), rd);
+  box(g,60,0.1,12,M(0x2f3138),30,0.05,-172.2);                                         /* apron */
+  function jet(x, z, color, trim){
+    var j = new T.Group(); cyl(j,0.95,0.95,13,12,M(color),0,1.6,0).rotation.z = Math.PI/2; cyl(j,0,0.95,3,12,M(color),7.8,1.6,0).rotation.z = -Math.PI/2;
+    box(j,3,0.25,15,M(trim),0.5,1.3,0); box(j,2,2.6,0.25,M(trim),-5.8,3.1,0); box(j,1.6,0.2,5,M(trim),-5.8,2.2,0);
+    [-3.6,3.6].forEach(function(ez){ cyl(j,0.5,0.5,2,10,M(0x3a4150),1.6,0.7,ez).rotation.z = Math.PI/2; });
+    j.position.set(x,0.1,z); g.add(j); return j; }
+  jet(-70,-181,0xf2f2f2,0xE01B32); jet(20,-172.5,0xE01B32,0xf2f2f2); jet(52,-172.5,0x1d2a38,0xEDBA3E);
+  var jl = label("PRIVATE JETS", 5); jl.position.set(36,6,-172.5); g.add(jl);
   /* headquarters: your plot, fenced, with a starter building and construction cones */
   var hq = new T.Group(); g.add(hq); box(hq,16,6,10,M(0xe0b43a),42,3,29); box(hq,17,0.6,11,M(0x7a5a10),42,6.3,29); box(hq,3.6,4.4,0.5,M(0x15151a),42,2.2,23.9);
   [-1,1].forEach(function(s){ box(hq,4.5,2.6,0.3,WIN(),42+s*5.2,3.6,23.9); });
@@ -1145,6 +1165,7 @@ function interact(s){
   if(carNear(s)){ enterCar(s); return; }
   var sp = C.nearestSpot(s.p.x, s.p.z); if(!sp || !sp.interact) return;
   if(sp.id==="motors") return motorsPanel(s); if(sp.id==="fashion") return fashionPanel(s); if(sp.id==="hq") return hqPanel(s); if(sp.id==="arena") return arenaPanel(s); if(sp.id==="training") return trainingPanel(s);
+  if((sp.id==="bank"||sp.id==="atm"||sp.id==="airport") && window.FWServices){ closePanel(s); return window.FWServices.open(sp.id, s.root); }
 }
 function togglePause(s){ if(document.getElementById("fw-panel")){ closePanel(s); return; }
   panel(s, function(b){ b.appendChild(h("h3","","Paused"));
