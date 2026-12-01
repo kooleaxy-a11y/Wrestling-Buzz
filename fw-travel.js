@@ -10,37 +10,37 @@ function h(t, c, x){ var e = document.createElement(t); if(c) e.className = c; i
 
 /* ============================ the six cities ============================ */
 var CITIES = {
-  lagos:{name:"Lagos", ground:0x6f9a58, road:0x2b2d33, plaza:0xe3d3a6, pal:[0xf2c14e,0x4fb286,0xe36f47,0x3a86c8,0xf5f1e6,0xd94f70], hMin:8, hMax:26, bus:0xf2c200,
+  lagos:{tz:"Africa/Lagos", name:"Lagos", ground:0x6f9a58, road:0x2b2d33, plaza:0xe3d3a6, pal:[0xf2c14e,0x4fb286,0xe36f47,0x3a86c8,0xf5f1e6,0xd94f70], hMin:8, hMax:26, bus:0xf2c200,
     land:{id:"tower", name:"LEKKI SKY TOWER", verb:"VISIT THE LEKKI SKY TOWER"},
     facts:{
       land:["The Lekki Sky Tower is wrapped in green and white bands, like the Nigerian flag.","Lagos is Africa's biggest city by population, and it never really sleeps.","Fans here would pack an arena for a big wrestling show."],
       info:["Welcome to Lagos! Yellow danfo buses are the fastest way around town.","Lagos is famous for music, film and street food.","Tip: the market has the best jollof rice in the city."],
       market:["Fresh suya on the grill, plantain, pepper soup and cold zobo drinks.","Traders here sell ankara fabric in every colour you can imagine.","Haggling is part of the fun, so smile and bargain."]}},
-  johannesburg:{name:"Johannesburg", ground:0x8a9a5b, road:0x2d2f35, plaza:0xd8cdb5, pal:[0xc98f5b,0xd9d2c3,0x7a8d99,0xb4543a,0xe6dcc8,0x5f7a6a], hMin:10, hMax:40, bus:0xf5f5f5,
+  johannesburg:{tz:"Africa/Johannesburg", name:"Johannesburg", ground:0x8a9a5b, road:0x2d2f35, plaza:0xd8cdb5, pal:[0xc98f5b,0xd9d2c3,0x7a8d99,0xb4543a,0xe6dcc8,0x5f7a6a], hMin:10, hMax:40, bus:0xf5f5f5,
     land:{id:"tower", name:"HILLBROW TOWER", verb:"VISIT THE HILLBROW TOWER"},
     facts:{
       land:["The Hillbrow Tower is the tallest structure in Africa's most famous gold city.","Joburg was built on gold, and locals call it the City of Gold.","The tower's lights can be seen across the whole skyline at night."],
       info:["Welcome to Johannesburg! Minibus taxis are the heartbeat of the city.","Joburg has more trees than almost any other city made by people.","Tip: try a braai on Sunday, it's a way of life."],
       market:["Biltong, boerewors rolls, koeksisters and rooibos tea.","Craft stalls sell beadwork, carvings and bold prints.","Sundays are for the big weekend markets."]}},
-  london:{name:"London", ground:0x5f8f55, road:0x30323a, plaza:0xcfc9bb, pal:[0x9a4d3b,0xb8a89a,0x6b7a8f,0xd8d0c0,0x7d5a4a,0x4a5568], hMin:10, hMax:22, bus:0xd7262e,
+  london:{tz:"Europe/London", name:"London", ground:0x5f8f55, road:0x30323a, plaza:0xcfc9bb, pal:[0x9a4d3b,0xb8a89a,0x6b7a8f,0xd8d0c0,0x7d5a4a,0x4a5568], hMin:10, hMax:22, bus:0xd7262e,
     land:{id:"clock", name:"THE GREAT CLOCK", verb:"VISIT THE GREAT CLOCK"},
     facts:{
       land:["The Great Clock tower chimes every hour and is one of the world's best-known landmarks.","Big wrestling nights have filled London arenas for decades.","The clock keeps famously good time."],
       info:["Welcome to London! Hop on a red double-decker bus to see the sights.","London's Underground is the oldest metro system on Earth.","Tip: always stand on the right on the escalators."],
       market:["Fish and chips, pies, scones with tea and fresh street snacks.","Old markets here sell antiques, records and vintage clothes.","Bring a coat. It might rain, it might not."]}},
-  dubai:{name:"Dubai", ground:0xe0c88c, road:0x34353b, plaza:0xf0e6cc, pal:[0xe8d9b5,0x9fd0e8,0xf5f5f5,0xcfa46b,0x7fb7d6,0xd9c08a], hMin:20, hMax:70, bus:0xf5f5f5,
+  dubai:{tz:"Asia/Dubai", name:"Dubai", ground:0xe0c88c, road:0x34353b, plaza:0xf0e6cc, pal:[0xe8d9b5,0x9fd0e8,0xf5f5f5,0xcfa46b,0x7fb7d6,0xd9c08a], hMin:20, hMax:70, bus:0xf5f5f5,
     land:{id:"spire", name:"THE GOLDEN SPIRE", verb:"VISIT THE GOLDEN SPIRE"},
     facts:{
       land:["The Golden Spire rises in tapering steps, a nod to Dubai's record-breaking skyline.","Dubai grew from a small trading port into a giant of glass and steel.","From the top, you can see the desert meet the sea."],
       info:["Welcome to Dubai! The metro here runs without a driver.","Temperatures soar by day, so evenings are the best time to explore.","Tip: the malls have everything, even indoor ski slopes."],
       market:["Dates, saffron, spices and sweet kunafa in the old souk.","Gold shops glitter on every corner of the market.","Sip fresh mint tea while you wander."]}},
-  new_york:{name:"New York", ground:0x6b6f76, road:0x25272c, plaza:0xc9ccd3, pal:[0x4a5a6a,0x8c98a5,0x5d4b44,0xb0b8c0,0x3b4654,0x7a6a5f], hMin:25, hMax:80, bus:0xf7c600,
+  new_york:{tz:"America/New_York", name:"New York", ground:0x6b6f76, road:0x25272c, plaza:0xc9ccd3, pal:[0x4a5a6a,0x8c98a5,0x5d4b44,0xb0b8c0,0x3b4654,0x7a6a5f], hMin:25, hMax:80, bus:0xf7c600,
     land:{id:"stepped", name:"THE EMPIRE TOWER", verb:"VISIT THE EMPIRE TOWER"},
     facts:{
       land:["Stepped towers like this one defined the New York skyline.","Madison Square Garden has hosted some of wrestling's biggest nights.","The city is built on a grid, which makes it easy to find your way."],
       info:["Welcome to New York! Yellow taxis are everywhere, so just wave one down.","The subway runs all day and all night.","Tip: pizza by the slice is the local fuel."],
       market:["Hot pretzels, bagels, hot dogs and New York style pizza.","Street carts sell coffee and snacks on every block.","Locals walk fast, so keep to the right."]}},
-  tokyo:{name:"Tokyo", ground:0x6a8f6a, road:0x2a2c33, plaza:0xdad6cf, pal:[0xe8e8f0,0x4a4f66,0xc94c6a,0x3a86c8,0x8e9bb0,0xf0d6dc], hMin:12, hMax:45, bus:0xf5f5f5, neon:true,
+  tokyo:{tz:"Asia/Tokyo", name:"Tokyo", ground:0x6a8f6a, road:0x2a2c33, plaza:0xdad6cf, pal:[0xe8e8f0,0x4a4f66,0xc94c6a,0x3a86c8,0x8e9bb0,0xf0d6dc], hMin:12, hMax:45, bus:0xf5f5f5, neon:true,
     land:{id:"lattice", name:"THE RED LATTICE TOWER", verb:"VISIT THE RED LATTICE TOWER"},
     facts:{
       land:["The red and white lattice tower lights up the whole city at night.","Pro wrestling is a huge sport in Japan, with a loyal and loud fan base.","Neon signs glow on almost every street."],
@@ -285,5 +285,5 @@ function flyHome(){
   cinematic({jet:t.jet, livery:t.livery, line1:t.line1, from:t.dest.toUpperCase(), to:"BUZZ CITY"}, function(){ goHome(); trip = null; });
 }
 if(window.__FWT_DEBUG) window.__FWT_T = {genCity:genCity, CITIES:CITIES, setT:function(t){ T = t; }, applyWorld:applyWorld, setC:function(c){ C = c; }};
-window.FWTravel = {start:start, flyHome:flyHome, interact:interact, reset:reset, abroad:function(){ return !!away; }};
+window.FWTravel = {zone:function(){ return away ? away.city.cfg.tz : null; }, start:start, flyHome:flyHome, interact:interact, reset:reset, abroad:function(){ return !!away; }};
 })();
