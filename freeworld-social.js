@@ -220,7 +220,7 @@ function openAirport(rootEl){
     function price(){ if(!sel.d || !sel.a || !sel.c) return null; return sel.a.id === "jet" ? Math.round(sel.d.base*(cat.fuel_pct||0.04)) : Math.round(sel.d.base*sel.a.mult*sel.c.mult); }
     function upd(){ var p = price(); go.disabled = p == null; fare.textContent = p == null ? "" : "Fare: "+money(p); perk.textContent = sel.c && sel.c.perk ? sel.c.perk : ""; }
     go.addEventListener("click", function(){ go.disabled = true; m.style.color = "#EDBA3E"; m.textContent = "Booking...";
-      rpc("fw_airport_book", {p_dest: sel.d.id, p_airline: sel.a.id, p_class: sel.c.id}).then(function(r){ setHudCash(r.balance); cat.balance = r.balance; fly(sel.d, sel.a, sel.c, r); })
+      rpc("fw_airport_book", {p_dest: sel.d.id, p_airline: sel.a.id, p_class: sel.c.id}).then(function(r){ setHudCash(r.balance); cat.balance = r.balance; if(window.FWTravel){ sh.panel.remove(); window.FWTravel.start({dest:sel.d, airline:sel.a, cls:sel.c, ref:r.ref, fare:r.fare}); } else fly(sel.d, sel.a, sel.c, r); })
       .catch(function(e){ m.style.color = "#ff5468"; m.textContent = why(e); go.disabled = false; }); });
   }
   function jetTab(){
