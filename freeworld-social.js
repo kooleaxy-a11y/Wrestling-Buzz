@@ -19,7 +19,9 @@ function why(e){
   if(/not_owned/.test(m)) return "You do not own that jet.";
   if(/jet_owned/.test(m)) return "You already own that jet.";
   if(/Could not find|PGRST202|http_404/.test(m)) return "This feature is not switched on yet.";
-  return "Something went wrong. Try again.";
+  if(/does not exist|42P01|42703/i.test(m)) return "The server is missing a table or column. Check the wallet table names in freeworld-social.sql, then run it again. ("+m.slice(0,90)+")";
+  if(/permission denied|42501|401|403/i.test(m)) return "The server refused this request. Run the grant lines at the end of freeworld-social.sql. ("+m.slice(0,90)+")";
+  return "Something went wrong. ("+m.slice(0,90)+")";
 }
 function money(n){ return "B "+Number(n).toLocaleString(); }
 function stop(){ clearInterval(timer); timer = 0; }
