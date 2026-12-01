@@ -16,6 +16,8 @@ function why(e){
   if(/self_transfer/.test(m)) return "You cannot send cash to yourself.";
   if(/invalid_amount/.test(m)) return "Enter a valid amount.";
   if(/too_fast|rate/.test(m)) return "Slow down a little.";
+  if(/recipient_no_wallet/.test(m)) return "That player has not started Promoter Mode yet, so they cannot receive cash.";
+  if(/no_wallet/.test(m)) return "Start Promoter Mode first. It creates your BUZZ CASH wallet.";
   if(/not_owned/.test(m)) return "You do not own that jet.";
   if(/jet_owned/.test(m)) return "You already own that jet.";
   if(/Could not find|PGRST202|http_404/.test(m)) return "This feature is not switched on yet.";
