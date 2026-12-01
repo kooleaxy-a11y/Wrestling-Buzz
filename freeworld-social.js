@@ -230,7 +230,8 @@ function openAirport(rootEl){
   function jetTab(){
     t1.className = "fwbtn"; t2.className = "fwbtn red"; body.innerHTML = ""; var ownedIds = {}; (cat.owned||[]).forEach(function(j){ ownedIds[j.id] = 1; });
     note(body, "Own a jet and you only pay fuel on every trip.", "#d8cfbd"); var m = note(body, "");
-    cat.jets.forEach(function(j){ var c = h("div"); c.style.cssText = "border:1px solid #2a2a30;border-radius:12px;padding:10px;background:#0b0b0d;margin:4px 0"; c.appendChild(h("b","",j.name));
+    cat.jets.forEach(function(j){ var c = h("div"); c.style.cssText = "border:1px solid #2a2a30;border-radius:12px;padding:10px;background:#0b0b0d;margin:4px 0"; if(window.FWVehicles){ try{ var pv0 = window.FWVehicles.preview(j.id, 300, 100); pv0.style.marginBottom = "8px"; c.appendChild(pv0); }catch(e){} }
+      c.appendChild(h("b","",j.name)); var vs = window.FWVehicles && window.FWVehicles.spec(j.id); if(vs && vs.feat){ var ft = h("small","",vs.feat+"  |  "+vs.spd); ft.style.cssText = "display:block;opacity:.85;margin-top:2px"; c.appendChild(ft); }
       var d = h("small","",j.seats+" seats  |  "+j.range); d.style.cssText = "display:block;opacity:.7"; c.appendChild(d);
       var b = h("button","fwbtn red", ownedIds[j.id] ? "Owned" : "Buy for "+money(j.price)); b.type = "button"; b.disabled = !!ownedIds[j.id]; b.style.marginTop = "8px";
       b.addEventListener("click", function(){ b.disabled = true; m.style.color = "#EDBA3E"; m.textContent = "Processing...";
