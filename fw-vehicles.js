@@ -24,35 +24,39 @@ function extr(poly, depth, bev, m){
 /* ============================ CARS ============================ */
 /* rf, rr: how far the windscreen and rear window lean back (in cabin heights); nose: how far the bonnet drops at the front; deck: how far the boot is below the shoulder line */
 var CT = {
-  "Hatchback":{rf:0.6, rr:0.14, nose:0.16, deck:0.03},
-  "Sedan":{rf:0.95, rr:0.85, nose:0.17, deck:0.14},
+  "Hatchback":{rf:0.6, rr:0.14, nose:0.16, deck:0.03, roofDark:1, lip:1},
+  "Sedan":{rf:0.95, rr:0.85, nose:0.17, deck:0.14, roofDark:1, led:1},
   "Van":{rf:0.42, rr:0.04, nose:0.42, deck:0, solid:1},
-  "Coupe":{rf:1.1, rr:1.25, nose:0.22, deck:0.12},
-  "Pickup":{rf:0.72, rr:0.05, nose:0.1, deck:0, bed:1},
-  "SUV":{rf:0.78, rr:0.14, nose:0.13, deck:0, rails:1},
-  "Sports car":{rf:1.35, rr:1.4, nose:0.3, deck:0.1, sport:1},
-  "Limousine":{rf:0.9, rr:0.7, nose:0.15, deck:0.1, limo:1}
+  "Coupe":{rf:1.1, rr:1.25, nose:0.22, deck:0.12, stripe:1, scoop:1, flare:1, led:1, ex:2, lip:1},
+  "Pickup":{rf:0.72, rr:0.05, nose:0.1, deck:0, bed:1, roofDark:1, bar:1, lightbar:1, flare:1, scoop:1, ex:1},
+  "SUV":{rf:0.78, rr:0.14, nose:0.13, deck:0, rails:1, roofDark:1, lightbar:1, flare:1, steps:1, led:1, ex:1},
+  "Sports car":{rf:1.35, rr:1.4, nose:0.3, deck:0.1, sport:1, roofDark:1, stripe:1, scoop:1, flare:1, led:1, ex:4, lip:1},
+  "Limousine":{rf:0.9, rr:0.7, nose:0.15, deck:0.1, limo:1, led:1, ornament:1}
 };
 function wheel(g, x, y, z, r, sgn, big, low){
-  var wd = 0.27, w = cy(g, r, r, wd, 18, D(0x111114), x, y, z); w.rotation.x = Math.PI/2;
-  var rim = cy(g, r*0.66, r*0.66, wd+0.02, 18, CR(), x, y, z); rim.rotation.x = Math.PI/2;
+  var wd = 0.28, t = cy(g, r, r, wd, 20, D(0x0e0e11), x, y, z); t.rotation.x = Math.PI/2;
+  var rim = cy(g, r*0.8, r*0.8, wd+0.02, 20, CR(), x, y, z); rim.rotation.x = Math.PI/2;
+  var fz = z + sgn*(wd/2 + 0.025), dk = cy(g, r*0.7, r*0.7, 0.02, 20, D(big ? 0x16181d : 0x23262c), x, y, fz); dk.rotation.x = Math.PI/2;
   if(low) return;
-  var fz = z + sgn*(wd/2 + 0.02);
-  var s1 = bx(g, r*1.2, 0.07, 0.03, D(big ? 0x2a2d33 : 0x8f959e), x, y, fz), s2 = bx(g, r*1.2, 0.07, 0.03, D(big ? 0x2a2d33 : 0x8f959e), x, y, fz); s2.rotation.z = Math.PI/2; s1.rotation.z = Math.PI/4; s2.rotation.z = -Math.PI/4;
-  var hub = cy(g, 0.07, 0.07, 0.04, 8, CR(), x, y, fz + sgn*0.01); hub.rotation.x = Math.PI/2;
+  for(var k5 = 0; k5 < 5; k5++){ var sp = bx(g, r*1.38, 0.07, 0.025, CR(), x, y, fz + sgn*0.016); sp.rotation.z = k5*Math.PI/5; }
+  var hub = cy(g, 0.07, 0.07, 0.04, 10, CR(), x, y, fz + sgn*0.03); hub.rotation.x = Math.PI/2;
 }
+var GLOWTEX = null;
+function glowTex(){ if(GLOWTEX) return GLOWTEX; var c = document.createElement("canvas"); c.width = c.height = 64; var x = c.getContext("2d"), gr = x.createRadialGradient(32,32,2,32,32,32); gr.addColorStop(0,"rgba(255,255,255,0.0)"); gr.addColorStop(0.55,"rgba(255,255,255,0.0)"); gr.addColorStop(0.8,"rgba(255,255,255,0.9)"); gr.addColorStop(1,"rgba(255,255,255,0)"); x.fillStyle = gr; x.fillRect(0,0,64,64); return GLOWTEX = new T.CanvasTexture(c); }
+function lum(c){ return (0.3*((c>>16)&255) + 0.59*((c>>8)&255) + 0.11*(c&255))/255; }
+
 function car(Tm, c, H){
   T = Tm; var low = !!(H && H.low), g = new T.Group(), L = c.len, W = c.wid, w = c.wheel, k = CT[c.type] || CT.Sedan, L2 = L/2;
-  var yB = w*0.78, yT = w + c.bodyH - 0.1, cabH = c.cabinH, yR = yT + cabH, yDeck = yT - k.deck, yNose = yT - k.nose, paint = P(c.color), dark = D(0x15151a);
-  var xr = c.cabinX - c.cabinLen/2, xf = c.cabinX + c.cabinLen/2, rf = k.rf*cabH, rr = k.rr*cabH;
+  var yB = w*0.72, yT = w + c.bodyH - 0.1, cabH = c.cabinH*((k.solid || k.bed || k.rails) ? 1 : 0.88), yR = yT + cabH, yDeck = yT - k.deck, yNose = yT - k.nose, paint = P(c.color), dark = D(0x15151a);
+  var xr = c.cabinX - c.cabinLen/2, xf = c.cabinX + c.cabinLen/2, rf = k.rf*cabH, rr = k.rr*cabH, trimP = k.roofDark ? P(0x0e0e12) : paint;
   if(c.cabinLen - rf - rr < c.cabinLen*0.28){ var sc = (c.cabinLen*0.72)/(rf+rr); rf *= sc; rr *= sc; }
   /* body and cabin */
   g.add(extr([[-L2,yB+0.1],[-L2,yDeck],[xr-0.15,yT],[xf+0.05,yT],[L2-0.35,yT-k.nose*0.7],[L2,yNose],[L2,yB+0.12],[L2-0.25,yB]], W, 0.1, paint));
   var cab = extr([[xr,yT-0.03],[xf,yT-0.03],[xf-rf,yR],[xr+rr,yR]], W*0.86, 0.05, k.solid ? paint : GL()); g.add(cab);
-  var topLen = (xf-rf) - (xr+rr), topX = ((xf-rf) + (xr+rr))/2; bx(g, topLen+0.1, 0.07, W*0.84, paint, topX, yR-0.01, 0);
-  function pillar(x1, y1, x2, y2){ var len = Math.sqrt((x2-x1)*(x2-x1)+(y2-y1)*(y2-y1)); [-1,1].forEach(function(s){ var p = bx(g, len, 0.07, 0.06, paint, (x1+x2)/2, (y1+y2)/2, s*W*0.43); p.rotation.z = Math.atan2(y2-y1, x2-x1); }); }
+  var topLen = (xf-rf) - (xr+rr), topX = ((xf-rf) + (xr+rr))/2; bx(g, topLen+0.1, 0.07, W*0.84, trimP, topX, yR-0.01, 0);
+  function pillar(x1, y1, x2, y2){ var len = Math.sqrt((x2-x1)*(x2-x1)+(y2-y1)*(y2-y1)); [-1,1].forEach(function(s){ var p = bx(g, len, 0.07, 0.06, trimP, (x1+x2)/2, (y1+y2)/2, s*W*0.43); p.rotation.z = Math.atan2(y2-y1, x2-x1); }); }
   pillar(xf, yT, xf-rf, yR); pillar(xr, yT, xr+rr, yR);
-  if(!k.solid) [-1,1].forEach(function(s){ bx(g, 0.1, cabH*0.98, 0.05, paint, c.cabinX + (k.sport ? 0.05 : 0), yT + cabH/2, s*W*0.43); });
+  if(!k.solid) [-1,1].forEach(function(s){ bx(g, 0.1, cabH*0.98, 0.05, trimP, c.cabinX + (k.sport ? 0.05 : 0), yT + cabH/2, s*W*0.43); });
   if(k.limo) [-1,1].forEach(function(s){ bx(g, 0.1, cabH*0.98, 0.05, paint, c.cabinX + 1.5, yT + cabH/2, s*W*0.43); bx(g, 0.1, cabH*0.98, 0.05, paint, c.cabinX - 1.5, yT + cabH/2, s*W*0.43); });
   if(k.solid){   /* van: metal sides with a windscreen and cab windows */
     var ln = Math.sqrt(rf*rf + cabH*cabH), ws = bx(g, ln*0.96, 0.05, W*0.8, GL(), (xf + xf-rf)/2 + (cabH/ln)*0.03, (yT + yR)/2 + (rf/ln)*0.03, 0); ws.rotation.z = Math.atan2(cabH, -rf);
@@ -79,6 +83,24 @@ function car(Tm, c, H){
   if(k.rails) [-1,1].forEach(function(s){ bx(g, topLen*0.9, 0.05, 0.05, CR(), topX, yR+0.08, s*W*0.32); bx(g, 0.05, 0.06, 0.05, CR(), topX-topLen*0.4, yR+0.05, s*W*0.32); bx(g, 0.05, 0.06, 0.05, CR(), topX+topLen*0.4, yR+0.05, s*W*0.32); });
   if(k.limo) [-1,1].forEach(function(s){ bx(g, L*0.7, 0.04, 0.02, B(0xEDBA3E), -0.4, yT-0.28, s*(W/2+0.015)); });
   if(k.bed){ var bl = xr - 0.1 + L2; bx(g, bl-0.2, 0.06, W-0.3, D(0x1c1c22), -L2 + bl/2 + 0.1, yT+0.02, 0); bx(g, 0.06, 0.34, W-0.1, paint, -L2+0.05, yT+0.17, 0); [-1,1].forEach(function(s){ bx(g, bl, 0.3, 0.06, paint, -L2+bl/2, yT+0.15, s*(W/2-0.05)); }); }
+  /* character line, side skirts, flares, LED lights, exhausts, stripes, scoops, bars and underglow */
+  [-1,1].forEach(function(sd){ bx(g, L*0.72, 0.03, 0.02, D(0x0b0b0e), -0.1, yT-0.2, sd*(W/2+0.013)); bx(g, L*0.4, 0.09, 0.07, dark, 0, yB+0.08, sd*(W/2-0.01)); });
+  if(!low){
+    var hx0 = xf+0.05, hx1 = L2-0.35, hy0 = yT, hy1 = yT-k.nose*0.7, hl = Math.sqrt((hx1-hx0)*(hx1-hx0)+(hy1-hy0)*(hy1-hy0)), ha = Math.atan2(hy1-hy0, hx1-hx0), sc2 = lum(c.color) > 0.55 ? 0x15151a : 0xf2f2f2;
+    function hoodY(x){ return hy0 + (hy1-hy0)*(x-hx0)/(hx1-hx0); }
+    if(k.flare) xs.forEach(function(x){ [-1,1].forEach(function(sd){ bx(g, w*2.2, 0.09, 0.1, paint, x, w*2.08, sd*(W/2+0.014)); }); });
+    if(k.led){ bx(g, 0.07, 0.04, W-0.55, B(0xcfe8ff), L2-0.012, hy+0.12, 0); bx(g, 0.07, 0.05, W-0.5, B(0xff2a2a), -L2+0.012, yDeck-0.02, 0); }
+    if(k.lip){ bx(g, 0.3, 0.05, W-0.15, D(0x0b0b0e), L2-0.05, yB+0.02, 0); }
+    if(k.stripe){ [-1,1].forEach(function(sd){ var h1 = bx(g, hl, 0.016, 0.15, D(sc2), (hx0+hx1)/2, (hy0+hy1)/2+0.015, sd*0.2); h1.rotation.z = ha; bx(g, topLen+0.1, 0.016, 0.15, D(sc2), topX, yR+0.032, sd*0.2);
+      var tl = (xr-0.15) + L2, t1 = bx(g, tl, 0.016, 0.15, D(sc2), (xr-0.15-L2)/2, (yT+yDeck)/2+0.015, sd*0.2); t1.rotation.z = Math.atan2(yT-yDeck, tl); }); }
+    if(k.scoop){ var sx = hx0 + (hx1-hx0)*0.45; bx(g, 0.62, 0.07, 0.42, dark, sx, hoodY(sx)+0.04, 0); bx(g, 0.05, 0.05, 0.36, B(0x050507), sx+0.3, hoodY(sx)+0.05, 0); }
+    if(k.ex){ var n = k.ex, zs = n === 4 ? [-0.62,-0.34,0.34,0.62] : n === 2 ? [-0.4,0.4] : [W/2-0.35]; zs.forEach(function(zz){ var ex = cy(g, 0.075, 0.075, 0.34, 10, CR(), -L2-0.06, yB+0.17, zz); ex.rotation.z = Math.PI/2; cy(g, 0.05, 0.05, 0.36, 8, D(0x050507), -L2-0.07, yB+0.17, zz).rotation.z = Math.PI/2; }); }
+    if(k.bar){ [-1,1].forEach(function(sd){ bx(g, 0.08, 0.55, 0.08, CR(), L2+0.1, yB+0.4, sd*(W/2-0.3)); }); bx(g, 0.08, 0.08, W-0.5, CR(), L2+0.1, yB+0.66, 0); bx(g, 0.08, 0.08, W-0.5, CR(), L2+0.1, yB+0.2, 0); }
+    if(k.lightbar){ var lbx = topX + topLen*0.28; bx(g, 0.12, 0.08, W*0.66, dark, lbx, yR+0.12, 0); for(var li = 0; li < 5; li++) bx(g, 0.02, 0.05, 0.08, B(0xffffff), lbx+0.07, yR+0.12, (li-2)*W*0.13); }
+    if(k.steps) [-1,1].forEach(function(sd){ bx(g, L*0.34, 0.06, 0.2, CR(), c.cabinX, yB+0.09, sd*(W/2+0.1)); });
+    if(k.ornament){ bx(g, 0.12, 0.1, 0.05, CR(), L2-0.5, hoodY(L2-0.5)+0.07, 0); bx(g, 0.1, yNose - yB - 0.35, W*0.5, CR(), L2+0.005, (yNose + yB + 0.2)/2, 0); }
+    var ug = new T.Mesh(new T.PlaneGeometry(L+1.0, W+1.0), new T.MeshBasicMaterial({map:glowTex(), color:c.color, transparent:true, opacity:0.7, blending:T.AdditiveBlending, depthWrite:false})); ug.rotation.x = -Math.PI/2; ug.position.y = 0.04; g.add(ug);
+  }
   /* headlight beam used when driving at night (same as before) */
   if(H && H.beam){ var bm = new T.Mesh(new T.ConeGeometry(1.5, 8, 12, 1, true), H.beam()); bm.rotation.z = Math.PI/2; bm.position.set(L2 + 3.8, w + c.bodyH/2 - 0.1 + 0.1, 0); bm.visible = false; g.add(bm); g.userData.beam = bm; }
   return g;
