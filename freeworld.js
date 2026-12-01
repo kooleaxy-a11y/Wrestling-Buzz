@@ -319,7 +319,7 @@ function frame(s, now){
 }
 
 /* ---------- day and night (Phase 7) ---------- */
-var DAY_SECONDS = 1200, TOD_KEY = "wb_fw_tod";   /* a full day lasts 20 real minutes, and everyone in the world sees the same time */
+var TOD_KEY = "wb_fw_tod";   /* the world runs on real time: your own clock in Buzz City, and the city's local time when you are travelling */
 var TOD_PRESET = {morning:8.5, afternoon:14.5, evening:18.4, night:23.0};
 /* hour, sky, hemisphere sky, hemisphere ground, hemisphere strength, sun/moon colour, sun/moon strength, street lamps, windows, stars, fog distance */
 var TOD_KEYS = [
@@ -344,7 +344,17 @@ function todAt(hour){
 }
 function todPhase(h){ return (h < 5 || h >= 20) ? "Night" : h < 7 ? "Dawn" : h < 11 ? "Morning" : h < 17 ? "Afternoon" : "Evening"; }
 function clockText(h){ var hh = Math.floor(h), mm = Math.floor((h - hh)*60); return (hh % 12 === 0 ? 12 : hh % 12) + ":" + (mm < 10 ? "0" : "") + mm + (hh >= 12 ? " PM" : " AM"); }
-function worldHour(s){ var m = s.todMode || "auto"; if(m !== "auto" && TOD_PRESET[m] != null) return TOD_PRESET[m]; return ((Date.now()/1000)/DAY_SECONDS*24 + 8) % 24; }
+function worldHour(s){ var m = s.todMode || "auto"; if(m !== "auto" && TOD_PRESET[m] != null) return TOD_PRESET[m]; return realHour(window.FWTravel && window.FWTravel.zone ? window.FWTravel.zone() : null); }
+var TZ_CACHE = {};
+function tzOffsetMs(zone){          /* how far ahead of UTC a time zone is right now; null zone means this device's own clock */
+  if(!zone) return -new Date().getTimezoneOffset()*60000;
+  var c = TZ_CACHE[zone], now = Date.now(); if(c && now - c.t < 60000) return c.o;
+  var o = -new Date().getTimezoneOffset()*60000;
+  try{ var parts = new Intl.DateTimeFormat("en-US", {timeZone:zone, hourCycle:"h23", year:"numeric", month:"numeric", day:"numeric", hour:"numeric", minute:"numeric", second:"numeric"}).formatToParts(new Date(now)), v = {};
+    parts.forEach(function(p){ v[p.type] = parseInt(p.value, 10); }); o = Date.UTC(v.year, v.month-1, v.day, v.hour, v.minute, v.second) - Math.floor(now/1000)*1000; }catch(e){}
+  TZ_CACHE[zone] = {t:now, o:o}; return o;
+}
+function realHour(zone){ return (((Date.now() + tzOffsetMs(zone)) % 86400000) + 86400000) % 86400000 / 3600000; }
 /* where the sun and moon are: both rise in the east (+x), cross the sky and set in the west */
 function skyDir(hour){ var sa = (hour - 6)/12*Math.PI, mh = hour < 6 ? hour + 24 : hour, ma = (mh - 18)/12*Math.PI; return {sun:{x:Math.cos(sa), y:Math.sin(sa), z:0.32}, moon:{x:Math.cos(ma), y:Math.sin(ma), z:-0.25}}; }
 function makeSky(s, scene, hemi, light, q){
