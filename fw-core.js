@@ -13,6 +13,9 @@ var WORLD = {
     {id:"training", x:-42, z: 26, w:26, d:18},
     {id:"hq",       x: 42, z: 26, w:26, d:18},
     {id:"arena",    x:  0, z:-66, w:44, d:30},
+    /* Phase 9: Buzz Bank, the airport terminal and three ATM kiosks */
+    {id:"bank", x:72, z:-20, w:22, d:14}, {id:"airport", x:40, z:-148.5, w:40, d:14},
+    {id:"atm", x:-9, z:-13, w:1.4, d:1.1}, {id:"atm", x:16.5, z:-146, w:1.4, d:1.1}, {id:"atm", x:84, z:-8.6, w:1.4, d:1.1},
     /* plaza benches */
     {id:"bench", x:-16, z:-16, w:1.2, d:3.6}, {id:"bench", x:16, z:-16, w:1.2, d:3.6}, {id:"bench", x:-16, z:16, w:1.2, d:3.6}, {id:"bench", x:16, z:16, w:1.2, d:3.6},
     /* a few houses between the town and the ring road */
@@ -28,7 +31,8 @@ var WORLD = {
   ],
   cylinders: [
     {id:"fountain", x:0, z:0, r:8},
-    {id:"tower", x:68, z:-62, r:3.2}
+    {id:"tower", x:68, z:-62, r:3.2},
+    {id:"atc", x:76, z:-148, r:2.6}
   ],
   /* where a player can interact. door = where the entrance is, r = how close you need to be */
   spots: [
@@ -37,7 +41,12 @@ var WORLD = {
     {id:"fashion",  name:"BUZZ FASHION",     x:42,  z:-11, r:4.8, interact:true, label:"ENTER BUZZ FASHION"},
     {id:"hq",       name:"MY HEADQUARTERS",  x:42,  z:13,  r:4.8, interact:true, label:"VISIT MY HEADQUARTERS"},
     {id:"arena",    name:"BUZZ ARENA",       x:0,   z:-46, r:6.5, interact:true, label:"ENTER BUZZ ARENA"},
-    {id:"training", name:"BUZZ TRAINING CENTRE", x:-42, z:13, r:4.8, interact:true, label:"ENTER BUZZ TRAINING CENTRE"}
+    {id:"training", name:"BUZZ TRAINING CENTRE", x:-42, z:13, r:4.8, interact:true, label:"ENTER BUZZ TRAINING CENTRE"},
+    {id:"bank",     name:"BUZZ BANK",        x:72,  z:-10.5, r:4.8, interact:true, label:"ENTER BUZZ BANK"},
+    {id:"airport",  name:"BUZZ AIRPORT",     x:40,  z:-139.4, r:6.5, interact:true, label:"ENTER BUZZ AIRPORT"},
+    {id:"atm",      name:"ATM",              x:-9,  z:-11.2, r:2.6, interact:true, label:"USE ATM"},
+    {id:"atm",      name:"ATM",              x:16.5, z:-143.6, r:2.6, interact:true, label:"USE ATM"},
+    {id:"atm",      name:"ATM",              x:84,  z:-6.9,  r:2.6, interact:true, label:"USE ATM"}
   ]
 };
 (function(){ for(var i=0;i<WORLD.boxes.length;i++){ var b = WORLD.boxes[i]; b.x0 = b.x-b.w/2; b.x1 = b.x+b.w/2; b.z0 = b.z-b.d/2; b.z1 = b.z+b.d/2; } })();
@@ -64,6 +73,18 @@ WORLD.roads = [
 WORLD.segs = [{ax:100,az:100,bx:150,bz:150,w:12}, {ax:-100,az:100,bx:-150,bz:150,w:12}, {ax:100,az:-100,bx:150,bz:-150,w:12}, {ax:-100,az:-100,bx:-150,bz:-150,w:12},
   /* the corners of the outer highway are cut off, so every bend is a gentle 45 degrees and each avenue meets the highway at a right angle */
   {ax:165,az:135,bx:135,bz:165,w:12}, {ax:-165,az:135,bx:-135,bz:165,w:12}, {ax:165,az:-135,bx:135,bz:-165,w:12}, {ax:-165,az:-135,bx:-135,bz:-165,w:12}];
+/* Phase 9: scenic slalom roads. In each of the east, west and south strips between a country lane and the outer highway the road
+   weaves from side to side, so driving there is a proper drive. (The north strip is the airport.) Plus the airport forecourt. */
+(function(){
+  var n = 9, i, a, b;
+  function weave(fn){ for(i = 0; i < n; i++){ a = fn(i); b = fn(i+1); WORLD.segs.push({ax:a[0], az:a[1], bx:b[0], bz:b[1], w:8}); } }
+  function t(k){ return -132 + 264*k/n; }
+  function w(k){ return (k % 2 ? 4.5 : -4.5); }
+  weave(function(k){ return [148.5 + w(k), t(k)]; });      /* east */
+  weave(function(k){ return [-148.5 - w(k), t(k)]; });     /* west */
+  weave(function(k){ return [t(k), 148.5 + w(k)]; });      /* south */
+  WORLD.segs.push({ax:18, az:-139.8, bx:62, bz:-139.8, w:3.6});   /* airport forecourt */
+})();
 WORLD.plazaR = 16;
 /* approved places where your car can be parked and spawned (rot = direction the car faces) */
 WORLD.parking = [
@@ -71,7 +92,9 @@ WORLD.parking = [
   {name:"Buzz Fashion", x:46, z:-4.2, rot:Math.PI/2}, {name:"Buzz Fashion", x:38, z:-4.2, rot:Math.PI/2},
   {name:"Buzz Training Centre", x:-46, z:4.2, rot:-Math.PI/2}, {name:"Buzz Training Centre", x:-38, z:4.2, rot:-Math.PI/2},
   {name:"Headquarters", x:46, z:4.2, rot:-Math.PI/2}, {name:"Headquarters", x:38, z:4.2, rot:-Math.PI/2},
-  {name:"Buzz Arena", x:4.2, z:-40, rot:Math.PI}, {name:"Buzz Arena", x:-4.2, z:-40, rot:0}
+  {name:"Buzz Arena", x:4.2, z:-40, rot:Math.PI}, {name:"Buzz Arena", x:-4.2, z:-40, rot:0},
+  {name:"Buzz Bank", x:67, z:-4.2, rot:Math.PI/2}, {name:"Buzz Bank", x:77, z:-4.2, rot:Math.PI/2},
+  {name:"Buzz Airport", x:26, z:-139.8, rot:Math.PI/2}, {name:"Buzz Airport", x:54, z:-139.8, rot:Math.PI/2}
 ];
 /* how far past the edge of a road a point may be and still count (m = 0: exactly on it) */
 function nearRoad(x, z, m){
