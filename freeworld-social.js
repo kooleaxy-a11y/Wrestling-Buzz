@@ -184,9 +184,9 @@ function openBank(rootEl, atm){
   function loadBal(){ rpc("fw_me").then(function(me){ bal.textContent = me && me.cash != null ? money(me.cash) : "-"; setHudCash(me && me.cash); }).catch(function(e){ bal.textContent = "-"; msg.textContent = why(e); }); }
   var msg = note(bx, "");
   var body = h("div"); body.style.cssText = "display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto"; 
-  var tabs = h("div","fwtabs"); tabs.style.cssText = "display:flex;gap:6px"; var t1 = h("button","fwbtn red","Send money"), t2 = h("button","fwbtn","Activity"); t1.type = t2.type = "button"; tabs.appendChild(t1); if(!atm) tabs.appendChild(t2); bx.appendChild(tabs); bx.appendChild(body);
+  var tabs = h("div","fwtabs"); tabs.style.cssText = "display:flex;gap:6px"; var t1 = h("button","fwbtn red","Send money"), t2 = h("button","fwbtn","Activity"), t3 = h("button","fwbtn","Richest"); t1.type = t2.type = t3.type = "button"; tabs.appendChild(t1); if(!atm) tabs.appendChild(t2); tabs.appendChild(t3); bx.appendChild(tabs); bx.appendChild(body);
   function sendTab(){
-    t1.className = "fwbtn red"; t2.className = "fwbtn"; body.innerHTML = ""; var q = field(); q.placeholder = "Search a ring name..."; q.maxLength = 20; body.appendChild(q);
+    t1.className = "fwbtn red"; t2.className = "fwbtn"; t3.className = "fwbtn"; body.innerHTML = ""; var q = field(); q.placeholder = "Search a ring name..."; q.maxLength = 20; body.appendChild(q);
     var list = h("div"); list.style.cssText = "overflow-y:auto;max-height:240px;background:#0b0b0d;border:1px solid #2a2a30;border-radius:10px;padding:2px 8px"; body.appendChild(list); var tm = 0;
     function load(){ rpc("fw_players", {p_q: q.value.trim()}).then(function(rows){ list.innerHTML = ""; rows = rows || []; if(!rows.length){ list.appendChild(note(list, q.value.trim() ? "No player with that name." : "No players yet.", "#d8cfbd")); return; }
       rows.forEach(function(u){ var row = h("div"); row.style.cssText = "display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #1d1d22";
@@ -197,14 +197,15 @@ function openBank(rootEl, atm){
     q.addEventListener("input", function(){ clearTimeout(tm); tm = setTimeout(load, 350); }); load();
   }
   function actTab(){
-    t1.className = "fwbtn"; t2.className = "fwbtn red"; body.innerHTML = ""; var list = h("div"); list.style.cssText = "overflow-y:auto;max-height:280px;background:#0b0b0d;border:1px solid #2a2a30;border-radius:10px;padding:2px 8px"; body.appendChild(list); note(list, "Loading...", "#d8cfbd");
+    t1.className = "fwbtn"; t2.className = "fwbtn red"; t3.className = "fwbtn"; body.innerHTML = ""; var list = h("div"); list.style.cssText = "overflow-y:auto;max-height:280px;background:#0b0b0d;border:1px solid #2a2a30;border-radius:10px;padding:2px 8px"; body.appendChild(list); note(list, "Loading...", "#d8cfbd");
     rpc("fw_bank_history").then(function(rows){ list.innerHTML = ""; rows = rows || []; if(!rows.length){ note(list, "No transactions yet.", "#d8cfbd"); return; }
       rows.forEach(function(t){ var row = h("div"); row.style.cssText = "display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #1d1d22;font-size:14px";
         var l = h("div"); l.appendChild(h("b","",t.label || "Transaction")); var w = h("small","",fmtWhen(t.created_at)); w.style.cssText = "display:block;opacity:.6"; l.appendChild(w); row.appendChild(l);
         var a = h("span",""," "+(t.amount > 0 ? "+" : "-")+money(Math.abs(t.amount))); a.style.cssText = "white-space:nowrap;font-weight:800;color:"+(t.amount > 0 ? "#3fbf7f" : "#ff5468"); row.appendChild(a); list.appendChild(row); }); })
     .catch(function(e){ list.innerHTML = ""; note(list, why(e), "#d8cfbd"); });
   }
-  t1.addEventListener("click", sendTab); t2.addEventListener("click", actTab); loadBal(); sendTab();
+  function richTab(){ t1.className = "fwbtn"; t2.className = "fwbtn"; t3.className = "fwbtn red"; body.innerHTML = ""; richList(body); }
+  t1.addEventListener("click", sendTab); t2.addEventListener("click", actTab); t3.addEventListener("click", richTab); loadBal(); sendTab();
 }
 function openAirport(rootEl){
   var sh = shell(rootEl, "BUZZ AIRPORT"), bx = sh.box; var msg = note(bx, "Loading flights..."); var cat = null;
@@ -251,7 +252,32 @@ function openAirport(rootEl){
   load().then(bookTab).catch(function(e){ msg.style.color = "#ff5468"; msg.textContent = why(e); });
 }
 window.FWServices = { open: function(kind, rootEl){ css(); rootEl = rootEl || root || document.body;
-  if(kind === "bank") openBank(rootEl, false); else if(kind === "atm") openBank(rootEl, true); else if(kind === "airport") openAirport(rootEl); } };
+  if(kind === "bank") openBank(rootEl, false); else if(kind === "atm") openBank(rootEl, true); else if(kind === "airport") openAirport(rootEl); else if(kind === "richest") openRichest(rootEl); } };
+
+/* ================= Richest Managers leaderboard ================= */
+function richList(host){
+  var box = h("div"); box.style.cssText = "display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto;max-height:62dvh"; host.appendChild(box);
+  var foot = note(host, "Net worth = BUZZ CASH + private jets. Updates every 30 seconds.", "#a9a193"); foot.style.fontSize = "12px"; var tm = 0;
+  var MEDAL = {1:["#EDBA3E","#3a2a05"], 2:["#c9ccd3","#23252b"], 3:["#cd7f32","#2c1808"]};
+  function chip(t, bg, fg){ var c = h("span","",t); c.style.cssText = "background:"+bg+";color:"+fg+";border-radius:8px;padding:2px 8px;font-size:12px;font-weight:800;margin-left:6px"; return c; }
+  function row(r){
+    var top = r.rank <= 3, m = MEDAL[r.rank], d = h("div"); d.style.cssText = "display:flex;align-items:center;gap:10px;border-radius:14px;padding:"+(top ? "12px" : "9px 12px")+";background:"+(top ? "linear-gradient(135deg,"+m[1]+",#0b0b0d)" : "#0b0b0d")+";border:2px solid "+(r.is_me ? "#E01B32" : top ? m[0] : "#2a2a30");
+    var b = h("div","",String(r.rank)); b.style.cssText = "flex:none;width:"+(top ? "44px" : "34px")+";height:"+(top ? "44px" : "34px")+";border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:"+(top ? "22px" : "16px")+";background:"+(top ? m[0] : "#2a2a30")+";color:"+(top ? "#1a1204" : "#fff"); d.appendChild(b);
+    var mid = h("div"); mid.style.cssText = "flex:1;min-width:0"; var nm = h("div"); nm.style.cssText = "font-weight:800;font-size:"+(top ? "17px" : "15px")+";overflow-wrap:anywhere";
+    nm.appendChild(document.createTextNode(r.name || "Manager")); if(r.is_me) nm.appendChild(chip("YOU","#E01B32","#fff")); if(r.rank === 1) nm.appendChild(chip("RICHEST","#EDBA3E","#1a1204")); mid.appendChild(nm);
+    var sub = h("small","",(r.company ? r.company : "")+(r.jets ? (r.company ? "  |  " : "")+r.jets+(r.jets === 1 ? " private jet" : " private jets") : "")); sub.style.cssText = "display:block;opacity:.65;overflow-wrap:anywhere"; mid.appendChild(sub); d.appendChild(mid);
+    var nw = h("div","",money(r.net_worth)); nw.style.cssText = "flex:none;font-weight:900;color:#EDBA3E;font-size:"+(top ? "17px" : "14px")+";text-align:right"; d.appendChild(nw); return d;
+  }
+  function paint(rows){
+    box.innerHTML = ""; rows = rows || [];
+    if(!rows.length){ var e = note(box, "No managers yet. Start Promoter Mode to enter the race.", "#d8cfbd"); e.style.textAlign = "center"; e.style.padding = "24px 0"; return; }
+    var last = 0; rows.forEach(function(r){ if(last && r.rank > last + 1){ var dots = h("div","","..."); dots.style.cssText = "text-align:center;opacity:.5;letter-spacing:4px"; box.appendChild(dots); } box.appendChild(row(r)); last = r.rank; });
+  }
+  function load(){ rpc("fw_richest", {p_limit:20}).then(paint).catch(function(e){ clearInterval(tm); box.innerHTML = ""; note(box, why(e), "#d8cfbd"); }); }
+  note(box, "Loading...", "#d8cfbd"); load();
+  tm = setInterval(function(){ if(!box.isConnected){ clearInterval(tm); return; } if(!document.hidden) load(); }, 30000);
+}
+function openRichest(rootEl){ var sh = shell(rootEl, "RICHEST MANAGERS"); richList(sh.box); }
 
 /* presence heartbeat: lets other players see you as online and find you by name */
 var hb = 0;
@@ -269,6 +295,7 @@ function inject(){
   var b = h("button","fwbtn","\uD83D\uDCAC"); b.id = "fw-chatbtn"; b.type = "button"; b.setAttribute("aria-label","City chat and send cash");
   b.addEventListener("click", function(){ panelEl ? close() : open(); });
   tr.insertBefore(b, tr.firstChild);
+  var rb = h("button","fwbtn","\uD83C\uDFC6"); rb.id = "fw-richbtn"; rb.type = "button"; rb.setAttribute("aria-label","Richest managers"); rb.addEventListener("click", function(){ css(); openRichest(root); }); tr.insertBefore(rb, b.nextSibling);
 }
 new MutationObserver(function(){
   var r = document.getElementById("fw-root");
