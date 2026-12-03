@@ -69,7 +69,7 @@ function carMesh(color){
 function buildCity(scene){
   SIGN_MATS = []; WIN_N = 0;
   var W = C.WORLD, g = new T.Group(); scene.add(g);
-  var ground = new T.Mesh(new T.PlaneGeometry(700,700), M(0x4cae6c)); ground.rotation.x = -Math.PI/2; g.add(ground);
+  var ground = new T.Mesh(new T.PlaneGeometry(2600,2600), M(0x4cae6c)); ground.rotation.x = -Math.PI/2; g.add(ground);
   var road = M(0x2b2d33), side = M(0xc9ccd3);
   box(g,342,0.1,12,road,0,0.05,0); box(g,12,0.1,342,road,0,0.05,0);   /* the two main roads, out to the outer highway */
   box(g,212,0.1,12,road,0,0.05,-100); box(g,212,0.1,12,road,0,0.05,100); box(g,12,0.1,212,road,-100,0.05,0); box(g,12,0.1,212,road,100,0.05,0);   /* the ring road */
@@ -325,7 +325,8 @@ function frame(s, now){
   if(s.joy.id!==null){ f += -s.joy.y; r += s.joy.x; }
   var sn = Math.sin(s.yaw), cs = Math.cos(s.yaw), dx = f*(-sn) + r*cs, dz = f*(-cs) + r*(-sn), run = !!(k.shift || s.run);
   var drv = !!(s.car && s.car.driving);
-  if(drv) stepDrive(s, dt); else if(!s.paused) C.step(P, {dx:dx, dz:dz, run:run}, dt);
+  var jin = null; try{ if(window.FWJourney) jin = window.FWJourney.input(s, dx, dz, run, dt, drv); }catch(e){}
+  if(drv) stepDrive(s, dt); else if(!s.paused) C.step(P, jin || {dx:dx, dz:dz, run:run}, dt);
   s.me.visible = !drv; s.me.position.set(P.x, 0.15, P.z); s.me.rotation.y = P.rot; s.me.userData.update(dt, s.paused||drv?0:P.speed, P.running);
   updateRemotes(s, dt); netSend(s, now);
   /* follow camera (swings in behind the car when driving) */
@@ -1201,6 +1202,8 @@ function interact(s){
   if(carNear(s)){ enterCar(s); return; }
   var sp = C.nearestSpot(s.p.x, s.p.z); if(!sp || !sp.interact) return;
   if(sp.id==="motors") return motorsPanel(s); if(sp.id==="fashion") return fashionPanel(s); if(sp.id==="hq") return hqPanel(s); if(sp.id==="arena") return arenaPanel(s); if(sp.id==="training") return trainingPanel(s);
+  if(sp.id === "stop_outlet") return motorsPanel(s);
+  if(sp.id.indexOf("stop_")===0 && window.FWJourney){ closePanel(s); return window.FWJourney.interact(sp, s); }
   if(sp.id.indexOf("trip_")===0 && window.FWTravel){ closePanel(s); return window.FWTravel.interact(sp, s); }
   if((sp.id==="bank"||sp.id==="atm"||sp.id==="airport") && window.FWServices){ closePanel(s); return window.FWServices.open(sp.id, s.root); }
 }
