@@ -5,7 +5,7 @@
 var PLAYER_R = 0.5, WALK = 3.6, RUN = 7.2, TURN = 10, ACCEL = 10;
 /* x runs east, z runs south. Boxes are centred: {x,z,w (east-west size),d (north-south size)}. */
 var WORLD = {
-  bounds: {minX:-190, maxX:190, minZ:-262, maxZ:190},   /* the airfield lies north of the outer highway */
+  bounds: {minX:-900, maxX:900, minZ:-900, maxZ:900},   /* Phase 13: a huge world, so getting around on foot is a real journey */
   spawn: {x:0, z:12},
   boxes: [
     {id:"motors",   x:-42, z:-24, w:26, d:18},
@@ -90,6 +90,37 @@ WORLD.segs = [{ax:100,az:100,bx:150,bz:150,w:12}, {ax:-100,az:100,bx:-150,bz:150
   weave(function(k){ return [t(k), 148.5 + w(k)]; });      /* south */
   WORLD.segs.push({ax:18, az:-139.8, bx:62, bz:-139.8, w:3.6});   /* airport forecourt */
 })();
+/* Phase 13: long highways, eight towns and five roadside stops. Everything here is deterministic so a multiplayer server using this file agrees with the game. */
+WORLD.towns = [];
+(function(){
+  function seg(ax, az, bx, bz, w){ WORLD.segs.push({ax:ax, az:az, bx:bx, bz:bz, w:w || 12}); }
+  seg(170,0,850,0); seg(-850,0,-170,0); seg(-850,-600,850,-600); seg(-850,300,850,300); seg(-850,600,850,600);
+  seg(300,-850,300,850); seg(-300,-850,-300,850); seg(600,-850,600,850); seg(-600,-850,-600,850); seg(0,170,0,850); seg(0,-850,0,-262);
+  seg(-850,-850,850,-850,10); seg(-850,850,850,850,10); seg(-850,-850,-850,850,10); seg(850,-850,850,850,10);
+  var TOWNS = [["eastgate","EASTGATE",600,0,"town"],["westbrook","WESTBROOK",-600,0,"town"],["southport","SOUTHPORT",0,600,"town"],["northfield","NORTHFIELD",0,-600,"town"],
+               ["highland","HIGHLAND PARK",600,-600,"town"],["riverside","RIVERSIDE",-600,-600,"town"],["sunset","SUNSET BAY",600,600,"town"],["oakwood","OAKWOOD",-600,600,"town"],
+               ["stop_e","EAST STOP",300,0,"stop"],["stop_w","WEST STOP",-300,0,"stop"],["stop_s","SOUTH STOP",0,300,"stop"],["stop_se","SE STOP",300,300,"stop"],["stop_sw","SW STOP",-300,300,"stop"]];
+  var seed = 1234567;
+  function rnd(){ seed = (seed*1664525 + 1013904223) >>> 0; return seed/4294967296; }
+  function box(id, x, z, w, d, f, extra){ var b = {id:id, x:x, z:z, w:w, d:d, f:f}; for(var k in extra) b[k] = extra[k]; b.x0 = x-w/2; b.x1 = x+w/2; b.z0 = z-d/2; b.z1 = z+d/2; WORLD.boxes.push(b); return b; }
+  function spot(id, name, x, z, label, town){ WORLD.spots.push({id:id, name:name, x:x, z:z, r:5, interact:true, label:label, town:town}); }
+  TOWNS.forEach(function(t){
+    var id = t[0], nm = t[1], cx = t[2], cz = t[3], kind = t[4]; WORLD.towns.push({id:id, name:nm, x:cx, z:cz, kind:kind});
+    box("shop", cx+32, cz-32, 20, 12, 1, {sign:"ENERGY STOP", sub:"DRINKS  |  FOOD  |  BOOSTS", color:0xe0a21c}); spot("stop_energy", nm+" ENERGY STOP", cx+32, cz-22, "BUY DRINKS AND FOOD", id);
+    box("taxi", cx+30, cz+30, 12, 8, -1, {sign:"TAXI", sub:"RIDES BETWEEN TOWNS", color:0xf2c200}); spot("stop_taxi", nm+" TAXI RANK", cx+30, cz+22, "CALL A TAXI", id);
+    if(kind === "town"){
+      box("motel", cx-36, cz-32, 34, 12, 1, {sign:"BUZZ MOTEL", sub:"REST  |  RECOVER", color:0x2f6f9f}); spot("stop_motel", nm+" MOTEL", cx-36, cz-22, "REST AT THE MOTEL", id);
+      box("outlet", cx-34, cz+34, 28, 14, -1, {sign:"BUZZ MOTORS", sub:"OUTLET  |  BUY A CAR", color:0x8f1f2f}); spot("stop_outlet", nm+" MOTORS OUTLET", cx-34, cz+23, "BROWSE CARS", id);
+      var placed = 0, tries = 0;
+      while(placed < 7 && tries++ < 80){
+        var hx = cx + (rnd()-0.5)*190, hz = cz + (rnd()-0.5)*190, hw = 9 + rnd()*7, hd = 8 + rnd()*6, bad = Math.abs(hx-cx) < 70 && Math.abs(hz-cz) < 60;
+        if(!bad && nearRoad(hx, hz, Math.max(hw, hd)/2 + 9)) bad = true;
+        for(var q = 0; q < WORLD.boxes.length && !bad; q++){ var o = WORLD.boxes[q]; if(hx+hw/2+4 > o.x0 && hx-hw/2-4 < o.x1 && hz+hd/2+4 > o.z0 && hz-hd/2-4 < o.z1) bad = true; }
+        if(!bad){ box("house", hx, hz, hw, hd, rnd() < 0.5 ? 1 : -1, {color:[0xd8c7a8,0xb7c4cf,0xc9a88a,0xa6b79a,0xe3d3c4][Math.floor(rnd()*5)], h:6+rnd()*5}); placed++; }
+      }
+    }
+  });
+})();
 WORLD.plazaR = 16;
 /* approved places where your car can be parked and spawned (rot = direction the car faces) */
 WORLD.parking = [
@@ -130,8 +161,7 @@ function onRoad(x, z){
     if(!bad){ placed.push({x:x, z:z}); P.push({kind:"tree", x:x, z:z, r:0.7}); }
   }
   /* a border of trees just inside the hedge */
-  for(t = -182; t <= 182; t += 14){ P.push({kind:"tree", x:t, z:186, r:0.7}, {kind:"tree", x:t, z:-258, r:0.7}, {kind:"tree", x:-186, z:t, r:0.7}, {kind:"tree", x:186, z:t, r:0.7}); }
-  for(t = -196; t >= -252; t -= 14){ P.push({kind:"tree", x:-186, z:t, r:0.7}, {kind:"tree", x:186, z:t, r:0.7}); }
+  /* (the old border of trees is gone: the world now continues past the city) */
   [[-100,-174],[5,-174],[110,-174],[-100,-202],[5,-202],[110,-202]].forEach(function(m){ P.push({kind:"mast", x:m[0], z:m[1], r:0.5}); });   /* apron floodlight masts (drawn by the renderer) */
 })();
 /* ---------- cars (driving rules shared with the server) ---------- */
@@ -169,7 +199,7 @@ function createState(x, z){ return {x:x==null?WORLD.spawn.x:x, z:z==null?WORLD.s
 /* one movement step. input = {dx,dz,run}: the direction the player wants to go in the world (length 0 to 1) */
 function step(s, input, dt){
   dt = clamp(dt, 0, 0.05);
-  var dx = input.dx||0, dz = input.dz||0, mag = Math.sqrt(dx*dx+dz*dz), max = input.run ? RUN : WALK, tvx = 0, tvz = 0;
+  var dx = input.dx||0, dz = input.dz||0, mag = Math.sqrt(dx*dx+dz*dz), max = (input.run ? RUN : WALK) * (input.mul == null ? 1 : input.mul), tvx = 0, tvz = 0;
   if(mag > 0.05){ var m = Math.min(mag,1); tvx = dx/mag*max*m; tvz = dz/mag*max*m; }
   var k = Math.min(1, dt*ACCEL); s.vx += (tvx-s.vx)*k; s.vz += (tvz-s.vz)*k;
   var ox = s.x, oz = s.z; s.x += s.vx*dt; s.z += s.vz*dt; resolve(s);
@@ -203,5 +233,5 @@ function stepCar(c, inp, dt, sp){
   c.hit = push > 0.02; if(c.hit){ var kk = Math.pow(0.04, dt); c.vx *= kk; c.vz *= kk; }
   c.speed = c.vx*nfx + c.vz*nfz; return c;
 }
-return {WORLD:WORLD, onRoad:onRoad, nearRoad:nearRoad, carSpec:carSpec, CAR_STATS:CAR_STATS, createCar:createCar, stepCar:stepCar, PLAYER_R:PLAYER_R, WALK:WALK, RUN:RUN, step:step, resolve:resolve, createState:createState, nearestSpot:nearestSpot, angDiff:angDiff};
+return {TOWNS:WORLD.towns, WORLD:WORLD, onRoad:onRoad, nearRoad:nearRoad, carSpec:carSpec, CAR_STATS:CAR_STATS, createCar:createCar, stepCar:stepCar, PLAYER_R:PLAYER_R, WALK:WALK, RUN:RUN, step:step, resolve:resolve, createState:createState, nearestSpot:nearestSpot, angDiff:angDiff};
 });
