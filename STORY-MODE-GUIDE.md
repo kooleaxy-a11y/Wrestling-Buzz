@@ -27,6 +27,15 @@ Manager > **+ New series**: title, description, company, planned seasons, cover 
 ## 5. Upload and arrange pages
 Open the episode > **Comic pages** > choose all the pictures at once (or drag them in on a computer). Pictures are sorted by file name (page1, page2, ... page10) and numbered automatically, shrunk and converted on your phone to save data, and saved as a draft. Use the arrows to move a page, the bin to delete it (numbering fixes itself), and **Preview** to read it exactly as readers will.
 
+
+## Page Maker (no artwork skills needed for the lettering)
+In an episode, under **Comic pages**, tap **Make a page with speech bubbles**.
+1. Pick a layout: full page, 2, 3 or 4 panels.
+2. Add a picture to each panel (made with any AI image tool, or any photo). Drag on the page to move a picture inside its panel; use Zoom to zoom.
+3. Tap **+ Speech, + Thought, + Shout, + Caption or + Sound FX**, type your words, and drag the bubble where you want it. For speech and thought bubbles, drag the red dot so the tail points at the speaker. Change box width and text size with the sliders.
+4. Tap **Add to episode**. The finished page joins the episode's page list (you can still reorder, delete, preview and publish it like any other page).
+Tips: ask the AI image tool for pictures with no text in them, and keep the same written description of each character in every prompt so they look the same. The finished page is a flat picture, so to change the words later, delete that page and make it again.
+
 ## 6. Publish and schedule
 - **Publish now**: you must tick "I have checked the pages" first.
 - **Schedule release**: pick a date and time (buttons for next Tuesday and next Friday at 6 pm). The episode goes live by itself at that time; until then readers only see "Releases Fri, Dec 11, 6:00 PM".
