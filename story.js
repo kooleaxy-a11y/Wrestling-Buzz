@@ -139,6 +139,19 @@ var CSS = [
 ".st-modal .box{background:var(--canvas);border:1px solid var(--line);border-radius:16px;padding:20px;max-width:440px;width:100%}",
 ".st-modal h4{font-family:var(--display);font-weight:400;font-size:26px;margin-bottom:8px}.st-modal p{color:var(--steel);margin-bottom:12px}",
 ".st-modal .row{margin-top:14px}",
+".st-pm{position:fixed;inset:0;z-index:95;background:#0b0507;display:flex;flex-direction:column}",
+".st-pmh{flex:none;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 6px) 8px 6px;background:rgba(26,11,15,.98);border-bottom:2px solid var(--crimson)}",
+".st-pmh .tt{flex:1;font-family:var(--display);font-size:20px;letter-spacing:.04em}",
+".st-pmb{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 10px 40px}",
+".st-pmc{display:flex;justify-content:center;position:sticky;top:-10px;z-index:3;background:#0b0507;padding:8px 0}",
+".st-pmc canvas{height:44vh;width:auto;max-width:100%;aspect-ratio:2/3;touch-action:none;background:#fff;border-radius:4px;box-shadow:0 6px 24px rgba(0,0,0,.5)}@media(min-width:900px){.st-pmc canvas{height:min(72vh,720px)}}",
+".st-pmt{max-width:520px;margin:12px auto 0}",
+".st-pmg{background:var(--canvas);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}",
+".st-pmg b{display:block;font-family:var(--display);font-weight:400;font-size:18px;letter-spacing:.04em;margin-bottom:8px}",
+".st-pmrow{display:flex;flex-wrap:wrap;gap:8px}",
+".st-pmr{display:flex;align-items:center;gap:10px;margin-top:10px;font-weight:700}.st-pmr span{width:84px;flex:none}.st-pmr input{flex:1}",
+".st-pmed{margin-top:12px}.st-pmed textarea,.st-pmed select{width:100%;background:var(--ring);border:2px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--rope);margin-top:6px}",
+".st-pmed .st-pmrow{margin-top:10px}",
 "@media(max-width:480px){.st-feat{grid-template-columns:1fr}.st-feat .st-cover{width:min(220px,62%);margin:0 auto}.st-ad .two{grid-template-columns:1fr}}"
 ].join("\n");
 function injectCss(){ if(document.getElementById("st-css")) return; var s = document.createElement("style"); s.id = "st-css"; s.textContent = CSS; document.head.appendChild(s); }
@@ -945,6 +958,7 @@ function adEpisode(c, id){
   pgBox.appendChild(h("p", "lead", "Select several pictures at once (or drag them here). They are numbered in file-name order, so name them page1, page2, page3... Then rearrange before publishing."));
   var drop = h("div", "st-drop", "Tap to choose pages, or drop images here"), fi = h("input"); fi.type = "file"; fi.multiple = true; fi.accept = "image/jpeg,image/png,image/webp"; fi.style.display = "none";
   drop.appendChild(fi); drop.addEventListener("click", function(){ fi.click(); });
+  var mk = button("\u270E Make a page with speech bubbles", "st-b", function(){ openPageMaker(function(file){ addFiles([file]); }); }); mk.style.margin = "4px 0 8px"; pgBox.appendChild(mk);
   ["dragenter", "dragover"].forEach(function(t){ drop.addEventListener(t, function(e){ e.preventDefault(); drop.classList.add("over"); }); });
   ["dragleave", "drop"].forEach(function(t){ drop.addEventListener(t, function(e){ e.preventDefault(); drop.classList.remove("over"); }); });
   drop.addEventListener("drop", function(e){ var fl = e.dataTransfer && e.dataTransfer.files; if(fl && fl.length) addFiles(Array.prototype.slice.call(fl)); });
@@ -1038,6 +1052,190 @@ function adChar(c, id){
   }));
   if(ch) row.appendChild(button("Delete", "st-b danger", function(){ modal({title:"Delete "+ch.name+"?", text:"This removes the character profile.", ok:"Delete", danger:true}).then(function(ok){ if(ok) aCall("DELETE", "story_characters?id=eq."+ch.id).then(function(){ afterSave(); storageDelete([ch.portrait_url]); say("Deleted"); A_("chars"); }).catch(function(e){ m.set(adminErrText(e), true); }); }); }));
   card.appendChild(row); ROOT.appendChild(card);
+}
+
+
+/* =====================================================================
+   PAGE MAKER: turn plain pictures into finished comic pages (panels, speech bubbles, captions, sound effects)
+   ===================================================================== */
+var PW = 1200, PH = 1800;
+var F_SPEECH = "'Comic Neue','Comic Sans MS','Chalkboard SE','Segoe UI',sans-serif", F_SHOUT = "Bangers,Anton,Impact,'Arial Black',sans-serif";
+function loadFonts(){
+  if(!document.getElementById("st-fonts")){ var l = document.createElement("link"); l.id = "st-fonts"; l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@700&display=swap"; document.head.appendChild(l); }
+  if(!document.fonts || !document.fonts.load) return Promise.resolve();
+  return Promise.race([Promise.all([document.fonts.load("700 40px 'Comic Neue'"), document.fonts.load("40px Bangers")]), new Promise(function(r){ setTimeout(r, 2500); })]).catch(function(){});
+}
+function layoutRects(kind){
+  var m = 40, g = 24, W = PW-2*m, H = PH-2*m;
+  if(kind === "full") return [{x:0, y:0, w:PW, h:PH}];
+  if(kind === "2"){ var a = (H-g)/2; return [{x:m, y:m, w:W, h:a}, {x:m, y:m+a+g, w:W, h:a}]; }
+  if(kind === "3"){ var b = (H-2*g)/3; return [0, 1, 2].map(function(i){ return {x:m, y:m+i*(b+g), w:W, h:b}; }); }
+  var cw = (W-g)/2, ch = (H-g)/2; return [0, 1, 2, 3].map(function(i){ return {x:m+(i%2)*(cw+g), y:m+Math.floor(i/2)*(ch+g), w:cw, h:ch}; });
+}
+function wrapText(ctx, text, maxW){
+  var out = [];
+  String(text || "").split("\n").forEach(function(par){
+    var words = par.split(/\s+/).filter(Boolean), line = "";
+    if(!words.length){ out.push(""); return; }
+    words.forEach(function(w){ var t = line ? line+" "+w : w; if(line && ctx.measureText(t).width > maxW){ out.push(line); line = w; } else line = t; });
+    out.push(line);
+  });
+  return out.length ? out : [""];
+}
+function itemFont(it){ return it.type === "shout" ? "400 "+Math.round(it.fs*1.2)+"px "+F_SHOUT : (it.type === "sfx" ? "400 "+Math.round(it.fs*1.9)+"px "+F_SHOUT : "700 "+it.fs+"px "+F_SPEECH); }
+function drawPanelImg(ctx, r, p){
+  if(!p.src) return false;
+  var iw = p.src.width, ih = p.src.height, s = Math.max(r.w/iw, r.h/ih)*p.zoom, dw = iw*s, dh = ih*s;
+  var mx = (dw-r.w)/2, my = (dh-r.h)/2; p.ox = Math.max(-mx, Math.min(mx, p.ox)); p.oy = Math.max(-my, Math.min(my, p.oy));
+  ctx.drawImage(p.src, r.x+(r.w-dw)/2+p.ox, r.y+(r.h-dh)/2+p.oy, dw, dh); return true;
+}
+function drawItem(ctx, it, ui, sel){
+  ctx.save(); ctx.font = itemFont(it); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+  var txt = (it.type === "caption" ? it.text : String(it.text || "").toUpperCase()), lh = it.fs*(it.type === "sfx" ? 1.9 : (it.type === "shout" ? 1.2 : 1))*1.15;
+  var lines = wrapText(ctx, txt, it.w), tw = 0; lines.forEach(function(l){ tw = Math.max(tw, ctx.measureText(l).width); }); var th = lines.length*lh;
+  var cx = it.x, cy = it.y, hw, hh;
+  function words(col){ ctx.fillStyle = col || "#111"; lines.forEach(function(l, i){ ctx.fillText(l, cx, cy-th/2+lh*(i+0.5)); }); }
+  if(it.type === "sfx"){
+    hw = tw/2+16; hh = th/2+10; ctx.translate(cx, cy); ctx.rotate(-0.1); ctx.translate(-cx, -cy);
+    ctx.lineWidth = Math.max(8, it.fs*0.32); ctx.strokeStyle = "#111"; ctx.fillStyle = it.color || "#E01B32";
+    lines.forEach(function(l, i){ var y = cy-th/2+lh*(i+0.5); ctx.strokeText(l, cx, y); ctx.fillText(l, cx, y); });
+  } else if(it.type === "caption"){
+    hw = tw/2+26; hh = th/2+20; ctx.fillStyle = "#F7D54A"; ctx.strokeStyle = "#111"; ctx.lineWidth = 5; ctx.fillRect(cx-hw, cy-hh, hw*2, hh*2); ctx.strokeRect(cx-hw, cy-hh, hw*2, hh*2); words("#111");
+  } else if(it.type === "shout"){
+    hw = tw/2*1.3+50; hh = th/2*1.3+44; var n = 16, pts = [];
+    for(var i = 0; i < n*2; i++){ var a = i/(n*2)*Math.PI*2, k = i%2 ? 0.8 : 1.16; pts.push([cx+Math.cos(a)*hw*k, cy+Math.sin(a)*hh*k]); }
+    ctx.beginPath(); pts.forEach(function(p, i){ if(i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.closePath(); ctx.fillStyle = "#FFF1A8"; ctx.strokeStyle = "#111"; ctx.lineWidth = 7; ctx.fill(); ctx.stroke(); words("#B00F22");
+    hw *= 1.16; hh *= 1.16;
+  } else {
+    hw = Math.max(tw/2*1.36+30, 70); hh = Math.max(th/2*1.36+26, 52);
+    ctx.fillStyle = "#fff"; ctx.strokeStyle = "#111"; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.ellipse(cx, cy, hw, hh, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    var tx = it.tx, ty = it.ty;
+    if(it.type === "thought"){
+      var dx = tx-cx, dy = ty-cy, d = Math.sqrt(dx*dx+dy*dy) || 1, ux = dx/d, uy = dy/d, ex = cx+ux*hw*0.9, ey = cy+uy*hh*0.9, dist = Math.max(30, d-Math.min(hw, hh)*0.9);
+      [[0.22, 22], [0.55, 15], [0.9, 9]].forEach(function(c){ ctx.beginPath(); ctx.arc(ex+ux*dist*c[0], ey+uy*dist*c[0], c[1], 0, Math.PI*2); ctx.fill(); ctx.stroke(); });
+    } else {
+      var th0 = Math.atan2((ty-cy)/hh, (tx-cx)/hw), sp = 0.3, b1 = [cx+Math.cos(th0-sp)*hw, cy+Math.sin(th0-sp)*hh], b2 = [cx+Math.cos(th0+sp)*hw, cy+Math.sin(th0+sp)*hh], i1 = [cx+Math.cos(th0-sp)*hw*0.86, cy+Math.sin(th0-sp)*hh*0.86], i2 = [cx+Math.cos(th0+sp)*hw*0.86, cy+Math.sin(th0+sp)*hh*0.86];
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(i1[0], i1[1]); ctx.lineTo(b1[0], b1[1]); ctx.lineTo(tx, ty); ctx.lineTo(b2[0], b2[1]); ctx.lineTo(i2[0], i2[1]); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(b1[0], b1[1]); ctx.lineTo(tx, ty); ctx.lineTo(b2[0], b2[1]); ctx.stroke();
+    }
+    words("#111");
+  }
+  ctx.restore();
+  it._b = {cx:cx, cy:cy, hw:hw, hh:hh};
+  if(ui && sel){
+    ctx.save(); ctx.strokeStyle = "#2f9bff"; ctx.lineWidth = 4; ctx.setLineDash([14, 10]); ctx.strokeRect(cx-hw-8, cy-hh-8, hw*2+16, hh*2+16);
+    if(it.type === "speech" || it.type === "thought"){ ctx.setLineDash([]); ctx.fillStyle = "#E01B32"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(it.tx, it.ty, 22, 0, Math.PI*2); ctx.fill(); ctx.stroke(); }
+    ctx.restore();
+  }
+}
+function drawPage(ctx, k, st, ui){
+  ctx.save(); ctx.scale(k, k); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, PW, PH);
+  var rects = layoutRects(st.layout);
+  rects.forEach(function(r, i){
+    var p = st.panels[i]; ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
+    var drew = drawPanelImg(ctx, r, p);
+    if(!drew){ ctx.fillStyle = ui ? "#3a2a30" : "#ddd"; ctx.fillRect(r.x, r.y, r.w, r.h); if(ui){ ctx.fillStyle = "#b9a9ae"; ctx.font = "700 44px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("Panel "+(i+1)+": add a picture", r.x+r.w/2, r.y+r.h/2); } }
+    ctx.restore();
+    if(st.layout !== "full"){ ctx.strokeStyle = (ui && st.sel === "p"+i) ? "#2f9bff" : "#111"; ctx.lineWidth = (ui && st.sel === "p"+i) ? 10 : 8; ctx.strokeRect(r.x, r.y, r.w, r.h); }
+  });
+  st.items.forEach(function(it){ drawItem(ctx, it, ui, ui && st.sel === it.id); });
+  ctx.restore();
+}
+function downscale(bm, max){
+  var w = bm.width || bm.naturalWidth, h = bm.height || bm.naturalHeight, k = Math.min(1, max/Math.max(w, h)), cv = document.createElement("canvas");
+  cv.width = Math.round(w*k); cv.height = Math.round(h*k); cv.getContext("2d").drawImage(bm, 0, 0, cv.width, cv.height); if(bm.close) try{ bm.close(); }catch(e){} return cv;
+}
+
+function openPageMaker(onDone){
+  var st = {layout:"full", panels:[{src:null, zoom:1, ox:0, oy:0}], items:[], sel:null}, nid = 1;
+  var ov = h("div", "st-pm"), hd = h("div", "st-pmh"), x = h("button", "st-ib", "\u2715"); x.type = "button"; A(x, {"aria-label":"Close page maker"});
+  var ttl = h("div", "tt", "Page Maker"), done = button("Add to episode", "st-b sm", null); hd.appendChild(x); hd.appendChild(ttl); hd.appendChild(done);
+  var body = h("div", "st-pmb"), cwrap = h("div", "st-pmc"), cv = h("canvas"); cv.width = 600; cv.height = 900; cwrap.appendChild(cv);
+  var ctl = h("div", "st-pmt"); body.appendChild(cwrap); body.appendChild(ctl); ov.appendChild(hd); ov.appendChild(body); document.body.appendChild(ov);
+  var ctx = cv.getContext("2d"), raf = 0;
+  function redraw(){ if(raf) return; raf = requestAnimationFrame(function(){ raf = 0; drawPage(ctx, cv.width/PW, st, true); }); }
+  function close(){ if(raf) cancelAnimationFrame(raf); if(ov.parentNode) ov.parentNode.removeChild(ov); }
+  x.addEventListener("click", function(){ if(!st.items.length && !st.panels.some(function(p){ return p.src; })) { close(); return; } modal({title:"Close without saving?", text:"Your page hasn't been added to the episode yet.", ok:"Close"}).then(function(ok){ if(ok) close(); }); });
+
+  function sel(){ var it = null; st.items.forEach(function(i){ if(i.id === st.sel) it = i; }); return it; }
+  function selPanel(){ return /^p\d+$/.test(st.sel || "") ? st.panels[+st.sel.slice(1)] : null; }
+  function sliderRow(label, min, max, val, on){
+    var w = h("label", "st-pmr"); w.appendChild(h("span", "", label)); var r = h("input"); r.type = "range"; r.min = min; r.max = max; r.value = val; r.addEventListener("input", function(){ on(+r.value); redraw(); }); w.appendChild(r); return w;
+  }
+  function pickImage(i){
+    var f = h("input"); f.type = "file"; f.accept = "image/jpeg,image/png,image/webp";
+    f.addEventListener("change", function(){
+      var file = f.files && f.files[0]; if(!file) return;
+      loadBitmap(file).then(function(bm){ st.panels[i].src = downscale(bm, 2200); st.panels[i].zoom = 1; st.panels[i].ox = 0; st.panels[i].oy = 0; st.sel = "p"+i; controls(); redraw(); }).catch(function(){ say("That picture couldn't be opened."); });
+    }); f.click();
+  }
+  function setLayout(kind){
+    var n = layoutRects(kind).length; while(st.panels.length < n) st.panels.push({src:null, zoom:1, ox:0, oy:0}); st.panels.length = Math.max(n, st.panels.filter(function(p){ return p.src; }).length > n ? n : n);
+    st.layout = kind; st.sel = null; controls(); redraw();
+  }
+  function addItem(type){
+    if(st.items.length >= 14){ say("That's plenty for one page."); return; }
+    var rects = layoutRects(st.layout), r = rects[0], it = {id:nid++, type:type, text:type === "sfx" ? "BOOM!" : (type === "caption" ? "Meanwhile, backstage..." : (type === "shout" ? "NO WAY!" : "Type your words here")),
+      x:PW/2+((st.items.length%2) ? 140 : -140), y:260+(st.items.length%5)*330, w:type === "sfx" ? 700 : (type === "caption" ? 620 : 420), fs:type === "sfx" ? 56 : (type === "shout" ? 54 : 46), color:"#E01B32"};
+    it.tx = it.x-90; it.ty = Math.min(it.y+230, PH-70); st.items.push(it); st.sel = it.id; controls(); redraw();
+  }
+  function controls(){
+    clear(ctl);
+    var lay = h("div", "st-pmg"); lay.appendChild(h("b", "", "1. Layout"));
+    var lr = h("div", "st-pmrow"); [["full", "Full page"], ["2", "2 panels"], ["3", "3 panels"], ["4", "4 panels"]].forEach(function(o){ var b = button(o[1], "st-b sm"+(st.layout === o[0] ? "" : " ghost"), function(){ setLayout(o[0]); }); lr.appendChild(b); }); lay.appendChild(lr); ctl.appendChild(lay);
+    var pg = h("div", "st-pmg"); pg.appendChild(h("b", "", "2. Pictures")); var pr = h("div", "st-pmrow");
+    st.panels.slice(0, layoutRects(st.layout).length).forEach(function(p, i){ var b = button((st.layout === "full" ? "" : "Panel "+(i+1)+": ")+(p.src ? "Change picture" : "Add picture"), "st-b sm"+(p.src ? " ghost" : ""), function(){ pickImage(i); }); pr.appendChild(b); }); pg.appendChild(pr);
+    var sp = selPanel(); if(sp && sp.src){ pg.appendChild(sliderRow("Zoom", 100, 300, Math.round(sp.zoom*100), function(v){ sp.zoom = v/100; })); pg.appendChild(h("p", "hint", "Drag the picture on the page to move it inside its panel.")); pg.lastChild.style.cssText = "color:var(--steel);font-size:13px;margin:4px 0 0"; }
+    ctl.appendChild(pg);
+    var ad = h("div", "st-pmg"); ad.appendChild(h("b", "", "3. Add words")); var ar = h("div", "st-pmrow");
+    [["speech", "+ Speech"], ["thought", "+ Thought"], ["shout", "+ Shout"], ["caption", "+ Caption"], ["sfx", "+ Sound FX"]].forEach(function(o){ ar.appendChild(button(o[1], "st-b sm ghost", function(){ addItem(o[0]); })); }); ad.appendChild(ar);
+    var it = sel();
+    if(it){
+      var ed = h("div", "st-pmed"); var ta = h("textarea"); ta.value = it.text; ta.rows = 3; ta.addEventListener("input", function(){ it.text = ta.value; redraw(); }); ed.appendChild(ta);
+      ed.appendChild(sliderRow("Box width", 180, 1000, it.w, function(v){ it.w = v; })); ed.appendChild(sliderRow("Text size", 26, 110, it.fs, function(v){ it.fs = v; }));
+      if(it.type === "sfx"){ var cs = h("select"); [["#E01B32", "Red"], ["#FFD23F", "Yellow"], ["#FFFFFF", "White"], ["#35C27A", "Green"], ["#2f9bff", "Blue"]].forEach(function(c){ var o = h("option", "", c[1]); o.value = c[0]; if(it.color === c[0]) o.selected = true; cs.appendChild(o); }); cs.addEventListener("change", function(){ it.color = cs.value; redraw(); }); ed.appendChild(cs); }
+      if(it.type === "speech" || it.type === "thought") ed.appendChild(h("p", "", "Drag the red dot to point the tail at who is talking.")), ed.lastChild.style.cssText = "color:var(--steel);font-size:13px;margin:4px 0";
+      var rr = h("div", "st-pmrow"); rr.appendChild(button("Duplicate", "st-b sm ghost", function(){ var c = JSON.parse(JSON.stringify(it)); c.id = nid++; c.x += 40; c.y += 40; c.tx += 40; c.ty += 40; st.items.push(c); st.sel = c.id; controls(); redraw(); }));
+      rr.appendChild(button("Delete", "st-b sm danger", function(){ st.items = st.items.filter(function(i){ return i !== it; }); st.sel = null; controls(); redraw(); })); ed.appendChild(rr); ad.appendChild(ed);
+    } else ad.appendChild(h("p", "", "Tap a bubble on the page to edit it. Drag it to move it.")), ad.lastChild.style.cssText = "color:var(--steel);font-size:13px;margin:8px 0 0";
+    ctl.appendChild(ad);
+  }
+  /* ----- dragging on the page: bubbles and tails move, anything else pans the picture in the panel under the finger ----- */
+  var drag = null;
+  function pt(e){ var r = cv.getBoundingClientRect(); return {x:(e.clientX-r.left)/r.width*PW, y:(e.clientY-r.top)/r.height*PH}; }
+  function hitItem(p){ for(var i = st.items.length-1; i >= 0; i--){ var b = st.items[i]._b; if(b && Math.abs(p.x-b.cx) <= b.hw && Math.abs(p.y-b.cy) <= b.hh) return st.items[i]; } return null; }
+  cv.addEventListener("pointerdown", function(e){
+    var p = pt(e), s = sel(); try{ cv.setPointerCapture(e.pointerId); }catch(x1){}
+    if(s && (s.type === "speech" || s.type === "thought") && Math.abs(p.x-s.tx) < 50 && Math.abs(p.y-s.ty) < 50){ drag = {k:"tail", it:s}; return; }
+    var it = hitItem(p);
+    if(it){ st.sel = it.id; drag = {k:"item", it:it, dx:p.x-it.x, dy:p.y-it.y}; controls(); redraw(); return; }
+    var rects = layoutRects(st.layout), hit = -1; rects.forEach(function(r, i){ if(p.x >= r.x && p.x <= r.x+r.w && p.y >= r.y && p.y <= r.y+r.h) hit = i; });
+    if(hit >= 0){ st.sel = "p"+hit; var pn = st.panels[hit]; drag = pn.src ? {k:"pan", pn:pn, sx:p.x, sy:p.y, ox:pn.ox, oy:pn.oy} : null; controls(); redraw(); if(!pn.src) pickImage(hit); }
+    else { st.sel = null; controls(); redraw(); }
+  });
+  cv.addEventListener("pointermove", function(e){
+    if(!drag) return; var p = pt(e);
+    if(drag.k === "item"){ var it = drag.it, nx = p.x-drag.dx, ny = p.y-drag.dy; it.tx += nx-it.x; it.ty += ny-it.y; it.x = nx; it.y = ny; }
+    else if(drag.k === "tail"){ drag.it.tx = p.x; drag.it.ty = p.y; }
+    else if(drag.k === "pan"){ drag.pn.ox = drag.ox+(p.x-drag.sx); drag.pn.oy = drag.oy+(p.y-drag.sy); }
+    redraw();
+  });
+  function up(){ drag = null; }
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+
+  done.addEventListener("click", function(){
+    if(!st.panels.slice(0, layoutRects(st.layout).length).some(function(p){ return p.src; })){ say("Add at least one picture first."); return; }
+    done.disabled = true; done.textContent = "Making page...";
+    loadFonts().then(function(){
+      var ex = document.createElement("canvas"); ex.width = PW; ex.height = PH; var save = st.sel; st.sel = null; drawPage(ex.getContext("2d"), 1, st, false); st.sel = save;
+      ex.toBlob(function(b){
+        var finish = function(blob){ var name = "page-maker-"+Date.now()+(blob.type === "image/webp" ? ".webp" : ".jpg"); close(); onDone(new File([blob], name, {type:blob.type})); };
+        if(b && b.type === "image/webp") finish(b); else ex.toBlob(function(j){ if(j) finish(j); else { done.disabled = false; done.textContent = "Add to episode"; say("Couldn't make the page. Try again."); } }, "image/jpeg", 0.92);
+      }, "image/webp", 0.92);
+    });
+  });
+  loadFonts().then(redraw); controls(); redraw();
 }
 
 /* =====================================================================
