@@ -690,7 +690,7 @@ function openReader(c, ep, pages){
    ADMIN: STORY MANAGER (only works for logins on the public.admins list, enforced by the database)
    ===================================================================== */
 var SB_STORAGE = function(){ return SUPABASE_URL+"/storage/v1/object/"; };
-var NEXT_ADMIN = false, PGS = [];
+var NEXT_ADMIN = false, PGS = [];   /* NEXT_ADMIN: false, or the admin page to open next ("home" or "news") */
 
 function atok(){ return modToken(); }
 function aCall(method, path, body, prefer){ return call(method, path, body, atok(), prefer ? {Prefer:prefer} : null).catch(function(e){ if(e && e.status === 401){ try{ sessionStorage.removeItem(MOD_KEY); }catch(x){} } throw e; }); }
@@ -791,7 +791,7 @@ function adminLogin(){
     e.preventDefault(); m.set("Signing in...", false);
     fetch(SUPABASE_URL+"/auth/v1/token?grant_type=password", {method:"POST", headers:{apikey:SUPABASE_KEY, "Content-Type":"application/json"}, body:JSON.stringify({email:em.value.trim(), password:pw.value})})
       .then(function(r){ return r.json(); }).then(function(j){
-        if(j && j.access_token){ try{ sessionStorage.setItem(MOD_KEY, JSON.stringify({token:j.access_token, exp:Date.now()+((j.expires_in||3600)*1000)-60000})); }catch(x){} pw.value = ""; go({v:"admin", a:{page:"home"}}, true); }
+        if(j && j.access_token){ try{ sessionStorage.setItem(MOD_KEY, JSON.stringify({token:j.access_token, exp:Date.now()+((j.expires_in||3600)*1000)-60000})); }catch(x){} pw.value = ""; go({v:"admin", a:(S.a && S.a.page) ? S.a : {page:"home"}}, true); }
         else m.set("Wrong email or password.", true);
       }).catch(function(){ m.set("Couldn't sign in. Try again.", true); });
   });
@@ -805,7 +805,7 @@ function renderAdmin(){
   fetchCatalog(atok()).then(function(c){
     if(seq !== renderSeq) return; ACAT = c; clear(ROOT);
     if(a.page === "series") adSeries(c, a.id); else if(a.page === "season") adSeason(c, a.id); else if(a.page === "ep") adEpisode(c, a.id);
-    else if(a.page === "chars") adChars(c); else if(a.page === "char") adChar(c, a.id); else adHome(c);
+    else if(a.page === "chars") adChars(c); else if(a.page === "char") adChar(c, a.id); else if(a.page === "news") adNews(); else adHome(c);
   }).catch(function(e){ if(seq !== renderSeq) return; if(e && e.status === 401){ adminLogin(); return; } failBox(adminErrText(e), function(){ render(); }); });
 }
 function A_(page, id){ go({v:"admin", a:{page:page, id:id}}); }
@@ -828,6 +828,8 @@ function adHome(c){
     var chips = [statusChip(s.status)]; if(s.featured) chips.push(h("span", "st-chip soon", "Featured"));
     ROOT.appendChild(adRow(s.cover_url, s.title, ns+" seasons, "+ne+" episodes", chips, [button("Open", "st-b sm", function(){ A_("series", s.id); })]));
   });
+  var hn = h("div", "st-h3"); hn.appendChild(document.createTextNode("News ticker")); hn.appendChild(button("Manage", "st-b ghost sm", function(){ A_("news"); })); ROOT.appendChild(hn);
+  ROOT.appendChild(h("p", "lead", "The moving news at the top of every page, beside the Wrestling Buzz logo."));
   var h2 = h("div", "st-h3"); h2.appendChild(document.createTextNode("Characters")); h2.appendChild(button("Manage", "st-b ghost sm", function(){ A_("chars"); })); ROOT.appendChild(h2);
   ROOT.appendChild(h("p", "lead", c.chars.length+" character"+(c.chars.length === 1 ? "" : "s")+" in the database."));
 }
@@ -1023,6 +1025,54 @@ function adEpisode(c, id){
   aCall("GET", "story_pages?select=id,position,image_url,storage_path,width,height&episode_id=eq."+ep.id).then(function(rows){
     PGS = (rows||[]).sort(function(a, b){ return a.position-b.position; }).map(function(r){ return {id:r.id, url:r.image_url, pos:r.position}; }); draw();
   }).catch(function(e){ gm.set(adminErrText(e), true); });
+}
+
+
+/* ---------- news ticker (the moving news in the header) ---------- */
+function adNews(){
+  ROOT.appendChild(crumbs([{t:"Manager", fn:function(){ A_("home"); }}, {t:"News ticker"}]));
+  ROOT.appendChild(topBar("SITE NEWS", "News ticker", []));
+  ROOT.appendChild(h("div", "st-note", "These short messages scroll across the top of every page, next to the Wrestling Buzz logo. Keep each one short. Tap-able if you add a link."));
+  var list = [], edit = null, m = msgBox();
+  var card = h("div", "panel st-ad"), lbl = h("div", "st-h3", "Add a message"); lbl.style.marginTop = "0"; card.appendChild(lbl);
+  var fm = buildForm([
+    {k:"text", label:"Message (up to 140 letters)", req:1, ph:"Story Mode Episode 2 is out now!"},
+    {k:"link", label:"Link when tapped (optional)", ph:"#story", hint:"Use #story, #promoter, #quiz, #ranks, or a full web address starting with https://"},
+    {k:"ends_at", label:"Stop showing on (optional)", type:"datetime-local"}
+  ], {}, "news");
+  card.appendChild(fm.el);
+  var inputs = fm.el.querySelectorAll("input");   /* text, link, date */
+  var quick = h("div", "st-btns"); quick.style.margin = "8px 0"; [["Story Mode", "#story"], ["Promoter", "#promoter"], ["Quiz", "#quiz"], ["Ranks", "#ranks"]].forEach(function(q){ quick.appendChild(button(q[0], "st-b ghost sm", function(){ inputs[1].value = q[1]; })); }); card.appendChild(quick);
+  card.appendChild(m.el);
+  var row = h("div", "st-btns"); row.style.marginTop = "10px"; var saveB = button("Add message", "st-b", function(){ save(); }), cancelB = button("Cancel edit", "st-b ghost", function(){ reset(); }); cancelB.style.display = "none"; row.appendChild(saveB); row.appendChild(cancelB); card.appendChild(row); ROOT.appendChild(card);
+  var box = h("div"); ROOT.appendChild(h("div", "st-h3", "Messages")); ROOT.appendChild(box);
+  function reset(){ edit = null; inputs[0].value = ""; inputs[1].value = ""; inputs[2].value = ""; saveB.textContent = "Add message"; cancelB.style.display = "none"; }
+  function done(msg){ if(window.WBTicker) window.WBTicker.refresh(); m.set(msg, false); load(); }
+  function save(){
+    var v = fm.values(); if(!v.text){ m.set("Type the message first.", true); return; } if(v.text.length > 140){ m.set("That's too long. Keep it under 140 letters.", true); return; }
+    var link = v.link || null; if(link && !/^(#[a-zA-Z0-9_-]+|https?:\/\/\S+)$/.test(link)){ m.set("The link must start with # (like #story) or https://", true); return; }
+    var body = {text:v.text, link:link, ends_at:v.ends_at ? new Date(v.ends_at).toISOString() : null}; m.set("Saving...", false);
+    var p = edit ? aCall("PATCH", "site_news?id=eq."+edit.id, body) : aCall("POST", "site_news", Object.assign(body, {sort:Math.max.apply(null, [0].concat(list.map(function(x){ return x.sort || 0; })))+1, active:true}));
+    p.then(function(){ var was = !!edit; reset(); done(was ? "Saved." : "Added. It is now scrolling in the header."); }).catch(function(e){ m.set(adminErrText(e), true); });
+  }
+  function swap(a, b){ if(!b) return; Promise.all([aCall("PATCH", "site_news?id=eq."+a.id, {sort:b.sort}), aCall("PATCH", "site_news?id=eq."+b.id, {sort:a.sort})]).then(function(){ done("Order changed."); }).catch(function(e){ m.set(adminErrText(e), true); }); }
+  function draw(){
+    clear(box); if(!list.length){ box.appendChild(h("div", "st-empty", "No messages yet. The ticker stays hidden until you add one.")); return; }
+    list.forEach(function(n, i){
+      var expired = n.ends_at && new Date(n.ends_at) <= new Date(), chips = [h("span", "st-chip "+(n.active && !expired ? "ok" : "red"), expired ? "Expired" : (n.active ? "Showing" : "Hidden"))];
+      if(n.link) chips.push(h("span", "st-chip", n.link)); if(n.ends_at && !expired) chips.push(h("span", "st-chip soon", "Until "+fmtWhen(n.ends_at)));
+      var r = h("div", "st-row"), g = h("div", "gr"); g.appendChild(h("b", "", n.text)); var mm = h("div", "st-meta"); mm.style.margin = "6px 0 0"; chips.forEach(function(c){ mm.appendChild(c); }); g.appendChild(mm); r.appendChild(g);
+      var ac = h("div", "acts");
+      var up = button("\u25B2", "st-b ghost sm", function(){ swap(n, list[i-1]); }), dn = button("\u25BC", "st-b ghost sm", function(){ swap(n, list[i+1]); }); up.disabled = i === 0; dn.disabled = i === list.length-1; A(up, {"aria-label":"Move up"}); A(dn, {"aria-label":"Move down"});
+      ac.appendChild(up); ac.appendChild(dn);
+      ac.appendChild(button(n.active ? "Hide" : "Show", "st-b ghost sm", function(){ aCall("PATCH", "site_news?id=eq."+n.id, {active:!n.active}).then(function(){ done(n.active ? "Hidden." : "Showing again."); }).catch(function(e){ m.set(adminErrText(e), true); }); }));
+      ac.appendChild(button("Edit", "st-b ghost sm", function(){ edit = n; inputs[0].value = n.text; inputs[1].value = n.link || ""; inputs[2].value = n.ends_at ? toLocalInput(new Date(n.ends_at)) : ""; saveB.textContent = "Save changes"; cancelB.style.display = ""; window.scrollTo(0, 0); }));
+      ac.appendChild(button("Delete", "st-b danger sm", function(){ modal({title:"Delete this message?", text:n.text, ok:"Delete", danger:true}).then(function(ok){ if(ok) aCall("DELETE", "site_news?id=eq."+n.id).then(function(){ if(edit && edit.id === n.id) reset(); done("Deleted."); }).catch(function(e){ m.set(adminErrText(e), true); }); }); }));
+      r.appendChild(ac); box.appendChild(r);
+    });
+  }
+  function load(){ aCall("GET", "site_news?select=*&order=sort.asc,created_at.desc").then(function(rows){ list = rows || []; draw(); }).catch(function(e){ m.set(adminErrText(e), true); }); }
+  load();
 }
 
 /* ---------- characters ---------- */
@@ -1249,7 +1299,7 @@ function ensureRoot(){
 function show(){
   injectCss(); registerBadges(); if(!ensureRoot()) return;
   var st = null; try{ st = history.state && history.state.wbs; }catch(e){}
-  if(NEXT_ADMIN){ NEXT_ADMIN = false; S = {v:"admin", a:{page:"home"}}; try{ history.replaceState({wbs:S}, "", "#story"); }catch(e){} }
+  if(NEXT_ADMIN){ S = {v:"admin", a:{page:NEXT_ADMIN === "news" ? "news" : "home"}}; NEXT_ADMIN = false; try{ history.replaceState({wbs:S}, "", "#story"); }catch(e){} }
   else S = (st && st.v) ? st : {v:"home"};
   syncProgress(false).then(function(){ if(S.v === "home" && document.getElementById("v-story").classList.contains("on") && !RD) render(); });
   render();
@@ -1262,10 +1312,10 @@ window.addEventListener("popstate", function(e){
 window.addEventListener("hashchange", function(){ if(!/^#story/.test(location.hash)){ closeReader(); } });
 window.addEventListener("pagehide", function(){ saveLocal(); flushKeepalive(); });
 document.addEventListener("click", function(e){
-  var a = e.target.closest && e.target.closest("#st-admin-link"); if(!a) return;
-  e.preventDefault(); NEXT_ADMIN = true; if(location.hash === "#story") show(); else location.hash = "#story";
+  var a = e.target.closest && e.target.closest("#st-admin-link, #st-news-link"); if(!a) return;
+  e.preventDefault(); NEXT_ADMIN = a.id === "st-news-link" ? "news" : "home"; if(location.hash === "#story") show(); else location.hash = "#story";
 });
-window.WBStory = {show:show, openAdmin:function(){ NEXT_ADMIN = true; if(location.hash === "#story") show(); else location.hash = "#story"; }};
+window.WBStory = {show:show, openAdmin:function(page){ NEXT_ADMIN = page || "home"; if(location.hash === "#story") show(); else location.hash = "#story"; }};
 registerBadges();
 if(/^#story/.test(location.hash)) show();
 })();
