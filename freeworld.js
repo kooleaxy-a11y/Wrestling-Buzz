@@ -9,7 +9,7 @@ function loadScript(src){ return new Promise(function(ok, no){ var s = document.
 
 /* Where the multiplayer server lives, for example "wss://wb-freeworld.onrender.com". Empty = single player.
    For testing you can also run  localStorage.wb_fw_server = "ws://localhost:2567"  in the browser console. */
-var FW_SERVER = "";
+var FW_SERVER = "wss://wrestling-buzz-1.onrender.com";
 function serverUrl(){ var v = window.FW_SERVER || ""; try{ v = v || localStorage.getItem("wb_fw_server") || ""; }catch(e){} return String(v || FW_SERVER || "").trim(); }
 
 /* ---------- styles ---------- */
