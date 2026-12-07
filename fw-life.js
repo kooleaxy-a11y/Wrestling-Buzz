@@ -143,7 +143,7 @@ function walkNet(){
   return N.filter(function(n){ return n.to.length; });
 }
 /* places to stop: bench seats and shop doors, each joined to the nearest pavement point with a clear way there */
-function spots(net){
+function spots(net, doors, mine){
   var out = [];
   function add(kind, near, end, face){
     net.slice().sort(function(a, b){ return Math.hypot(a.x-near.x, a.z-near.z) - Math.hypot(b.x-near.x, b.z-near.z); }).slice(0, 6).some(function(n){
@@ -151,13 +151,13 @@ function spots(net){
       var sp = {kind:kind, node:n, near:near, end:end, face:face, by:null}; (n.spots || (n.spots = [])).push(sp); out.push(sp); return true; });
   }
   (C.WORLD.boxes || []).forEach(function(b){
-    if(b.id !== "bench") return;
+    if(b.id !== "bench" || !mine(b)) return;
     var long = b.d > b.w, fx = long ? (b.x < 0 ? 1 : -1) : 0, fz = long ? 0 : (b.z < 0 ? 1 : -1);     /* sit facing away from the backrest */
     [-0.7, 0.7].forEach(function(o){ var x = b.x + (long ? 0 : o), z = b.z + (long ? o : 0);
       add("seat", {x:x + fx*1.3, z:z + fz*1.3}, {x:x, z:z}, Math.atan2(fx, fz)); });
   });
-  /* [door x, door z, which way the door faces] : Motors, Fashion, Training, Bank, Arena */
-  [[-42,-15,1],[42,-15,1],[-42,17,-1],[72,-13,1],[0,-50.5,1]].forEach(function(d){
+  /* [door x, door z, which way the door faces] */
+  doors.forEach(function(d){
     add("door", {x:d[0], z:d[1] + d[2]*1.6}, {x:d[0], z:d[1] + d[2]*0.2}, Math.atan2(0, -d[2]));
   });
   return out;
@@ -169,7 +169,8 @@ function citizens(g, s){
   var skins = [0xf1c27d,0xe0ac82,0xc68642,0x8d5524,0x6b4423], shirts = [0x2f6fdb,0x27ae60,0xEDBA3E,0x8e44ad,0xf2f2f2,0xff7a1a,0x16a5a5,0xd35fa0,0xE01B32], pants = [0x22232b,0x2b3a55,0x4a3b2a,0x6b6e78], hairs = [0x1a1410,0x4a2c12,0x0e0e0e,0x8a6a2a,0x9a9a9a];
   var net = walkNet(), um = [0xE01B32,0x2f6fdb,0xEDBA3E,0x27ae60,0x15151a];
   if(!net.length) return;
-  var places = spots(net), seats = places.filter(function(p){ return p.kind === "seat"; });
+  var places = spots(net, CITY_DOORS, inCity), seats = places.filter(function(p){ return p.kind === "seat"; });
+  L.city = {walk:net, seats:seats};
   for(i = 0; i < n; i++){
     var shirt = pick(R, shirts), o = {lite:true, name:null, skin:pick(R, skins), shirt:shirt, pants:pick(R, pants), shoes:pick(R, [0xf2f2f2,0x15151a,0x5a3a1f]), hair:pick(R, hairs), hairStyle:pick(R, ["short","short","afro","long","pony","bald"])};
     if(R() < 0.2) o.cap = pick(R, shirts); if(R() < 0.18){ o.skirt = pick(R, shirts); o.hairStyle = pick(R, ["long","pony","afro"]); } if(R() < 0.14) o.jacket = pick(R, [0x15151a,0x3b5f8f,0x6b4423]);
@@ -291,12 +292,14 @@ function traffic(g, s){
     var st = starts[i % starts.length], from = node(net, st[0], st[1]), to = node(net, st[2], st[3]), v = unit(from, to), p = lane(from, v, v.l*0.3);
     var c = {m:m, from:from, to:to, pts:[p], cum:[0], d:0, max:7 + R()*4, v:0, len:def.len, x:p[0], z:p[1], rot:Math.atan2(v.x, v.z), R:rnd(500 + i*977)};
     var e = lane(to, v, -6); c.pts.push(e); c.cum.push(Math.hypot(e[0]-p[0], e[1]-p[1]));
-    L.cars.push(c);
+    c.home = st; L.cars.push(c);
   }
+  if(L.city){ L.city.roads = net; L.city.junctions = L.junctions; }
 }
 function stepTraffic(s, dt){
   var P = s.p, drv = !!(s.car && s.car.driving);
   L.cars.forEach(function(c){
+    if(L.area !== "city") leaveTown(c, P);
     while(c.cum[c.cum.length-1] - c.d < 30) extend(c);
     while(c.pts.length > 3 && c.cum[1] < c.d - 1){ c.pts.shift(); c.cum.shift(); }
     var q = along(c, c.d), fx = Math.sin(q.rot), fz = Math.cos(q.rot), want = c.max + (Math.max(Math.abs(q.x), Math.abs(q.z)) > 110 ? 3 : 0);
@@ -327,6 +330,67 @@ function stepTraffic(s, dt){
       if(d < min && d > 0.01){ tgt.x += ex/d*(min-d); tgt.z += ez/d*(min-d); if(drv){ tgt.vx *= 0.9; tgt.vz *= 0.9; } C.resolve(tgt, drv ? 1 : undefined); }
     });
   });
+}
+
+/* ---------- the outer towns: the same people and cars follow you to whichever town you are near ---------- */
+var CITY_DOORS = [[-42,-15,1],[42,-15,1],[-42,17,-1],[72,-13,1],[0,-50.5,1]];   /* Motors, Fashion, Training, Bank, Arena */
+function inCity(b){ return Math.abs(b.x) < 190 && Math.abs(b.z) < 190; }
+function townArea(t){
+  var N = [], O = 8.35, x = t.x, z = t.z;
+  function join(a, b){ if(clearLine(a, b)) link(a, b); }
+  [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(d){
+    var ends = [-1,1].map(function(side){
+      var px = d[0] ? 0 : side*O, pz = d[0] ? side*O : 0, first = node(N, x + (d[0] ? d[0]*O : px), z + (d[1] ? d[1]*O : pz)), prev = first;
+      [22, 32, 44, 56].forEach(function(r){ var n = node(N, x + d[0]*r + px, z + d[1]*r + pz); join(prev, n); prev = n; });
+      return {first:first, far:prev};
+    });
+    join(ends[0].first, ends[1].first); join(ends[0].far, ends[1].far);      /* cross the road */
+  });
+  var walk = N.filter(function(n){ return n.to.length; });
+  var doors = [[x+32, z-26, 1]]; if(t.kind === "town") doors.push([x-36, z-26, 1], [x-34, z+27, -1]);      /* energy stop, motel, car outlet */
+  var places = spots(walk, doors, function(b){ return Math.abs(b.x-x) < 60 && Math.abs(b.z-z) < 60; });
+  var R = [], mid = node(R, x, z), ends = [[1,0],[-1,0],[0,1],[0,-1]].map(function(d){ var e = node(R, x + d[0]*160, z + d[1]*160); link(mid, e); return e; });
+  return {walk:walk, seats:places.filter(function(p){ return p.kind === "seat"; }), roads:R, junctions:[mid], mid:mid, ends:ends};
+}
+/* put a car on the road from one point towards another, a fraction of the way along */
+function placeCar(c, from, to, k){
+  var v = unit(from, to), p = lane(from, v, v.l*k), e = lane(to, v, -6);
+  c.from = from; c.to = to; c.pts = [p, e]; c.cum = [0, Math.hypot(e[0]-p[0], e[1]-p[1])]; c.d = 0; c.v = 0; c.stuck = 0; c.push = 0;
+  c.x = p[0]; c.z = p[1]; c.rot = Math.atan2(v.x, v.z);
+}
+function moveTo(id){
+  var town = null; (C.WORLD.towns || []).forEach(function(t){ if(t.id === id) town = t; });
+  var area = town ? (L.areas[id] || (L.areas[id] = townArea(town))) : L.city;
+  if(!area) return;
+  L.area = id;
+  area.seats.forEach(function(p){ p.by = null; });
+  if(L.junctions) L.junctions.forEach(function(j){ j.owner = null; });
+  L.roads = area.roads; L.junctions = area.junctions; L.junctions.forEach(function(j){ j.owner = null; });
+  L.people.forEach(function(c, i){
+    var from = area.walk[(i*7) % area.walk.length], to = pick(c.R, from.to), k = c.R(), seat = i % 4 === 1 && area.seats[(i >> 2) % (area.seats.length || 1)];
+    c.from = from; c.to = to; c.x = from.x + (to.x-from.x)*k; c.z = from.z + (to.z-from.z)*k; c.state = null; c.spot = null; c.wait = 0;
+    if(seat && !seat.by){ seat.by = c; c.spot = seat; c.state = "stay"; c.timer = 5 + c.R()*25; c.from = c.to = seat.node; c.x = seat.end.x; c.z = seat.end.z; c.rot = seat.face; }
+  });
+  L.cars.forEach(function(c, i){
+    if(town) placeCar(c, area.ends[i % 4], area.mid, 0.2 + 0.18*Math.floor(i/4));
+    else placeCar(c, node(L.roads, c.home[0], c.home[1]), node(L.roads, c.home[2], c.home[3]), 0.3);
+  });
+}
+function follow(P){
+  var far = Math.max(Math.abs(P.x), Math.abs(P.z));
+  if(far < 190){ if(L.area !== "city") moveTo("city"); return; }
+  if(far < 200) return;
+  var best = null, bd = 170;
+  (C.WORLD.towns || []).forEach(function(t){ var d = Math.hypot(P.x - t.x, P.z - t.z); if(d < bd){ bd = d; best = t; } });
+  if(best && best.id !== L.area) moveTo(best.id);
+}
+/* a car reaching the edge of town drives off, and comes in again on another road, when you are too far to see it */
+function leaveTown(c, P){
+  var area = L.areas[L.area]; if(!area) return;
+  if(c.to !== area.mid && Math.hypot(c.x - c.to.x, c.z - c.to.z) < 40 && Math.hypot(c.x - P.x, c.z - P.z) > 90){
+    var free = area.ends.filter(function(e){ return e !== c.to && Math.hypot(e.x - P.x, e.z - P.z) > 90; });
+    if(free.length) placeCar(c, pick(c.R, free), area.mid, 0.02);
+  }
 }
 
 /* ---------- birds ---------- */
@@ -386,7 +450,7 @@ function strikeAt(s, kind){
 function start(s, env){
   T = window.THREE; C = window.FWCore; stop(); if(!T || !C || !window.FWPeople) return;
   var g = new T.Group(); s.scene.add(g);
-  L = {g:g, scene:s.scene, env:env, q:env.quality, people:[], cars:[], flock:[], pigeons:[], bags:[], t:0, wet:0, cloud:0, bowT:0, was:""};
+  L = {area:"city", areas:{}, g:g, scene:s.scene, env:env, q:env.quality, people:[], cars:[], flock:[], pigeons:[], bags:[], t:0, wet:0, cloud:0, bowT:0, was:""};
   L.showR2 = L.q === "low" ? 45*45 : L.q === "medium" ? 62*62 : 85*85;
   [function(){ dressGround(g, env.city); }, function(){ buildSky(g, s); }, function(){ buildWater(g, s); }, function(){ citizens(g, s); }, function(){ traffic(g, s); }, function(){ birds(g); }, function(){ bags(g); }]
     .forEach(function(f){ try{ f(); }catch(e){ try{ console.warn("fw-life", e); }catch(x){} } });
@@ -415,7 +479,7 @@ function frame(s, dt){
   if(L.water){ var wu = L.water.uniforms; wu.uTime.value = t; wu.uSky.value.copy(sc.background); wu.uFog.value.copy(sc.fog.color); wu.uNear.value = sc.fog.near; wu.uFar.value = sc.fog.far; wu.uLight.value = 0.3 + 0.7*day; }
   if(L.spray){ var sp = L.spray, k; for(k = 0; k < sp.seed.length; k++){ var q = sp.seed[k], v = (q.p + t*0.75) % 1, rr = v*q.sp*1.6; sp.pos[k*3] = Math.cos(q.a)*rr; sp.pos[k*3+1] = 5.4 + v*q.sp*2.2 - v*v*(q.sp*2.2 + 3.1); sp.pos[k*3+2] = Math.sin(q.a)*rr; } sp.geo.attributes.position.needsUpdate = true; }
   (L.ducks||[]).forEach(function(d){ d.a += d.v*dt; d.g.position.set(d.x + Math.cos(d.a)*d.r, 0.2 + Math.sin(t*2 + d.r)*0.03, d.z + Math.sin(d.a)*d.r); d.g.rotation.y = d.v > 0 ? -d.a : Math.PI - d.a; });
-  stepPeople(s, dt, t, rain); stepTraffic(s, dt); stepBirds(s, dt, t);
+  follow(P); stepPeople(s, dt, t, rain); stepTraffic(s, dt); stepBirds(s, dt, t);
   L.bags.forEach(function(b){ b.vx += -b.ax*18*dt; b.vz += -b.az*18*dt; var damp = Math.exp(-dt*1.4); b.vx *= damp; b.vz *= damp; b.ax = Math.max(-0.9, Math.min(0.9, b.ax + b.vx*dt)); b.az = Math.max(-0.9, Math.min(0.9, b.az + b.vz*dt)); b.piv.rotation.set(b.ax, 0, b.az); });
 }
 function stop(){ if(!L) return; try{ L.scene.remove(L.g); L.g.traverse(function(o){ if(o.geometry) o.geometry.dispose(); }); }catch(e){} L = null; }
