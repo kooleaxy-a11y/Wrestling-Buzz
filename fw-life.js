@@ -109,79 +109,158 @@ function buildSky(g, s){
   L.rain = {m:rain, geo:rg, pos:pos, drops:drops};
 }
 
-/* ---------- citizens ---------- */
+/* ---------- walking and driving networks ---------- */
+/* is the straight line between two points free of buildings, posts, benches and so on? */
+function clearLine(a, b, r){
+  var dx = b.x-a.x, dz = b.z-a.z, n = Math.max(1, Math.ceil(Math.sqrt(dx*dx+dz*dz)/0.8)), i;
+  for(i = 0; i <= n; i++){ var x = a.x + dx*i/n, z = a.z + dz*i/n, q = {x:x, z:z}; C.resolve(q, r); if(Math.abs(q.x-x) > 0.05 || Math.abs(q.z-z) > 0.05) return false; }
+  return true;
+}
+function node(list, x, z){ var i; for(i = 0; i < list.length; i++) if(Math.abs(list[i].x-x) < 0.5 && Math.abs(list[i].z-z) < 0.5) return list[i]; var n = {x:x, z:z, to:[]}; list.push(n); return n; }
+function link(a, b){ if(a !== b && a.to.indexOf(b) < 0){ a.to.push(b); b.to.push(a); } }
+
+/* ---------- citizens: they wander the pavements, cross at the zebras and cut round the plaza ---------- */
+function walkNet(){
+  var N = [], O = 8.35;
+  function join(a, b){ if(clearLine(a, b)) link(a, b); }
+  /* the plaza loop: use whichever radius has the fewest things in the way */
+  var best = null, bestOk = -1;
+  [12.4, 11.6, 13.2, 10.8, 14].forEach(function(r){ var pts = [], ok = 0, i; for(i = 0; i < 12; i++){ var a = i/12*Math.PI*2; pts.push({x:Math.cos(a)*r, z:Math.sin(a)*r}); }
+    for(i = 0; i < 12; i++) if(clearLine(pts[i], pts[(i+1)%12])) ok++; if(ok > bestOk){ bestOk = ok; best = pts; } });
+  var loop = best.map(function(p){ return node(N, p.x, p.z); });
+  loop.forEach(function(p, i){ join(p, loop[(i+1)%12]); });
+  function toPlaza(n){ loop.slice().sort(function(a, b){ return Math.hypot(a.x-n.x, a.z-n.z) - Math.hypot(b.x-n.x, b.z-n.z); }).some(function(p){ if(!clearLine(n, p)) return false; link(n, p); return true; }); }
+  /* [direction x, direction z, far end]. The north side stops in front of the arena. */
+  [[1,0,90],[-1,0,90],[0,1,90],[0,-1,44]].forEach(function(d){
+    var ends = [-O, O].map(function(o){
+      var px = d[0] ? 0 : o, pz = d[0] ? o : 0, near = node(N, d[0]*19 + px, d[1]*19 + pz), prev = near;
+      var stops = d[2] > 50 ? [42, 66, 86, d[2]] : [31, d[2]];
+      var far = near; stops.forEach(function(s){ var n = node(N, d[0]*s + px, d[1]*s + pz); join(prev, n); prev = n; far = n; });
+      toPlaza(near); return {near:near, far:far};
+    });
+    join(ends[0].near, ends[1].near); join(ends[0].far, ends[1].far);    /* cross the road */
+  });
+  return N.filter(function(n){ return n.to.length; });
+}
+/* pick where to go next: anywhere but straight back, unless it is a dead end */
+function onward(R, at, from){ var c = at.to.filter(function(n){ return n !== from; }); return c.length ? pick(R, c) : from; }
 function citizens(g, s){
   var n = L.q === "low" ? 7 : L.q === "medium" ? 14 : 24, R = rnd(77), i;
   var skins = [0xf1c27d,0xe0ac82,0xc68642,0x8d5524,0x6b4423], shirts = [0x2f6fdb,0x27ae60,0xEDBA3E,0x8e44ad,0xf2f2f2,0xff7a1a,0x16a5a5,0xd35fa0,0xE01B32], pants = [0x22232b,0x2b3a55,0x4a3b2a,0x6b6e78], hairs = [0x1a1410,0x4a2c12,0x0e0e0e,0x8a6a2a,0x9a9a9a];
-  /* routes keep to the pavements, clear of lamps, trees and the fountain */
-  var routes = [];
-  [-8.35, 8.35].forEach(function(o){ routes.push({a:[-88,o], b:[-17,o]}, {a:[17,o], b:[88,o]}, {a:[o,-44], b:[o,-17]}, {a:[o,17], b:[o,86]}); });
-  var um = [0xE01B32,0x2f6fdb,0xEDBA3E,0x27ae60,0x15151a];
+  var net = walkNet(), um = [0xE01B32,0x2f6fdb,0xEDBA3E,0x27ae60,0x15151a];
+  if(!net.length) return;
   for(i = 0; i < n; i++){
     var shirt = pick(R, shirts), o = {lite:true, name:null, skin:pick(R, skins), shirt:shirt, pants:pick(R, pants), shoes:pick(R, [0xf2f2f2,0x15151a,0x5a3a1f]), hair:pick(R, hairs), hairStyle:pick(R, ["short","short","afro","long","pony","bald"])};
     if(R() < 0.2) o.cap = pick(R, shirts); if(R() < 0.18){ o.skirt = pick(R, shirts); o.hairStyle = pick(R, ["long","pony","afro"]); } if(R() < 0.14) o.jacket = pick(R, [0x15151a,0x3b5f8f,0x6b4423]);
     var m = window.FWPeople.build(T, o, {faceMat:L.env.faceMat}); try{ bake(m); }catch(e){} g.add(m);
     var u = new T.Group(), cone = mesh(u, new T.ConeGeometry(0.95, 0.38, 10, 1, true), lam(pick(R, um), {side:T.DoubleSide}), 0, 3.18, 0.1); mesh(u, new T.CylinderGeometry(0.025,0.025,1.35,5), lam(0x333333), 0.2, 2.45, 0.1); u.visible = false; m.add(u);
-    var c = {m:m, u:u, v:0.95 + R()*0.8, wait:0, greetT:0, x:0, z:0, rot:0, scale:0.92 + R()*0.12};
+    var from = net[(i*7 + Math.floor(R()*3)) % net.length], to = pick(R, from.to), k = R();
+    var c = {m:m, u:u, v:0.95 + R()*0.8, wait:0, greetT:0, from:from, to:to, x:from.x + (to.x-from.x)*k, z:from.z + (to.z-from.z)*k, rot:0, scale:0.92 + R()*0.12, R:rnd(1000 + i*131)};
     m.scale.set(c.scale, c.scale, c.scale);
-    if(i % 5 === 0){ c.ring = 11 + R()*2.4; c.ang = R()*6.28; c.dir = R() < 0.5 ? 1 : -1; }
-    else { c.rt = routes[i % routes.length]; c.t = R(); c.dir = R() < 0.5 ? 1 : -1; }
     L.people.push(c);
   }
 }
 function stepPeople(s, dt, now, rain){
   var P = s.p, waved = s.me.userData.waved || 0, drv = !!(s.car && s.car.driving);
   L.people.forEach(function(c){
-    var x, z, rot, speed = c.v*(rain > 0.5 ? 1.35 : 1);
+    var speed = c.v*(rain > 0.5 ? 1.35 : 1);
     var dx = P.x - c.x, dz = P.z - c.z, d2 = dx*dx + dz*dz;
     if(waved && waved !== c.seenWave && d2 < 81 && !drv){ c.seenWave = waved; c.greetT = 2.4; c.m.userData.wave(); L.env.event("greet"); }
     var blocked = d2 < 2.2 && (dx*Math.sin(c.rot) + dz*Math.cos(c.rot)) > 0;
-    if(c.greetT > 0){ c.greetT -= dt; speed = 0; } else if(blocked) speed = 0;
-    if(c.ring){ c.ang += c.dir*speed/c.ring*dt; x = Math.cos(c.ang)*c.ring; z = Math.sin(c.ang)*c.ring; rot = Math.atan2(-Math.sin(c.ang)*c.dir, Math.cos(c.ang)*c.dir); }
-    else { var a = c.rt.a, b = c.rt.b, ex = b[0]-a[0], ez = b[1]-a[1], len = Math.sqrt(ex*ex+ez*ez);
-      c.t += c.dir*speed*dt/len; if(c.t > 1){ c.t = 1; c.dir = -1; } else if(c.t < 0){ c.t = 0; c.dir = 1; }
-      x = a[0] + ex*c.t; z = a[1] + ez*c.t; rot = Math.atan2(ex*c.dir, ez*c.dir); }
-    c.x = x; c.z = z; c.rot = rot;
-    var vx = x - P.x, vz = z - P.z, vis = vx*vx + vz*vz < L.showR2; c.m.visible = vis; if(!vis) return;
+    if(c.greetT > 0){ c.greetT -= dt; speed = 0; } else if(c.wait > 0){ c.wait -= dt; speed = 0; } else if(blocked) speed = 0;
+    var ex = c.to.x - c.x, ez = c.to.z - c.z, left = Math.sqrt(ex*ex + ez*ez), stepLen = speed*dt;
+    if(speed && left <= stepLen + 0.05){
+      var next = onward(c.R, c.to, c.from); c.from = c.to; c.to = next; c.x = c.from.x; c.z = c.from.z;
+      if(c.R() < 0.12) c.wait = 1.5 + c.R()*4;                       /* stop for a moment now and then */
+    } else if(speed){ c.x += ex/left*stepLen; c.z += ez/left*stepLen; c.rot = Math.atan2(ex, ez); }
+    var x = c.x, z = c.z, vx = x - P.x, vz = z - P.z, vis = vx*vx + vz*vz < L.showR2; c.m.visible = vis; if(!vis) return;
     c.m.position.set(x, x*x+z*z < 256 ? 0.2 : 0.16, z);
-    c.m.rotation.y += C.angDiff(c.m.rotation.y, c.greetT > 0 ? Math.atan2(dx, dz) : rot) * Math.min(1, dt*8);
+    c.m.rotation.y += C.angDiff(c.m.rotation.y, c.greetT > 0 ? Math.atan2(dx, dz) : c.rot) * Math.min(1, dt*8);
     c.m.userData.update(dt, speed, false);
     c.u.visible = rain > 0.35;
   });
 }
 
-/* ---------- traffic (they keep left, like the parked cars) ---------- */
-function makePath(pts){ var segs = [], total = 0, i; for(i = 0; i < pts.length; i++){ var a = pts[i], b = pts[(i+1)%pts.length], dx = b[0]-a[0], dz = b[1]-a[1], l = Math.sqrt(dx*dx+dz*dz); segs.push({a:a, dx:dx/l, dz:dz/l, l:l, s:total}); total += l; } return {segs:segs, total:total}; }
-function along(p, d){ d = ((d % p.total) + p.total) % p.total; var i = p.segs.length - 1; while(p.segs[i].s > d) i--; var s = p.segs[i], u = d - s.s; return {x:s.a[0] + s.dx*u, z:s.a[1] + s.dz*u, rot:Math.atan2(s.dx, s.dz)}; }
+/* ---------- traffic: cars pick a new way at every junction (they keep left, like the parked cars) ---------- */
+function roadNet(){
+  var N = [];
+  function road(pts){ var i; for(i = 1; i < pts.length; i++) link(node(N, pts[i-1][0], pts[i-1][1]), node(N, pts[i][0], pts[i][1])); }
+  function both(vals, at){ road(vals.map(function(v){ return [v, at]; })); road(vals.map(function(v){ return [at, v]; })); }
+  /* main roads: east, west and south reach the plaza; the arena stands on the north one, so it starts at the ring road */
+  road([[20,0],[100,0],[132,0],[165,0]]); road([[-20,0],[-100,0],[-132,0],[-165,0]]); road([[0,20],[0,100],[0,132],[0,165]]); road([[0,-100],[0,-132],[0,-165]]);
+  [-100,100].forEach(function(c){ both([-100,0,100], c); });                              /* ring road */
+  [-132,132].forEach(function(c){ both([-165,-132,0,132,165], c); });                    /* country lanes */
+  [-165,165].forEach(function(c){ both([-141,-132,0,132,141], c); });                    /* outer highway */
+  [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(function(q){ road([[141*q[0],165*q[1]],[165*q[0],141*q[1]]]); road([[165*q[0],141*q[1]],[165*q[0],132*q[1]]]); });   /* cut corners */
+  return N;
+}
+/* a gentle curve from a to b bending towards c */
+function curve(out, a, c, b){ var i; for(i = 1; i <= 8; i++){ var t = i/8, u = 1-t; out.push([u*u*a[0] + 2*u*t*c[0] + t*t*b[0], u*u*a[1] + 2*u*t*c[1] + t*t*b[1]]); } }
+function unit(a, b){ var dx = b.x-a.x, dz = b.z-a.z, l = Math.sqrt(dx*dx+dz*dz) || 1; return {x:dx/l, z:dz/l, l:l}; }
+/* a point in the left-hand lane, d metres along direction u from node n */
+function lane(n, u, d){ return [n.x + u.x*d + u.z*2, n.z + u.z*d - u.x*2]; }
+/* busy streets near the centre, quieter country roads further out */
+function choose(R, list){ var w = list.map(function(n){ return Math.max(Math.abs(n.x), Math.abs(n.z)) > 110 ? 0.35 : 1; }), sum = 0, i; w.forEach(function(v){ sum += v; }); var r = R()*sum; for(i = 0; i < list.length; i++){ r -= w[i]; if(r <= 0) return list[i]; } return list[list.length-1]; }
+function plazaRadius(){
+  var r = [14.8, 14.2, 15.4, 13.6, 16];
+  return r.filter(function(v){ var i, pts = []; for(i = 0; i <= 24; i++){ var a = i/24*Math.PI*2; pts.push({x:Math.cos(a)*v, z:Math.sin(a)*v}); } for(i = 0; i < 24; i++) if(!clearLine(pts[i], pts[i+1], 1)) return false; return true; })[0] || r[0];
+}
+function arm(n){ return Math.abs(Math.abs(n.x) + Math.abs(n.z) - 20) < 0.5; }
+/* add the next stretch of road to a car: round the junction it is heading for, then on to the one after */
+function extend(c){
+  var at = c.to, from = c.from, u = unit(from, at), next, v, add = [], last = c.pts[c.pts.length-1];
+  if(arm(at) && Math.abs(at.x + u.x*20) < 0.5 && Math.abs(at.z + u.z*20) < 0.5){      /* arrived at the plaza: go round it and leave by another road */
+    next = pick(c.R, L.arms.filter(function(n){ return n !== at; }));
+    var r = L.plazaR, a0 = Math.atan2(at.z, at.x) + 0.5, a1 = Math.atan2(next.z, next.x) - 0.5; while(a1 < a0) a1 += Math.PI*2;
+    var p0 = [Math.cos(a0)*r, Math.sin(a0)*r], p1 = [Math.cos(a1)*r, Math.sin(a1)*r], i, steps = Math.ceil((a1-a0)/0.2);
+    curve(add, last, lane(at, u, 3), p0);
+    for(i = 1; i <= steps; i++){ var a = a0 + (a1-a0)*i/steps; add.push([Math.cos(a)*r, Math.sin(a)*r]); }
+    var out = next.to[0]; v = unit(next, out); curve(add, p1, lane(next, v, -3), lane(next, v, 1));
+    c.from = next; c.to = out;
+    add.push(lane(out, v, -Math.min(6, v.l*0.45)));
+  } else {
+    var opts = at.to.filter(function(n){ return n !== from; }); next = opts.length ? choose(c.R, opts) : from; v = unit(at, next);
+    var rad = Math.min(6, u.l*0.45, v.l*0.45), p = lane(at, v, rad), den = u.x*v.z - u.z*v.x, mid;
+    if(Math.abs(den) < 0.01) mid = [(last[0]+p[0])/2, (last[1]+p[1])/2];
+    else { var q = lane(at, v, 0), s = lane(at, u, 0), t = ((q[0]-s[0])*v.z - (q[1]-s[1])*v.x)/den; mid = [s[0] + u.x*t, s[1] + u.z*t]; }
+    curve(add, last, mid, p);
+    c.from = at; c.to = next;
+    if(arm(next) && unit(at, next).x*next.x + unit(at, next).z*next.z < 0) add.push(lane(next, v, 0));
+    else add.push(lane(next, v, -Math.min(6, v.l*0.45)));
+  }
+  add.forEach(function(p){ var b = c.pts[c.pts.length-1], d = Math.hypot(p[0]-b[0], p[1]-b[1]); if(d > 0.01){ c.pts.push(p); c.cum.push(c.cum[c.cum.length-1] + d); } });
+}
+function along(c, d){ var i = 0; while(i < c.pts.length - 2 && c.cum[i+1] < d) i++; var a = c.pts[i], b = c.pts[i+1], l = c.cum[i+1] - c.cum[i], u = (d - c.cum[i])/l; return {x:a[0] + (b[0]-a[0])*u, z:a[1] + (b[1]-a[1])*u, rot:Math.atan2(b[0]-a[0], b[1]-a[1])}; }
 function traffic(g, s){
-  var paths = [
-    makePath([[19,-2],[88,-2],[91,0],[88,2],[19,2],[16.8,0]]),            /* east arm */
-    makePath([[-19,2],[-88,2],[-91,0],[-88,-2],[-19,-2],[-16.8,0]]),      /* west arm */
-    makePath([[2,19],[2,88],[0,91],[-2,88],[-2,19],[0,16.8]]),            /* south arm */
-    makePath([[-102,-102],[102,-102],[102,102],[-102,102]]),              /* ring road, one way round... */
-    makePath([[-98,-98],[-98,98],[98,98],[98,-98]]),                      /* ...and the other */
-    makePath([[-135,-168],[135,-168],[168,-135],[168,135],[135,168],[-135,168],[-168,135],[-168,-135]])    /* outer highway */
-  ];
-  var n = L.q === "low" ? 4 : L.q === "medium" ? 8 : 12, R = rnd(55), i, order = [0,3,1,4,2,5,3,4,5,3,4,5,5];
+  var net = L.roads = roadNet(); L.arms = net.filter(arm); L.plazaR = plazaRadius();
+  var n = L.q === "low" ? 4 : L.q === "medium" ? 8 : 12, R = rnd(55), i;
   var ids = ["car_rookie","car_pup","car_van","car_suv","car_main","car_heavy"], cols = [0x2f6fdb,0xE01B32,0xf2f2f2,0x16a5a5,0x8e44ad,0xff7a1a,0x555a66,0x27ae60,0xf2c200];
-  var used = {};
+  /* one starting stretch for each car, spread out, mostly in town */
+  var starts = [[20,0,100,0],[-100,0,-20,0],[0,20,0,100],[100,-100,0,-100],[-100,100,0,100],[100,0,20,0],[-100,-100,-100,0],[100,100,100,0],[0,-100,0,-132],[0,132,132,132],[165,0,165,-132],[-165,0,-165,132]];
   for(i = 0; i < n; i++){
     var def = L.env.carDef(ids[i % ids.length]); if(!def) continue; def = Object.assign({}, def, {color:pick(R, cols)});
-    var m = L.env.carModel(def); try{ bake(m, m.userData.beam); }catch(e){ try{ console.warn("fw-life bake", e); }catch(x){} } g.add(m); var pi = order[i]; used[pi] = (used[pi]||0) + 1;
-    L.cars.push({m:m, path:paths[pi], pi:pi, d:(used[pi]-1)*paths[pi].total*0.37 + R()*20, max:7 + R()*4 + (pi > 2 ? 3 : 0), v:0, len:def.len, x:0, z:0, rot:0});
+    var m = L.env.carModel(def); try{ bake(m, m.userData.beam); }catch(e){ try{ console.warn("fw-life bake", e); }catch(x){} } g.add(m);
+    var st = starts[i % starts.length], from = node(net, st[0], st[1]), to = node(net, st[2], st[3]), v = unit(from, to), p = lane(from, v, v.l*0.3);
+    var c = {m:m, from:from, to:to, pts:[p], cum:[0], d:0, max:7 + R()*4, v:0, len:def.len, x:p[0], z:p[1], rot:Math.atan2(v.x, v.z), R:rnd(500 + i*977)};
+    var e = lane(to, v, -6); c.pts.push(e); c.cum.push(Math.hypot(e[0]-p[0], e[1]-p[1]));
+    L.cars.push(c);
   }
 }
 function stepTraffic(s, dt){
   var P = s.p, drv = !!(s.car && s.car.driving);
   L.cars.forEach(function(c){
-    var q = along(c.path, c.d), fx = Math.sin(q.rot), fz = Math.cos(q.rot), want = c.max;
+    while(c.cum[c.cum.length-1] - c.d < 30) extend(c);
+    while(c.pts.length > 3 && c.cum[1] < c.d - 1){ c.pts.shift(); c.cum.shift(); }
+    var q = along(c, c.d), fx = Math.sin(q.rot), fz = Math.cos(q.rot), want = c.max + (Math.max(Math.abs(q.x), Math.abs(q.z)) > 110 ? 3 : 0);
     function check(ox, oz, reach, half){ var dx = ox - q.x, dz = oz - q.z, f = dx*fx + dz*fz, side = Math.abs(dx*fz - dz*fx); if(f > 0 && f < reach && side < half) want = Math.min(want, Math.max(0, (f - 4.5)*1.4)); }
     check(P.x, P.z, 13, drv ? 2.4 : 1.9);
+    L.people.forEach(function(w){ check(w.x, w.z, 9, 1.7); });                          /* stop for people crossing */
     L.cars.forEach(function(o){ if(o !== c) check(o.x, o.z, 11, 1.8); });
-    if(c.pi < 3){ var corner = along(c.path, c.d + 7); if(Math.abs(C.angDiff(q.rot, corner.rot)) > 0.5) want = Math.min(want, 4); }
-    c.stuck = want < 0.5 ? (c.stuck||0) + dt : 0; if(c.stuck > 6) want = 2.5;          /* never deadlock */
+    var corner = along(c, c.d + 7); if(Math.abs(C.angDiff(q.rot, corner.rot)) > 0.5) want = Math.min(want, 5);
+    c.stuck = want < 0.5 ? (c.stuck||0) + dt : 0; if(c.stuck > 6) c.push = 2.5;        /* never deadlock */
+    if(c.push > 0){ c.push -= dt; want = Math.max(want, 2.5); }
     c.v += (want - c.v)*Math.min(1, dt*(want < c.v ? 5 : 1.4)); c.d += c.v*dt;
-    q = along(c.path, c.d); c.x = q.x; c.z = q.z;
+    q = along(c, c.d); c.x = q.x; c.z = q.z;
     c.rot += C.angDiff(c.rot, q.rot)*Math.min(1, dt*7);
     var vx = q.x - P.x, vz = q.z - P.z, d2 = vx*vx + vz*vz; c.m.visible = d2 < 150*150;
     c.m.position.set(q.x, 0.12, q.z); c.m.rotation.y = c.rot - Math.PI/2;
