@@ -754,7 +754,7 @@ function motorsPanel(s){
     var use = h("button","fwbtn","Use this car"), umsg = h("p"); use.type = "button"; umsg.style.color = "#ff7a88"; b.appendChild(use); b.appendChild(umsg);
     use.addEventListener("click", function(){ dbRpc("fw_set_car", {p_car:CARS[i].id}).then(function(me){ dbApply(s, me); show(); }).catch(function(e){ umsg.textContent = errMsg(e); }); });
     var flow = buyFlow(s, b, function(){ return [CARS[i].id]; }, function(){ show(); });
-    b.appendChild(h("p","", dbReady(s) ? "Cars you buy stay on your account. Driving them around Buzz City opens in a later update." : (d.err === "login" ? "Log in to buy cars." : "Prices are loading. Close and reopen the shop in a moment.")));
+    b.appendChild(h("p","", dbReady(s) ? "Cars you buy stay on your account. Tap Car in Buzz City to drive." : (d.err === "login" ? "Log in to buy cars." : "Prices are loading. Close and reopen the shop in a moment.")));
     closeBtn(s, b);
     function show(){ var c = CARS[i], own = dbReady(s) && d.owned[c.id], pc = price(s, c.id);
       mv.set(carModel(c), Math.max(8, c.len*1.7), 3.2, 0.9); nm.textContent = c.name+"  ("+(i+1)+"/"+CARS.length+")"; tp.textContent = c.type;
@@ -820,7 +820,7 @@ function garagePanel(s){
     if(cars.length > 1){ var row = h("div","fwrow"); [["\u25C0 Previous",-1],["Next \u25B6",1]].forEach(function(o){ var bt = h("button","fwbtn",o[0]); bt.type = "button"; bt.addEventListener("click", function(){ i = (i+o[1]+cars.length)%cars.length; show(); }); row.appendChild(bt); }); b.appendChild(row); }
     var use = h("button","fwbtn red","Use this car"); use.type = "button"; b.appendChild(use); b.appendChild(msg);
     use.addEventListener("click", function(){ dbRpc("fw_set_car", {p_car:cars[i].id}).then(function(me){ dbApply(s, me); show(); }).catch(function(e){ msg.textContent = errMsg(e); }); });
-    b.appendChild(h("p","","Driving around Buzz City opens in a later update.")); closeBtn(s, b);
+    b.appendChild(h("p","","Tap Car in Buzz City to drive your active car.")); closeBtn(s, b);
     function show(){ var c = cars[i]; mv.set(carModel(c), Math.max(8, c.len*1.7), 3.2, 0.9); nm.textContent = c.name+"  ("+(i+1)+"/"+cars.length+")"; st.textContent = d.car === c.id ? "Your active car" : ""; use.style.display = d.car === c.id ? "none" : "block"; msg.textContent = ""; }
     show();
   });
