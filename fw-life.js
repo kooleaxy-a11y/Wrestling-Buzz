@@ -47,15 +47,15 @@ function dressGround(g, city){
   var ground = city && city.children[0]; if(ground && ground.isMesh) ground.material = new T.MeshLambertMaterial({map:tx});
   var edge = [], zebra = [], i;
   [-1,1].forEach(function(s){
-    [[17,92],[-92,-17]].forEach(function(r){ var mid = (r[0]+r[1])/2, len = r[1]-r[0]; edge.push([mid,0.112,s*5.5,len,1,0.18], [s*5.5,0.112,mid,0.18,1,len]); });
-    for(i = -4.8; i <= 4.8; i += 1.2){ [19, 90].forEach(function(d){ zebra.push([s*d,0.115,i,2.6,1,0.62], [i,0.115,s*d,0.62,1,2.6]); }); }
+    [[28.5,92],[-92,-28.5]].forEach(function(r){ var mid = (r[0]+r[1])/2, len = r[1]-r[0]; edge.push([mid,0.112,s*5.5,len,1,0.18], [s*5.5,0.112,mid,0.18,1,len]); });
+    for(i = -4.8; i <= 4.8; i += 1.2){ [27, 90].forEach(function(d){ zebra.push([s*d,0.115,i,2.6,1,0.62], [i,0.115,s*d,0.62,1,2.6]); }); }
     edge.push([0,0.112,s*94.5,188,1,0.18], [0,0.112,s*105.5,212,1,0.18], [s*94.5,0.112,0,0.18,1,188], [s*105.5,0.112,0,0.18,1,212]);
   });
   var unit = new T.BoxGeometry(1,0.02,1);
   bulk(g, unit, bas(0xd8dbe0), edge); bulk(g, unit, bas(0xf2f2f2), zebra);
   /* flower beds ringing the plaza */
   var R = rnd(9), beds = [[],[],[]];
-  for(i = 0; i < 260; i++){ var a = R()*Math.PI*2, r = 16.7 + R()*1.5, x = Math.cos(a)*r, z = Math.sin(a)*r; if(Math.abs(x) < 9.5 || Math.abs(z) < 9.5) continue; beds[i%3].push([x, 0.28, z, 0.8+R()*0.6, 0.8+R()*0.6, 0.8+R()*0.6]); }
+  for(i = 0; i < 260; i++){ var a = R()*Math.PI*2, r = 17.9 + R()*1.2, x = Math.cos(a)*r, z = Math.sin(a)*r; if(Math.abs(x) < 9.5 || Math.abs(z) < 9.5) continue; beds[i%3].push([x, 0.28, z, 0.8+R()*0.6, 0.8+R()*0.6, 0.8+R()*0.6]); }
   var fg = new T.SphereGeometry(0.22, 6, 5); [0xff5d8f, 0xffd23f, 0xf4f4f4].forEach(function(c, k){ if(beds[k].length) bulk(g, fg, lam(c), beds[k]); });
 }
 
@@ -125,7 +125,7 @@ function walkNet(){
   function join(a, b){ if(clearLine(a, b)) link(a, b); }
   /* the plaza loop: use whichever radius has the fewest things in the way */
   var best = null, bestOk = -1;
-  [12.4, 11.6, 13.2, 10.8, 14].forEach(function(r){ var pts = [], ok = 0, i; for(i = 0; i < 12; i++){ var a = i/12*Math.PI*2; pts.push({x:Math.cos(a)*r, z:Math.sin(a)*r}); }
+  [14.6, 13.4, 12.4, 11, 17].forEach(function(r){ var pts = [], ok = 0, i; for(i = 0; i < 12; i++){ var a = i/12*Math.PI*2; pts.push({x:Math.cos(a)*r, z:Math.sin(a)*r}); }
     for(i = 0; i < 12; i++) if(clearLine(pts[i], pts[(i+1)%12])) ok++; if(ok > bestOk){ bestOk = ok; best = pts; } });
   var loop = best.map(function(p){ return node(N, p.x, p.z); });
   loop.forEach(function(p, i){ join(p, loop[(i+1)%12]); });
@@ -133,8 +133,8 @@ function walkNet(){
   /* [direction x, direction z, far end]. The north side stops in front of the arena. */
   [[1,0,90],[-1,0,90],[0,1,90],[0,-1,44]].forEach(function(d){
     var ends = [-O, O].map(function(o){
-      var px = d[0] ? 0 : o, pz = d[0] ? o : 0, near = node(N, d[0]*19 + px, d[1]*19 + pz), prev = near;
-      var stops = d[2] > 50 ? [42, 66, 86, d[2]] : [31, d[2]];
+      var px = d[0] ? 0 : o, pz = d[0] ? o : 0, near = node(N, d[0]*27 + px, d[1]*27 + pz), prev = near;
+      var stops = d[2] > 50 ? [42, 66, 86, d[2]] : [35, d[2]];
       var far = near; stops.forEach(function(s){ var n = node(N, d[0]*s + px, d[1]*s + pz); join(prev, n); prev = n; far = n; });
       toPlaza(near); return {near:near, far:far};
     });
@@ -224,7 +224,7 @@ function stepPeople(s, dt, now, rain){
     }
     sp = c.spot; inside = c.state === "stay" && sp.kind === "door"; sitting = c.state === "stay" && sp.kind === "seat";
     var x = c.x, z = c.z, vx = x - P.x, vz = z - P.z, vis = !inside && vx*vx + vz*vz < L.showR2; c.m.visible = vis; if(!vis) return;
-    c.m.position.set(x, x*x+z*z < 256 ? 0.2 : 0.16, z);
+    c.m.position.set(x, groundY(x, z, 0.16), z);
     c.m.rotation.y += C.angDiff(c.m.rotation.y, sitting ? sp.face : c.greetT > 0 ? Math.atan2(dx, dz) : c.rot) * Math.min(1, dt*8);
     if(c.m.userData.sit) c.m.userData.sit(sitting);
     c.m.userData.update(dt, speed, false);
@@ -238,7 +238,7 @@ function roadNet(){
   function road(pts){ var i; for(i = 1; i < pts.length; i++) link(node(N, pts[i-1][0], pts[i-1][1]), node(N, pts[i][0], pts[i][1])); }
   function both(vals, at){ road(vals.map(function(v){ return [v, at]; })); road(vals.map(function(v){ return [at, v]; })); }
   /* main roads: east, west and south reach the plaza; the arena stands on the north one, so it starts at the ring road */
-  road([[20,0],[100,0],[132,0],[165,0]]); road([[-20,0],[-100,0],[-132,0],[-165,0]]); road([[0,20],[0,100],[0,132],[0,165]]); road([[0,-100],[0,-132],[0,-165]]);
+  road([[28,0],[100,0],[132,0],[165,0]]); road([[-28,0],[-100,0],[-132,0],[-165,0]]); road([[0,28],[0,100],[0,132],[0,165]]); road([[0,-100],[0,-132],[0,-165]]);
   [-100,100].forEach(function(c){ both([-100,0,100], c); });                              /* ring road */
   [-132,132].forEach(function(c){ both([-165,-132,0,132,165], c); });                    /* country lanes */
   [-165,165].forEach(function(c){ both([-141,-132,0,132,141], c); });                    /* outer highway */
@@ -252,17 +252,14 @@ function unit(a, b){ var dx = b.x-a.x, dz = b.z-a.z, l = Math.sqrt(dx*dx+dz*dz) 
 function lane(n, u, d){ return [n.x + u.x*d + u.z*2, n.z + u.z*d - u.x*2]; }
 /* busy streets near the centre, quieter country roads further out */
 function choose(R, list){ var w = list.map(function(n){ return Math.max(Math.abs(n.x), Math.abs(n.z)) > 110 ? 0.35 : 1; }), sum = 0, i; w.forEach(function(v){ sum += v; }); var r = R()*sum; for(i = 0; i < list.length; i++){ r -= w[i]; if(r <= 0) return list[i]; } return list[list.length-1]; }
-function plazaRadius(){
-  var r = [14.8, 14.2, 15.4, 13.6, 16];
-  return r.filter(function(v){ var i, pts = []; for(i = 0; i <= 24; i++){ var a = i/24*Math.PI*2; pts.push({x:Math.cos(a)*v, z:Math.sin(a)*v}); } for(i = 0; i < 24; i++) if(!clearLine(pts[i], pts[i+1], 1)) return false; return true; })[0] || r[0];
-}
-function arm(n){ return Math.abs(Math.abs(n.x) + Math.abs(n.z) - 20) < 0.5; }
+function arm(n){ return Math.abs(Math.abs(n.x) + Math.abs(n.z) - 28) < 0.5; }
+function groundY(x, z, off){ var r = C.WORLD.plazaR || 25; return x*x + z*z < r*r ? 0.22 : off; }
 /* add the next stretch of road to a car: round the junction it is heading for, then on to the one after */
 function extend(c){
   var at = c.to, from = c.from, u = unit(from, at), next, v, add = [], last = c.pts[c.pts.length-1];
-  if(arm(at) && Math.abs(at.x + u.x*20) < 0.5 && Math.abs(at.z + u.z*20) < 0.5){      /* arrived at the plaza: go round it and leave by another road */
+  if(arm(at) && Math.abs(at.x + u.x*28) < 0.5 && Math.abs(at.z + u.z*28) < 0.5){      /* arrived at the plaza: go round it and leave by another road */
     next = pick(c.R, L.arms.filter(function(n){ return n !== at; }));
-    var r = L.plazaR, a0 = Math.atan2(at.z, at.x) + 0.5, a1 = Math.atan2(next.z, next.x) - 0.5; while(a1 < a0) a1 += Math.PI*2;
+    var r = L.plazaR, a0 = Math.atan2(at.z, at.x) + 0.38, a1 = Math.atan2(next.z, next.x) - 0.38; while(a1 < a0) a1 += Math.PI*2;
     var p0 = [Math.cos(a0)*r, Math.sin(a0)*r], p1 = [Math.cos(a1)*r, Math.sin(a1)*r], i, steps = Math.ceil((a1-a0)/0.2);
     curve(add, last, lane(at, u, 3), p0);
     for(i = 1; i <= steps; i++){ var a = a0 + (a1-a0)*i/steps; add.push([Math.cos(a)*r, Math.sin(a)*r]); }
@@ -283,11 +280,11 @@ function extend(c){
 }
 function along(c, d){ var i = 0; while(i < c.pts.length - 2 && c.cum[i+1] < d) i++; var a = c.pts[i], b = c.pts[i+1], l = c.cum[i+1] - c.cum[i], u = (d - c.cum[i])/l; return {x:a[0] + (b[0]-a[0])*u, z:a[1] + (b[1]-a[1])*u, rot:Math.atan2(b[0]-a[0], b[1]-a[1])}; }
 function traffic(g, s){
-  var net = L.roads = roadNet(); L.junctions = net.filter(function(n){ return n.to.length > 2; }); L.arms = net.filter(arm); L.plazaR = plazaRadius();
+  var net = L.roads = roadNet(); L.junctions = net.filter(function(n){ return n.to.length > 2; }); L.arms = net.filter(arm); L.plazaR = (C.WORLD.plazaR || 25) - 2.5;
   var n = L.q === "low" ? 4 : L.q === "medium" ? 8 : 12, R = rnd(55), i;
   var ids = ["car_rookie","car_pup","car_van","car_suv","car_main","car_heavy"], cols = [0x2f6fdb,0xE01B32,0xf2f2f2,0x16a5a5,0x8e44ad,0xff7a1a,0x555a66,0x27ae60,0xf2c200];
   /* one starting stretch for each car, spread out, mostly in town */
-  var starts = [[20,0,100,0],[-100,0,-20,0],[0,20,0,100],[100,-100,0,-100],[-100,100,0,100],[100,0,20,0],[-100,-100,-100,0],[100,100,100,0],[0,-100,0,-132],[0,132,132,132],[165,0,165,-132],[-165,0,-165,132]];
+  var starts = [[28,0,100,0],[-100,0,-28,0],[0,28,0,100],[100,-100,0,-100],[-100,100,0,100],[100,0,28,0],[-100,-100,-100,0],[100,100,100,0],[0,-100,0,-132],[0,132,132,132],[165,0,165,-132],[-165,0,-165,132]];
   for(i = 0; i < n; i++){
     var def = L.env.carDef(ids[i % ids.length]); if(!def) continue; def = Object.assign({}, def, {color:pick(R, cols)});
     var m = L.env.carModel(def); try{ bake(m, m.userData.beam); }catch(e){ try{ console.warn("fw-life bake", e); }catch(x){} } g.add(m);
@@ -321,7 +318,7 @@ function stepTraffic(s, dt){
     q = along(c, c.d); c.x = q.x; c.z = q.z;
     c.rot += C.angDiff(c.rot, q.rot)*Math.min(1, dt*7);
     var vx = q.x - P.x, vz = q.z - P.z, d2 = vx*vx + vz*vz; c.m.visible = d2 < 150*150;
-    c.m.position.set(q.x, 0.12, q.z); c.m.rotation.y = c.rot - Math.PI/2;
+    c.m.position.set(q.x, groundY(q.x, q.z, 0.12), q.z); c.m.rotation.y = c.rot - Math.PI/2;
     if(c.m.userData.beam) c.m.userData.beam.visible = (s.tod && s.tod.night > 0.5) && d2 < 60*60;
     /* bumping into traffic pushes you aside */
     var sn = Math.sin(c.rot), cs = Math.cos(c.rot), h = Math.max(0, c.len/2 - 1);
