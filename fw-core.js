@@ -123,6 +123,13 @@ WORLD.towns = [];
     }
   });
 })();
+/* two benches in every town and roadside stop (added after the houses, so those stay where they were) */
+WORLD.towns.forEach(function(t){
+  [-1,1].forEach(function(sx){
+    var sd = t.z > 0 ? 1 : t.z < 0 ? -1 : sx, b = {id:"bench", x:t.x + sx*14, z:t.z + sd*11, w:3.6, d:1.2};
+    b.x0 = b.x-b.w/2; b.x1 = b.x+b.w/2; b.z0 = b.z-b.d/2; b.z1 = b.z+b.d/2; WORLD.boxes.push(b);
+  });
+});
 WORLD.plazaR = 25;   /* the paving out to 20 m, then the road that circles it */
 /* approved places where your car can be parked and spawned (rot = direction the car faces) */
 WORLD.parking = [
