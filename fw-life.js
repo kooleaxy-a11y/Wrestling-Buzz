@@ -142,13 +142,34 @@ function walkNet(){
   });
   return N.filter(function(n){ return n.to.length; });
 }
+/* places to stop: bench seats and shop doors, each joined to the nearest pavement point with a clear way there */
+function spots(net){
+  var out = [];
+  function add(kind, near, end, face){
+    net.slice().sort(function(a, b){ return Math.hypot(a.x-near.x, a.z-near.z) - Math.hypot(b.x-near.x, b.z-near.z); }).slice(0, 6).some(function(n){
+      if(!clearLine(n, near)) return false;
+      var sp = {kind:kind, node:n, near:near, end:end, face:face, by:null}; (n.spots || (n.spots = [])).push(sp); out.push(sp); return true; });
+  }
+  (C.WORLD.boxes || []).forEach(function(b){
+    if(b.id !== "bench") return;
+    var long = b.d > b.w, fx = long ? (b.x < 0 ? 1 : -1) : 0, fz = long ? 0 : (b.z < 0 ? 1 : -1);     /* sit facing away from the backrest */
+    [-0.7, 0.7].forEach(function(o){ var x = b.x + (long ? 0 : o), z = b.z + (long ? o : 0);
+      add("seat", {x:x + fx*1.3, z:z + fz*1.3}, {x:x, z:z}, Math.atan2(fx, fz)); });
+  });
+  /* [door x, door z, which way the door faces] : Motors, Fashion, Training, Bank, Arena */
+  [[-42,-15,1],[42,-15,1],[-42,17,-1],[72,-13,1],[0,-50.5,1]].forEach(function(d){
+    add("door", {x:d[0], z:d[1] + d[2]*1.6}, {x:d[0], z:d[1] + d[2]*0.2}, Math.atan2(0, -d[2]));
+  });
+  return out;
+}
 /* pick where to go next: anywhere but straight back, unless it is a dead end */
 function onward(R, at, from){ var c = at.to.filter(function(n){ return n !== from; }); return c.length ? pick(R, c) : from; }
 function citizens(g, s){
-  var n = L.q === "low" ? 7 : L.q === "medium" ? 14 : 24, R = rnd(77), i;
+  var n = L.q === "low" ? 9 : L.q === "medium" ? 18 : 28, R = rnd(77), i;
   var skins = [0xf1c27d,0xe0ac82,0xc68642,0x8d5524,0x6b4423], shirts = [0x2f6fdb,0x27ae60,0xEDBA3E,0x8e44ad,0xf2f2f2,0xff7a1a,0x16a5a5,0xd35fa0,0xE01B32], pants = [0x22232b,0x2b3a55,0x4a3b2a,0x6b6e78], hairs = [0x1a1410,0x4a2c12,0x0e0e0e,0x8a6a2a,0x9a9a9a];
   var net = walkNet(), um = [0xE01B32,0x2f6fdb,0xEDBA3E,0x27ae60,0x15151a];
   if(!net.length) return;
+  var places = spots(net), seats = places.filter(function(p){ return p.kind === "seat"; });
   for(i = 0; i < n; i++){
     var shirt = pick(R, shirts), o = {lite:true, name:null, skin:pick(R, skins), shirt:shirt, pants:pick(R, pants), shoes:pick(R, [0xf2f2f2,0x15151a,0x5a3a1f]), hair:pick(R, hairs), hairStyle:pick(R, ["short","short","afro","long","pony","bald"])};
     if(R() < 0.2) o.cap = pick(R, shirts); if(R() < 0.18){ o.skirt = pick(R, shirts); o.hairStyle = pick(R, ["long","pony","afro"]); } if(R() < 0.14) o.jacket = pick(R, [0x15151a,0x3b5f8f,0x6b4423]);
@@ -157,27 +178,57 @@ function citizens(g, s){
     var from = net[(i*7 + Math.floor(R()*3)) % net.length], to = pick(R, from.to), k = R();
     var c = {m:m, u:u, v:0.95 + R()*0.8, wait:0, greetT:0, from:from, to:to, x:from.x + (to.x-from.x)*k, z:from.z + (to.z-from.z)*k, rot:0, scale:0.92 + R()*0.12, R:rnd(1000 + i*131)};
     m.scale.set(c.scale, c.scale, c.scale);
+    var seat = i % 4 === 1 && seats[(i*3) % (seats.length || 1)];          /* some are already sitting when you arrive */
+    if(seat && !seat.by){ seat.by = c; c.spot = seat; c.state = "stay"; c.timer = 5 + R()*25; c.from = c.to = seat.node; c.x = seat.end.x; c.z = seat.end.z; c.rot = seat.face; }
     L.people.push(c);
   }
+}
+/* walk towards a point; true once there */
+function walkTo(c, x, z, len){
+  var ex = x - c.x, ez = z - c.z, left = Math.sqrt(ex*ex + ez*ez);
+  if(left <= len + 0.05){ c.x = x; c.z = z; return true; }
+  c.x += ex/left*len; c.z += ez/left*len; c.rot = Math.atan2(ex, ez); return false;
 }
 function stepPeople(s, dt, now, rain){
   var P = s.p, waved = s.me.userData.waved || 0, drv = !!(s.car && s.car.driving);
   L.people.forEach(function(c){
-    var speed = c.v*(rain > 0.5 ? 1.35 : 1);
-    var dx = P.x - c.x, dz = P.z - c.z, d2 = dx*dx + dz*dz;
-    if(waved && waved !== c.seenWave && d2 < 81 && !drv){ c.seenWave = waved; c.greetT = 2.4; c.m.userData.wave(); L.env.event("greet"); }
-    var blocked = d2 < 2.2 && (dx*Math.sin(c.rot) + dz*Math.cos(c.rot)) > 0;
-    if(c.greetT > 0){ c.greetT -= dt; speed = 0; } else if(c.wait > 0){ c.wait -= dt; speed = 0; } else if(blocked) speed = 0;
-    var ex = c.to.x - c.x, ez = c.to.z - c.z, left = Math.sqrt(ex*ex + ez*ez), stepLen = speed*dt;
-    if(speed && left <= stepLen + 0.05){
-      var next = onward(c.R, c.to, c.from); c.from = c.to; c.to = next; c.x = c.from.x; c.z = c.from.z;
-      if(c.R() < 0.12) c.wait = 1.5 + c.R()*4;                       /* stop for a moment now and then */
-    } else if(speed){ c.x += ex/left*stepLen; c.z += ez/left*stepLen; c.rot = Math.atan2(ex, ez); }
-    var x = c.x, z = c.z, vx = x - P.x, vz = z - P.z, vis = vx*vx + vz*vz < L.showR2; c.m.visible = vis; if(!vis) return;
+    var speed = c.v*(rain > 0.5 ? 1.35 : 1), sp = c.spot, state = c.state;
+    var dx = P.x - c.x, dz = P.z - c.z, d2 = dx*dx + dz*dz, inside = state === "stay" && sp.kind === "door", sitting = state === "stay" && sp.kind === "seat";
+    if(waved && waved !== c.seenWave && d2 < 81 && !drv && !inside){ c.seenWave = waved; c.greetT = 2.4; c.m.userData.wave(); L.env.event("greet"); }
+    if(c.greetT > 0) c.greetT -= dt;
+    if(state === "stay"){
+      speed = 0; c.timer -= dt; if(sitting && rain > 0.5) c.timer = Math.min(c.timer, 1);
+      if(sitting) c.rot = sp.face;
+      if(c.timer <= 0) c.state = "leave";
+    } else {
+      var blocked = d2 < 2.2 && (dx*Math.sin(c.rot) + dz*Math.cos(c.rot)) > 0;
+      if(c.greetT > 0 || blocked) speed = 0; else if(c.wait > 0){ c.wait -= dt; speed = 0; }
+      /* don't walk through whoever is just ahead going the same way */
+      if(speed) L.people.forEach(function(o){ if(o === c || o.state === "stay") return; var ox = o.x - c.x, oz = o.z - c.z;
+        if(ox*ox + oz*oz < 1.2 && ox*Math.sin(c.rot) + oz*Math.cos(c.rot) > 0.2 && Math.cos(o.rot - c.rot) > 0.5) speed = Math.min(speed, o.v*0.6); });
+      var len = speed*dt;
+      if(!speed){ /* standing */ }
+      else if(state === "to"){ if(walkTo(c, sp.near.x, sp.near.z, len)) c.state = "in"; }
+      else if(state === "in"){ if(walkTo(c, sp.end.x, sp.end.z, len)){ c.state = "stay"; c.timer = sp.kind === "seat" ? 10 + c.R()*20 : 5 + c.R()*12; } }
+      else if(state === "leave"){ if(walkTo(c, sp.near.x, sp.near.z, len)) c.state = "back"; }
+      else if(state === "back"){ if(walkTo(c, sp.node.x, sp.node.z, len)){ if(sp.by === c) sp.by = null; c.spot = null; c.state = null; c.from = sp.node; c.to = onward(c.R, sp.node, null) || sp.node.to[0]; } }
+      else {
+        /* keep to the left of the path, so people coming the other way pass by */
+        var u = unit(c.from, c.to), tx = c.to.x + u.z*0.4, tz = c.to.z - u.x*0.4;
+        if(walkTo(c, tx, tz, len)){
+          var here = c.to, free = (here.spots || []).filter(function(p){ return (p.kind === "door" || (!p.by && rain < 0.5)); });
+          if(free.length && c.R() < 0.4){ c.spot = pick(c.R, free); if(c.spot.kind === "seat") c.spot.by = c; c.state = "to"; }
+          else { var next = onward(c.R, here, c.from); c.from = here; c.to = next; if(c.R() < 0.08) c.wait = 1.5 + c.R()*3; }
+        }
+      }
+    }
+    sp = c.spot; inside = c.state === "stay" && sp.kind === "door"; sitting = c.state === "stay" && sp.kind === "seat";
+    var x = c.x, z = c.z, vx = x - P.x, vz = z - P.z, vis = !inside && vx*vx + vz*vz < L.showR2; c.m.visible = vis; if(!vis) return;
     c.m.position.set(x, x*x+z*z < 256 ? 0.2 : 0.16, z);
-    c.m.rotation.y += C.angDiff(c.m.rotation.y, c.greetT > 0 ? Math.atan2(dx, dz) : c.rot) * Math.min(1, dt*8);
+    c.m.rotation.y += C.angDiff(c.m.rotation.y, sitting ? sp.face : c.greetT > 0 ? Math.atan2(dx, dz) : c.rot) * Math.min(1, dt*8);
+    if(c.m.userData.sit) c.m.userData.sit(sitting);
     c.m.userData.update(dt, speed, false);
-    c.u.visible = rain > 0.35;
+    c.u.visible = rain > 0.35 && !sitting;
   });
 }
 
@@ -232,7 +283,7 @@ function extend(c){
 }
 function along(c, d){ var i = 0; while(i < c.pts.length - 2 && c.cum[i+1] < d) i++; var a = c.pts[i], b = c.pts[i+1], l = c.cum[i+1] - c.cum[i], u = (d - c.cum[i])/l; return {x:a[0] + (b[0]-a[0])*u, z:a[1] + (b[1]-a[1])*u, rot:Math.atan2(b[0]-a[0], b[1]-a[1])}; }
 function traffic(g, s){
-  var net = L.roads = roadNet(); L.arms = net.filter(arm); L.plazaR = plazaRadius();
+  var net = L.roads = roadNet(); L.junctions = net.filter(function(n){ return n.to.length > 2; }); L.arms = net.filter(arm); L.plazaR = plazaRadius();
   var n = L.q === "low" ? 4 : L.q === "medium" ? 8 : 12, R = rnd(55), i;
   var ids = ["car_rookie","car_pup","car_van","car_suv","car_main","car_heavy"], cols = [0x2f6fdb,0xE01B32,0xf2f2f2,0x16a5a5,0x8e44ad,0xff7a1a,0x555a66,0x27ae60,0xf2c200];
   /* one starting stretch for each car, spread out, mostly in town */
@@ -257,6 +308,13 @@ function stepTraffic(s, dt){
     L.people.forEach(function(w){ check(w.x, w.z, 9, 1.7); });                          /* stop for people crossing */
     L.cars.forEach(function(o){ if(o !== c) check(o.x, o.z, 11, 1.8); });
     var corner = along(c, c.d + 7); if(Math.abs(C.angDiff(q.rot, corner.rot)) > 0.5) want = Math.min(want, 5);
+    /* one car at a time through a junction */
+    L.junctions.forEach(function(j){
+      var dx = j.x - q.x, dz = j.z - q.z, d = Math.sqrt(dx*dx + dz*dz), ahead = dx*fx + dz*fz > 0;
+      if(j.owner === c){ if(d > 13 || (!ahead && d > 7)) j.owner = null; return; }
+      if(!ahead || d > 12) return;
+      if(!j.owner) j.owner = c; else if(d > 6) want = Math.min(want, Math.max(0, (d - 7.5)*1.4));
+    });
     c.stuck = want < 0.5 ? (c.stuck||0) + dt : 0; if(c.stuck > 6) c.push = 2.5;        /* never deadlock */
     if(c.push > 0){ c.push -= dt; want = Math.max(want, 2.5); }
     c.v += (want - c.v)*Math.min(1, dt*(want < c.v ? 5 : 1.4)); c.d += c.v*dt;
