@@ -474,7 +474,7 @@ function refreshCarBtn(s){
 }
 
 /* ---------- multiplayer (Phase 2) ---------- */
-var COLYSEUS_SRCS = ["https://cdn.jsdelivr.net/npm/colyseus.js@0.15.28/dist/colyseus.js", "https://unpkg.com/colyseus.js@0.15.28/dist/colyseus.js"];
+var COLYSEUS_SRCS = ["colyseus.js", "https://cdn.jsdelivr.net/npm/colyseus.js@0.15.28/dist/colyseus.js", "https://unpkg.com/colyseus.js@0.15.28/dist/colyseus.js"];
 var LOOK_SHIRTS = [0x2f6fdb,0x27ae60,0xEDBA3E,0x8e44ad,0xf2f2f2,0xff7a1a,0x16a5a5,0xd35fa0], LOOK_SKINS = [0xe0ac82,0xc68642,0x8d5524,0xf1c27d,0xffdbac], LOOK_HAIR = [0x1a1410,0x4a2c12,0x0e0e0e,0x8a6a2a];
 var SEND_MS = 66, HEARTBEAT_MS = 1000, SHOW_DIST2 = 75*75;
 function ensureColyseus(){
