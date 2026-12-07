@@ -80,15 +80,16 @@ function buildCity(scene){
   var dh = [], dv = [], dd = [];
   function clearOfCrossings(t){ var a = Math.abs(t); return !((a > 92 && a < 108) || (a > 120 && a < 140) || (a > 156 && a < 174)); }
   for(var i = -168; i <= 168; i += 8){
-    if(Math.abs(i) >= 18 && clearOfCrossings(i)){ dh.push([i,0.11,0]); dv.push([0,0.11,i]); }
+    if(Math.abs(i) >= 28 && clearOfCrossings(i)){ dh.push([i,0.11,0]); dv.push([0,0.11,i]); }
     if(Math.abs(i) >= 10 && clearOfCrossings(i)){ [-100,100,-132,132,-165,165].forEach(function(c){ if(Math.abs(c) === 165 && Math.abs(i) > 136) return; dh.push([i,0.11,c]); dv.push([c,0.11,i]); }); }
   }
   W.segs.forEach(function(sg){ var dx = sg.bx - sg.ax, dz = sg.bz - sg.az, len = Math.sqrt(dx*dx + dz*dz), rot = -Math.atan2(dz, dx); for(var u = 14; u < len - 12; u += 8) dd.push([sg.ax + dx*u/len, 0.115, sg.az + dz*u/len, 1, 1, 1, rot]); });
   instanced(g, new T.BoxGeometry(3,0.02,0.3), MB(0xffffff), dd);
   instanced(g, new T.BoxGeometry(3,0.02,0.3), MB(0xffffff), dh); instanced(g, new T.BoxGeometry(0.3,0.02,3), MB(0xffffff), dv);
-  var plaza = new T.Mesh(new T.CircleGeometry(16,40), M(0xdcd5c6)); plaza.rotation.x = -Math.PI/2; plaza.position.y = 0.2; g.add(plaza);
+  var plaza = new T.Mesh(new T.CircleGeometry(W.plazaR,64), M(0xdcd5c6)); plaza.rotation.x = -Math.PI/2; plaza.position.y = 0.2; g.add(plaza);
   var ring = new T.Mesh(new T.RingGeometry(10,10.7,40), MB(0xE01B32)); ring.rotation.x = -Math.PI/2; ring.position.y = 0.22; g.add(ring);
-  var ring2 = new T.Mesh(new T.RingGeometry(15.2,16,40), MB(0xEDBA3E)); ring2.rotation.x = -Math.PI/2; ring2.position.y = 0.22; g.add(ring2);
+  var ring2 = new T.Mesh(new T.RingGeometry(19.2,20,64), MB(0xEDBA3E)); ring2.rotation.x = -Math.PI/2; ring2.position.y = 0.22; g.add(ring2);
+  var loopRoad = new T.Mesh(new T.RingGeometry(20,W.plazaR,64), road); loopRoad.rotation.x = -Math.PI/2; loopRoad.position.y = 0.215; g.add(loopRoad);   /* cars circle the plaza here */
   /* fountain */
   cyl(g,8,8.4,1.1,28,M(0xb9c3cf),0,0.75,0); cyl(g,7.3,7.3,0.2,28,MB(0x4fc3f7),0,1.3,0); cyl(g,3.6,3.9,1.0,20,M(0xb9c3cf),0,1.6,0); cyl(g,3.0,3.0,0.2,20,MB(0x4fc3f7),0,2.15,0); cyl(g,0.7,0.9,3.2,10,M(0xb9c3cf),0,3.6,0);
   var top = new T.Mesh(new T.SphereGeometry(1.1,10,8), MB(0x9be3ff)); top.position.set(0,5.5,0); g.add(top);
@@ -98,7 +99,7 @@ function buildCity(scene){
     box(g, b.w, 0.35, b.d, M(0x8a5a2b), b.x, 0.6, b.z); box(g, long?0.3:b.w, 0.9, long?b.d:0.3, M(0x6e4520), b.x+(long?(b.x<0?-0.5:0.5):0), 1.1, b.z+(long?0:(b.z<0?-0.5:0.5)));
     box(g, long?1:b.w, 0.4, long?b.d:1, M(0x333333), b.x, 0.2, b.z); });
   /* parked cars + lots */
-  box(g,22,0.06,6.5,M(0x3a3d45),23,0.12,-13); box(g,22,0.06,6.5,M(0x3a3d45),-23,0.12,13);
+  box(g,18,0.06,6.5,M(0x3a3d45),32,0.12,-13); box(g,18,0.06,6.5,M(0x3a3d45),-32,0.12,13);
   var cc = [0xE01B32,0xf2f2f2,0x2f6fdb,0xEDBA3E,0x222222,0x27ae60]; W.boxes.filter(function(b){ return b.id==="car"; }).forEach(function(b,i){ var c = null, show = ["car_gt","car_main","car_suv","car_rookie","car_heavy","car_pup"][i%6], def = null; CARS.forEach(function(d){ if(d.id === show) def = d; }); if(!def) def = CARS[i % CARS.length];
     try{ if(window.FWVehicles) c = window.FWVehicles.car(T, def, {low:gfx()==="low"}); }catch(e){ c = null; } if(!c) c = carMesh(cc[i%cc.length]); c.rotation.y = b.z > 0 ? Math.PI : 0; c.position.set(b.x,0.12,b.z); g.add(c); });
   /* painted parking bays */
@@ -1260,7 +1261,7 @@ function drawMap(s){
   x.clearRect(0,0,c.width,c.height); x.fillStyle = "#1f5c34"; x.fillRect(0,0,c.width,c.height); x.fillStyle = "#3a3d45";
   W.roads.forEach(function(r){ x.fillRect(ox+r.x0*S, oy+r.z0*S, (r.x1-r.x0)*S, (r.z1-r.z0)*S); });
   x.strokeStyle = "#3a3d45"; W.segs.forEach(function(sg){ x.lineWidth = sg.w*S; x.beginPath(); x.moveTo(ox+sg.ax*S, oy+sg.az*S); x.lineTo(ox+sg.bx*S, oy+sg.bz*S); x.stroke(); });
-  x.fillStyle = "#cfc8b8"; x.beginPath(); x.arc(ox,oy,16*S,0,7); x.fill(); x.fillStyle = "#4fc3f7"; x.beginPath(); x.arc(ox,oy,8*S,0,7); x.fill();
+  x.fillStyle = "#cfc8b8"; x.beginPath(); x.arc(ox,oy,W.plazaR*S,0,7); x.fill(); x.strokeStyle = "#3a3d45"; x.lineWidth = 5*S; x.beginPath(); x.arc(ox,oy,22.5*S,0,7); x.stroke(); x.fillStyle = "#4fc3f7"; x.beginPath(); x.arc(ox,oy,8*S,0,7); x.fill();
   W.boxes.forEach(function(b){ if(b.id==="bench"||b.id==="car") return; x.fillStyle = b.id==="house" ? "#8a8a95" : "#E01B32"; x.fillRect(ox+b.x0*S, oy+b.z0*S, b.w*S, b.d*S); });
   x.fillStyle = "#ffffff"; W.parking.forEach(function(b){ x.fillRect(ox+b.x*S-1.5, oy+b.z*S-1.5, 3, 3); });
   x.fillStyle = "#EDBA3E"; W.spots.forEach(function(sp){ if(sp.interact){ x.beginPath(); x.arc(ox+sp.x*S, oy+sp.z*S, 2.6, 0, 7); x.fill(); } });
