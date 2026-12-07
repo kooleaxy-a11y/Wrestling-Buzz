@@ -97,7 +97,8 @@ function build(Tm, o, env){
     var cg = geo("cape", function(){ var p = new T.PlaneGeometry(0.86, 1.5, 1, 1); p.translate(0, -0.75, 0); return p; }); mesh(cape, cg, new T.MeshLambertMaterial({color:o.cape, side:T.DoubleSide})); }
   if(env && env.label && o.name !== null){ var lbl = env.label(o.name || "Manager", 3.0); lbl.position.set(0, 3.4, 0); g.add(lbl); }
 
-  var t = Math.random()*6, idle = Math.random()*10, wave = 0, move = null, moveT = 0, side = 1, amp = 0, runK = 0;
+  var t = Math.random()*6, idle = Math.random()*10, wave = 0, move = null, moveT = 0, side = 1, amp = 0, runK = 0, seated = false;
+  g.userData.sit = function(v){ seated = !!v; };
   g.userData.update = function(dt, speed, running){
     var moving = speed > 0.4; idle += dt;
     amp += ((moving ? (running ? 1 : 0.6) : 0) - amp) * Math.min(1, dt*9); runK += ((moving && running ? 1 : 0) - runK) * Math.min(1, dt*7);
@@ -132,6 +133,8 @@ function build(Tm, o, env){
       }
       if(u >= 1) move = null;
     }
+    if(seated){ lL.hp.rotation.set(-1.5, 0, 0); lR.hp.rotation.set(-1.5, 0, 0); lL.kn.rotation.x = lR.kn.rotation.x = 1.4; body.position.y = -0.19; torso.rotation.x = -0.06;
+      if(wave <= 0){ aL.sh.rotation.set(-0.5, 0, -0.08); aR.sh.rotation.set(-0.5, 0, 0.08); aL.el.rotation.set(-0.7, 0, 0); aR.el.rotation.set(-0.7, 0, 0); } }
     if(cape) cape.rotation.x = 0.1 + amp*0.75 + Math.sin(idle*(moving ? 9 : 1.6))*(moving ? 0.1 : 0.025);
   };
   g.userData.wave = function(){ wave = 2; g.userData.waved = Date.now(); };
