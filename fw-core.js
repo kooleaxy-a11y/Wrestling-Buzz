@@ -21,7 +21,8 @@ var WORLD = {
     {id:"plane", x:-75, z:-189, w:11, d:3.4}, {id:"plane", x:-42, z:-189, w:14, d:3.4}, {id:"plane", x:-5, z:-189, w:17, d:3.6}, {id:"plane", x:45, z:-189, w:20, d:4},
     {id:"truck", x:-22, z:-199.5, w:7, d:2.6}, {id:"truck", x:12, z:-179, w:3.4, d:1.8},
     /* plaza benches */
-    {id:"bench", x:-16, z:-16, w:1.2, d:3.6}, {id:"bench", x:16, z:-16, w:1.2, d:3.6}, {id:"bench", x:-16, z:16, w:1.2, d:3.6}, {id:"bench", x:16, z:16, w:1.2, d:3.6},
+    {id:"bench", x:-16, z:-6, w:1.2, d:3.6}, {id:"bench", x:16, z:-6, w:1.2, d:3.6}, {id:"bench", x:-16, z:6, w:1.2, d:3.6}, {id:"bench", x:16, z:6, w:1.2, d:3.6},
+    {id:"bench", x:-6, z:-17, w:3.6, d:1.2}, {id:"bench", x:6, z:-17, w:3.6, d:1.2}, {id:"bench", x:-6, z:17, w:3.6, d:1.2}, {id:"bench", x:6, z:17, w:3.6, d:1.2},
     /* a few houses between the town and the ring road */
     {id:"house", x:-72, z:-40, w:12, d:10}, {id:"house", x:-72, z:38, w:12, d:10}, {id:"house", x:72, z:-36, w:12, d:10}, {id:"house", x:72, z:42, w:12, d:10},
     {id:"house", x:-72, z:64, w:12, d:10}, {id:"house", x:72, z:66, w:12, d:10}, {id:"house", x:-32, z:70, w:12, d:10}, {id:"house", x:34, z:72, w:12, d:10},
@@ -30,8 +31,8 @@ var WORLD = {
     {id:"house", x:-45, z:-118, w:12, d:10}, {id:"house", x:-85, z:-118, w:12, d:10}, {id:"house", x:45, z:-118, w:12, d:10}, {id:"house", x:85, z:-118, w:12, d:10},
     {id:"house", x:-45, z:118, w:12, d:10}, {id:"house", x:-85, z:118, w:12, d:10}, {id:"house", x:45, z:118, w:12, d:10}, {id:"house", x:85, z:118, w:12, d:10},
     /* parked cars */
-    {id:"car", x:17, z:-13, w:4.4, d:2.2}, {id:"car", x:23, z:-13, w:4.4, d:2.2}, {id:"car", x:29, z:-13, w:4.4, d:2.2},
-    {id:"car", x:-17, z:13, w:4.4, d:2.2}, {id:"car", x:-23, z:13, w:4.4, d:2.2}, {id:"car", x:-29, z:13, w:4.4, d:2.2}
+    {id:"car", x:27, z:-13, w:4.4, d:2.2}, {id:"car", x:32.5, z:-13, w:4.4, d:2.2}, {id:"car", x:38, z:-13, w:4.4, d:2.2},
+    {id:"car", x:-27, z:13, w:4.4, d:2.2}, {id:"car", x:-32.5, z:13, w:4.4, d:2.2}, {id:"car", x:-38, z:13, w:4.4, d:2.2}
   ],
   cylinders: [
     {id:"fountain", x:0, z:0, r:8},
@@ -57,11 +58,12 @@ var WORLD = {
 (function(){ for(var i=0;i<WORLD.boxes.length;i++){ var b = WORLD.boxes[i]; b.x0 = b.x-b.w/2; b.x1 = b.x+b.w/2; b.z0 = b.z-b.d/2; b.z1 = b.z+b.d/2; } })();
 /* trees and street lights are solid posts too (positions shared with the renderer) */
 WORLD.posts = [];
-(function(){ var xs = [-78,-66,-54,-30,-20,20,30,54,66,78];
+(function(){ var xs = [-78,-66,-54,-30,30,54,66,78];
   xs.forEach(function(x){ WORLD.posts.push({kind:"tree", x:x, z:-9.5, r:0.7}, {kind:"tree", x:x, z:9.5, r:0.7}); });
   [-34,34,56,70].forEach(function(z){ WORLD.posts.push({kind:"tree", x:-9.5, z:z, r:0.7}, {kind:"tree", x:9.5, z:z, r:0.7}); });
-  [-18,18,-36,36,-60,60,-76,76].forEach(function(v){ WORLD.posts.push({kind:"lamp", x:v, z:7.5, r:0.35}, {kind:"lamp", x:v, z:-7.5, r:0.35}); });
-  [-12,12].forEach(function(v){ WORLD.posts.push({kind:"lamp", x:12, z:v, r:0.35}, {kind:"lamp", x:-12, z:v, r:0.35}); });
+  [-26,26,-36,36,-60,60,-76,76].forEach(function(v){ WORLD.posts.push({kind:"lamp", x:v, z:7.5, r:0.35}, {kind:"lamp", x:v, z:-7.5, r:0.35}); });
+  [-13.5,13.5].forEach(function(v){ WORLD.posts.push({kind:"lamp", x:13.5, z:v, r:0.35}, {kind:"lamp", x:-13.5, z:v, r:0.35}); });
+  [-11,11].forEach(function(v){ WORLD.posts.push({kind:"tree", x:15, z:v, r:0.7}, {kind:"tree", x:-15, z:v, r:0.7}); });   /* shade in the plaza */
   /* the ring road: lamps along its inside edge, trees along its outside edge */
   [-80,-62,-44,-26,26,44,62,80].forEach(function(v){ WORLD.posts.push({kind:"lamp", x:v, z:-92.5, r:0.35}, {kind:"lamp", x:v, z:92.5, r:0.35}, {kind:"lamp", x:-92.5, z:v, r:0.35}, {kind:"lamp", x:92.5, z:v, r:0.35}); });
   for(var t=-112; t<=112; t+=14){ WORLD.posts.push({kind:"tree", x:t, z:-110, r:0.7}, {kind:"tree", x:t, z:110, r:0.7}); if(t>-112 && t<112) WORLD.posts.push({kind:"tree", x:-110, z:t, r:0.7}, {kind:"tree", x:110, z:t, r:0.7}); }
@@ -70,7 +72,7 @@ WORLD.posts = [];
 WORLD.roads = [
   {x0:-171,x1:171,z0:-6,z1:6}, {x0:-6,x1:6,z0:-171,z1:171},                                            /* the two main roads, out to the outer highway */
   {x0:-106,x1:106,z0:-106,z1:-94}, {x0:-106,x1:106,z0:94,z1:106}, {x0:-106,x1:-94,z0:-106,z1:106}, {x0:94,x1:106,z0:-106,z1:106},   /* the ring road */
-  {x0:12,x1:34,z0:-16.25,z1:-9.75}, {x0:-34,x1:-12,z0:9.75,z1:16.25},                                 /* the two parking lots */
+  {x0:23,x1:41,z0:-16.25,z1:-9.75}, {x0:-41,x1:-23,z0:9.75,z1:16.25},                                 /* the two parking lots */
   {x0:-141,x1:141,z0:-171,z1:-159}, {x0:-141,x1:141,z0:159,z1:171}, {x0:-171,x1:-159,z0:-141,z1:141}, {x0:159,x1:171,z0:-141,z1:141},   /* the outer highway (its corners are cut off, see below) */
   {x0:-171,x1:171,z0:126,z1:138}, {x0:-171,x1:171,z0:-138,z1:-126}, {x0:126,x1:138,z0:-171,z1:171}, {x0:-138,x1:-126,z0:-171,z1:171}       /* country lanes */
 ];
@@ -121,7 +123,7 @@ WORLD.towns = [];
     }
   });
 })();
-WORLD.plazaR = 16;
+WORLD.plazaR = 25;   /* the paving out to 20 m, then the road that circles it */
 /* approved places where your car can be parked and spawned (rot = direction the car faces) */
 WORLD.parking = [
   {name:"Buzz Motors", x:-46, z:-4.2, rot:Math.PI/2}, {name:"Buzz Motors", x:-38, z:-4.2, rot:Math.PI/2},
