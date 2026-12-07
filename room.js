@@ -1,82 +1,173 @@
+/* The Free World room: who is online, where they are, their outfit and their parked cars.
+   It speaks exactly the messages that freeworld.js sends and listens for.
+   Kept in its own file (no network code of its own) so it is easy to test. */
 "use strict";
-var colyseus = require("colyseus");
-var sim = require("./sim.js"), auth = require("./auth.js");
+const { Room } = require("colyseus");
+const C = require("./fw-core.js");
 
-var MAX_PLAYERS = Number(process.env.FW_MAX_PLAYERS) || 15, TICK_MS = 100, IDLE_MS = 45000, KICK_STRIKES = 40, CODE_IDLE = 4001, CODE_CHEAT = 4002, CODE_ELSEWHERE = 4003;
+const SUPABASE_URL = (process.env.SUPABASE_URL || "https://sheoflmhrduorwwkpfup.supabase.co").replace(/\/+$/, "");
+const SUPABASE_KEY = process.env.SUPABASE_KEY || "sb_publishable_is9jpm6XhpDuOlwwPFqU7A_CvSuhdLj";   /* the public "anon" key, the same one the website uses */
+const MAX_PLAYERS = Number(process.env.MAX_PLAYERS) || 40;      /* per room; a new room opens when one is full */
+const TICK_MS = 66;                                             /* how often positions are sent out (about 15 times a second) */
+const IDLE_MS = 150000;                                         /* no messages for this long = disconnected as idle (code 4001) */
+const LIMIT = 3000;                                             /* anything further from the middle than this is garbage */
+const online = new Map();                                       /* user id -> {client}: one sign-in per account (code 4003) */
 
-/* One shared city. Players send where they are (about 15 times a second); the server checks it against the
-   shared rules and tells everyone else (10 times a second). No schema state, only small messages. */
-class FreeWorldRoom extends colyseus.Room {
+function r2(n){ return Math.round(n*100)/100; }
+function dist(ax, az, bx, bz){ var dx = ax-bx, dz = az-bz; return Math.sqrt(dx*dx + dz*dz); }
+function cleanName(n){
+  n = String(n == null ? "" : n).replace(/[\u0000-\u001f\u007f<>&"'`\\]/g, "").replace(/\s+/g, " ").trim().slice(0, 20);
+  return n || "Manager";
+}
+function hashId(s){ var h = 0; s = String(s); for(var i = 0; i < s.length; i++) h = (h*31 + s.charCodeAt(i)) >>> 0; return h; }
+
+/* ---- Supabase calls, made with the player's own login token (the server never holds a secret key) ---- */
+function sb(path, token, init){
+  var ctl = new AbortController(), t = setTimeout(function(){ ctl.abort(); }, 7000);
+  init = init || {}; init.signal = ctl.signal;
+  init.headers = Object.assign({apikey: SUPABASE_KEY, Authorization: "Bearer "+token}, init.headers || {});
+  return fetch(SUPABASE_URL+path, init).finally(function(){ clearTimeout(t); });
+}
+function verifyToken(token){
+  return sb("/auth/v1/user", token).then(function(r){ return r.ok ? r.json() : null; }).then(function(u){ return u && u.id ? u : null; }).catch(function(){ return null; });
+}
+function fwMe(token){
+  return sb("/rest/v1/rpc/fw_me", token, {method: "POST", headers: {"Content-Type": "application/json"}, body: "{}"})
+    .then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; });
+}
+
+class FreeWorldRoom extends Room {
   onCreate(){
-    this.maxClients = MAX_PLAYERS;
-    this.players = new Map();   /* sessionId -> player */
-    this.nextId = 1; this.nextLook = 0;
-    this.setPatchRate(null);    /* we do not use synced state */
-    this.setSimulationInterval(this.tick.bind(this), TICK_MS);
-    this.onMessage("move", (client, m) => {
-      var p = this.players.get(client.sessionId); if(!p) return;
-      var res = sim.applyMove(p, m, Date.now());
-      if(res === "reject" || res === "fix") client.send("fix", {x: Math.round(p.x * 100) / 100, z: Math.round(p.z * 100) / 100});
-      if(p.strikes >= KICK_STRIKES) client.leave(CODE_CHEAT);
-    });
-    this.onMessage("hello", (client) => {
-      var p = this.players.get(client.sessionId); if(!p) return;
-      var all = []; this.players.forEach(function(q){ all.push(sim.fullRow(q)); });
-      client.send("welcome", {id: p.id, x: Math.round(p.x * 100) / 100, z: Math.round(p.z * 100) / 100, players: all});
-    });
-    /* the player changed clothes: ask the database what they now wear (never trust the browser) and tell everyone else */
-    this.onMessage("look", async (client) => {
-      var p = this.players.get(client.sessionId), now = Date.now(); if(!p || !p.token || now - p.lookAt < 2000) return;
-      p.lookAt = now; var o = await auth.fetchLook(p.token); if(!o || !this.players.has(client.sessionId)) return;
-      p.outfit = o; this.broadcast("look", [p.id, o], {except: client});
-    });
-    /* cars: spawn in an approved bay, get in, get out, put it away. The database says which car you own. */
-    this.onMessage("car", async (client, m) => {
-      var p = this.players.get(client.sessionId), now = Date.now(); if(!p || !m || typeof m !== "object" || now - p.carAt < 400) return; p.carAt = now;
-      var res;
-      if(m.op === "spawn"){
-        if(!p.token) return client.send("carno", "login");
-        var me = await auth.fetchMe(p.token); if(!me) return client.send("carno", "slow"); if(!this.players.has(client.sessionId)) return;
-        if(!me.car || me.owned.indexOf(me.car) < 0) return client.send("carno", "nocar");
-        res = sim.trySpawn(p, Array.from(this.players.values()), m.bay, me.car);
-      } else if(m.op === "in") res = sim.tryEnter(p, now);
-      else if(m.op === "out") res = sim.tryExit(p);
-      else if(m.op === "remove"){ if(p.car && !p.car.d){ p.car = null; res = "ok"; } else res = "bad"; }
-      else return;
-      if(res !== "ok") return client.send("carno", res);
-      this.broadcast("car", sim.carRow(p));
-    });
-    this.onMessage("wave", (client) => {
-      var p = this.players.get(client.sessionId), now = Date.now(); if(!p || now - p.waveAt < 1000) return;
-      p.waveAt = now; this.broadcast("wave", p.id, {except: client});
-    });
+    this.maxClients = MAX_PLAYERS; this.players = new Map(); this.nextId = 1;
+    this.setPatchRate(null);   /* we send our own small messages, no shared state */
+    var self = this;
+    this.onMessage("hello", function(c){ self.hello(c); });
+    this.onMessage("move", function(c, m){ self.move(c, m); });
+    this.onMessage("wave", function(c){ self.wave(c); });
+    this.onMessage("look", function(c){ return self.safe(self.look(c)); });
+    this.onMessage("car", function(c, m){ return self.safe(self.car(c, m)); });
+    this.clock.setInterval(function(){ self.tick(); }, TICK_MS);
+    this.clock.setInterval(function(){ self.sweep(); }, 10000);
   }
-  /* a valid Supabase token makes the player a verified account holder; without one they are turned away (unless REQUIRE_LOGIN=0, then guest) */
+
+  /* only logged-in Wrestling Buzz players may join. "login_required" is the text the game looks for. */
   async onAuth(client, options){
-    var tk = options && options.token, a = await auth.verify(tk); if(!a && auth.requireLogin()) throw new Error("login_required");
-    return {uid: a ? a.uid : null, token: a ? tk : null, outfit: a ? ((await auth.fetchLook(tk)) || {}) : {}};
+    var token = options && typeof options.token === "string" ? options.token : "";
+    if(!token) throw new Error("login_required");
+    var user = await verifyToken(token);
+    if(!user) throw new Error("login_required");
+    return {uid: user.id, token: token};
   }
-  onJoin(client, options, authData){
-    options = options || {}; var uid = authData && authData.uid || null, self = this, names = [];
-    if(uid) this.players.forEach(function(q, sid){ if(q.uid === uid){ var old = self.clients.find(function(c){ return c.sessionId === sid; }); if(old) old.leave(CODE_ELSEWHERE); } });   /* one session per account */
-    this.players.forEach(function(q){ if(q.uid !== uid || !uid) names.push(q.name); });
-    var p = sim.createPlayer(this.nextId++, options.name, this.nextLook++, Date.now(), options.x, options.z, uid, authData && authData.outfit);
-    p.token = authData && authData.token || null;
-    p.name = sim.uniqueName(p.name, names);
+
+  async onJoin(client, options, auth){
+    options = options || {};
+    var prev = online.get(auth.uid);
+    if(prev && prev.client !== client){ try{ prev.client.leave(4003); }catch(e){} }
+    online.set(auth.uid, {client: client});
+    var me = await fwMe(auth.token);
+    var x = +options.x, z = +options.z;
+    var p = {
+      id: this.nextId++, client: client, uid: auth.uid, token: auth.token, name: cleanName(options.name), idx: hashId(auth.uid) % 8,
+      x: isFinite(x) && Math.abs(x) < LIMIT ? r2(x) : 0, z: isFinite(z) && Math.abs(z) < LIMIT ? r2(z) : 12, rot: 0, run: 0,
+      look: (me && me.look) || {}, activeCar: (me && me.active_car) || null, car: null,
+      ready: false, dirty: false, last: Date.now(), lookAt: 0, msgs: 0, msgT: 0
+    };
     this.players.set(client.sessionId, p);
-    this.broadcast("join", sim.fullRow(p), {except: client});
   }
+
   onLeave(client){
     var p = this.players.get(client.sessionId); if(!p) return;
-    this.players.delete(client.sessionId); this.broadcast("leave", p.id);
+    this.players.delete(client.sessionId);
+    var o = online.get(p.uid); if(o && o.client === client) online.delete(p.uid);
+    if(p.ready) this.broadcast("leave", p.id);
   }
-  tick(){
-    var now = Date.now(), rows = [], self = this;
-    this.players.forEach(function(p, sid){
-      if(now - p.lastMsg > IDLE_MS){ var c = self.clients.find(function(x){ return x.sessionId === sid; }); if(c) c.leave(CODE_IDLE); return; }
-      if(p.dirty){ p.dirty = false; rows.push(sim.snapRow(p)); }
+
+  row(p){
+    return [p.id, p.name, p.idx, r2(p.x), r2(p.z), r2(p.rot), 1, p.look && Object.keys(p.look).length ? p.look : 0,
+            p.car ? {id: p.car.id, x: r2(p.car.x), z: r2(p.car.z), rot: r2(p.car.rot), d: p.car.drv ? 1 : 0} : null];
+  }
+  get(client){ return this.players.get(client.sessionId) || null; }
+  safe(promise){ return Promise.resolve(promise).catch(function(e){ console.error("room error", e && e.message || e); }); }
+  /* a player may send about 40 messages a second; more than that is dropped */
+  allow(p){ var now = Date.now(); if(now - p.msgT > 1000){ p.msgT = now; p.msgs = 0; } p.last = now; return ++p.msgs <= 40; }
+
+  hello(client){
+    var p = this.get(client); if(!p || p.ready) return; p.ready = true; p.last = Date.now();
+    var list = []; this.players.forEach(function(q){ if(q.ready) list.push(this.row(q)); }, this);
+    client.send("welcome", {id: p.id, players: list});
+    this.broadcast("join", this.row(p), {except: client});
+  }
+
+  move(client, m){
+    var p = this.get(client); if(!p || !p.ready || !m || !this.allow(p)) return;
+    var x = +m.x, z = +m.z, rot = +m.rot;
+    if(!isFinite(x) || !isFinite(z) || !isFinite(rot)) return;
+    if(Math.abs(x) > LIMIT || Math.abs(z) > LIMIT){ client.send("fix", {x: p.x, z: p.z}); return; }
+    p.x = r2(x); p.z = r2(z); p.rot = r2(rot); p.run = m.run ? 1 : 0; p.dirty = true;
+    if(p.car && p.car.drv){ p.car.x = p.x; p.car.z = p.z; p.car.rot = p.rot; }
+  }
+
+  wave(client){ var p = this.get(client); if(!p || !p.ready || !this.allow(p)) return; this.broadcast("wave", p.id, {except: client}); }
+
+  async look(client){
+    var p = this.get(client); if(!p || !p.ready || !this.allow(p)) return;
+    var now = Date.now(); if(now - p.lookAt < 2000) return; p.lookAt = now;
+    var me = await fwMe(p.token); if(!me || !this.players.has(client.sessionId)) return;
+    p.look = me.look || {}; p.activeCar = me.active_car || null;
+    this.broadcast("look", [p.id, p.look], {except: client});
+  }
+
+  /* parked cars: {op:"spawn", bay}, {op:"in"}, {op:"out"}, {op:"remove"} */
+  async car(client, m){
+    var p = this.get(client); if(!p || !p.ready || !m || typeof m.op !== "string" || !this.allow(p)) return;
+    if(m.op === "spawn"){
+      var b = C.WORLD.parking[m.bay | 0];
+      if(!b){ client.send("carno", "fail"); return; }
+      var me = await fwMe(p.token);
+      if(!this.players.has(client.sessionId)) return;
+      if(me){ p.look = me.look || p.look; p.activeCar = me.active_car || null; }
+      else if(!p.activeCar){ client.send("carno", "fail"); return; }
+      if(!p.activeCar){ client.send("carno", "nocar"); return; }
+      if(!C.carSpec(p.activeCar)){ client.send("carno", "fail"); return; }
+      if(!this.bayFree(b, p)){ client.send("carno", "busy"); return; }
+      p.car = {id: p.activeCar, x: b.x, z: b.z, rot: b.rot, drv: false}; this.sendCar(p);
+    } else if(m.op === "in"){
+      if(!p.car || p.car.drv || dist(p.x, p.z, p.car.x, p.car.z) > 12) return;
+      p.car.drv = true; p.car.x = p.x; p.car.z = p.z; p.car.rot = p.rot; p.dirty = true; this.sendCar(p);
+    } else if(m.op === "out"){
+      if(!p.car || !p.car.drv) return;
+      p.car.drv = false; p.car.x = p.x; p.car.z = p.z; p.car.rot = p.rot; p.dirty = true; this.sendCar(p);
+    } else if(m.op === "remove"){
+      if(!p.car || p.car.drv) return;
+      p.car = null; this.sendCar(p);
+    }
+  }
+  sendCar(p){ var c = p.car; this.broadcast("car", [p.id, c ? c.id : null, c ? r2(c.x) : 0, c ? r2(c.z) : 0, c ? r2(c.rot) : 0, c && c.drv ? 1 : 0]); }
+  bayFree(b, me){
+    var ok = true;
+    this.players.forEach(function(q){
+      if(q === me || !q.ready) return;
+      if(dist(q.x, q.z, b.x, b.z) < 2.6) ok = false;
+      if(q.car && dist(q.car.x, q.car.z, b.x, b.z) < 3.6) ok = false;
     });
-    if(rows.length) this.broadcast("snap", rows);
+    return ok;
+  }
+
+  /* send everyone the positions that changed since the last tick */
+  tick(){
+    var rows = []; this.players.forEach(function(p){ if(p.ready && p.dirty){ rows.push([p.id, p.x, p.z, p.rot, p.run, p.car && p.car.drv ? 1 : 0]); p.dirty = false; } });
+    if(!rows.length) return;
+    this.players.forEach(function(p){
+      if(!p.ready) return; var out = rows.filter(function(r){ return r[0] !== p.id; });
+      if(out.length){ try{ p.client.send("snap", out); }catch(e){} }
+    });
+  }
+  /* players who have gone quiet (tab hidden, phone locked) are let go; the game reconnects them when they return */
+  sweep(){
+    var now = Date.now(), old = [];
+    this.players.forEach(function(p){ if(now - p.last > IDLE_MS) old.push(p); });
+    old.forEach(function(p){ try{ p.client.leave(4001); }catch(e){} });
   }
 }
-module.exports = {FreeWorldRoom: FreeWorldRoom, MAX_PLAYERS: MAX_PLAYERS};
+
+module.exports = {FreeWorldRoom: FreeWorldRoom, online: online};
