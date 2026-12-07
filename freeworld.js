@@ -474,13 +474,23 @@ function refreshCarBtn(s){
 }
 
 /* ---------- multiplayer (Phase 2) ---------- */
-var COLYSEUS_SRCS = ["colyseus.js", "https://cdn.jsdelivr.net/npm/colyseus.js@0.15.28/dist/colyseus.js", "https://unpkg.com/colyseus.js@0.15.28/dist/colyseus.js"];
+var COLYSEUS_SRCS = ["https://cdn.jsdelivr.net/npm/colyseus.js@0.15.28/dist/colyseus.js", "https://unpkg.com/colyseus.js@0.15.28/dist/colyseus.js"];
 var LOOK_SHIRTS = [0x2f6fdb,0x27ae60,0xEDBA3E,0x8e44ad,0xf2f2f2,0xff7a1a,0x16a5a5,0xd35fa0], LOOK_SKINS = [0xe0ac82,0xc68642,0x8d5524,0xf1c27d,0xffdbac], LOOK_HAIR = [0x1a1410,0x4a2c12,0x0e0e0e,0x8a6a2a];
 var SEND_MS = 66, HEARTBEAT_MS = 1000, SHOW_DIST2 = 75*75;
+var FW_NETERR = [];
 function ensureColyseus(){
   if(window.Colyseus && window.Colyseus.Client) return Promise.resolve();
-  var list = window.FW_COLYSEUS_SRC ? [window.FW_COLYSEUS_SRC] : COLYSEUS_SRCS, i = 0;
-  return new Promise(function(ok, no){ (function next(){ if(i >= list.length) return no(new Error("colyseus")); loadScript(list[i++]).then(function(){ if(window.Colyseus && window.Colyseus.Client) ok(); else next(); }).catch(next); })(); });
+  var list = window.FW_COLYSEUS_SRC ? [window.FW_COLYSEUS_SRC] : COLYSEUS_SRCS, i = 0, lastJs = "";
+  function onErr(ev){ lastJs = String((ev && ev.message) || "script error").slice(0, 60); }
+  window.addEventListener("error", onErr);
+  return new Promise(function(ok, no){ (function next(){
+    if(i >= list.length){ window.removeEventListener("error", onErr); return no(new Error("colyseus")); }
+    var src = list[i++], host = src.replace(/^https?:\/\//, "").split("/")[0];
+    loadScript(src).then(function(){
+      if(window.Colyseus && window.Colyseus.Client){ window.removeEventListener("error", onErr); ok(); }
+      else { FW_NETERR.push(host + ": loaded but unusable" + (lastJs ? " (" + lastJs + ")" : "")); next(); }
+    }).catch(function(){ FW_NETERR.push(host + ": could not load"); next(); });
+  })(); });
 }
 function netStatus(cls, text){ var e = document.getElementById("fw-net"); if(!e) return; e.className = "fwnet "+cls; e.textContent = text; }
 function remoteCount(s){ var c = 0; if(s.net) for(var k in s.net.remotes) c++; return c; }
@@ -514,7 +524,7 @@ function netStart(s){
   if(!signedIn()){ s.net = {remotes:{}, live:false, closed:true, guest:true, room:null}; netStatus("", "Log in to see other players"); return; }
   s.net = {room:null, remotes:{}, live:false, tries:0, sendT:0, lastSent:null, closed:false, idle:false, myId:0, timer:0};
   netStatus("wait", "Connecting...");
-  ensureColyseus().then(function(){ if(s.alive && s.net && !s.net.closed) netJoin(s, url); }).catch(function(){ if(s.alive){ s.net.closed = true; netStatus("bad", "Online play unavailable"); } });
+  ensureColyseus().then(function(){ if(s.alive && s.net && !s.net.closed) netJoin(s, url); }).catch(function(){ if(s.alive){ s.net.closed = true; netStatus("bad", "Online play unavailable: " + FW_NETERR.join(" | ")); } });
 }
 function netJoin(s, url){
   var n = s.net; if(!n || n.closed || n.room) return;
