@@ -524,7 +524,7 @@ function netStart(s){
   if(!signedIn()){ s.net = {remotes:{}, live:false, closed:true, guest:true, room:null}; netStatus("", "Log in to see other players"); return; }
   s.net = {room:null, remotes:{}, live:false, tries:0, sendT:0, lastSent:null, closed:false, idle:false, myId:0, timer:0};
   netStatus("wait", "Connecting...");
-  ensureColyseus().then(function(){ if(s.alive && s.net && !s.net.closed) netJoin(s, url); }).catch(function(){ if(s.alive){ s.net.closed = true; netStatus("bad", "Online play unavailable: " + FW_NETERR.join(" | ")); } });
+  ensureColyseus().then(function(){ if(s.alive && s.net && !s.net.closed) netJoin(s, url); }).catch(function(){ if(s.alive){ s.net.closed = true; netStatus("bad", "Online play unavailable"); } });
 }
 function netJoin(s, url){
   var n = s.net; if(!n || n.closed || n.room) return;
@@ -589,7 +589,7 @@ function playersPanel(s){
     b.appendChild(h("h3","","Players in Buzz City ("+names.length+")")); names.forEach(function(t, i){ b.appendChild(h("p","",(i+1)+". "+t)); });
     if(!serverUrl()) b.appendChild(h("p","","Multiplayer is switched off because no server address is set yet."));
     else if(n && n.guest) b.appendChild(h("p","","Log in to your Wrestling Buzz account to walk the city with other players."));
-    else if(!n || !n.live){ b.appendChild(h("p","","Not connected to the multiplayer server right now.")); var rt = h("button","fwbtn","Try again"); rt.type = "button"; rt.addEventListener("click", function(){ closePanel(s); netRetryNow(s); }); b.appendChild(rt); }
+    else if(!n || !n.live){ b.appendChild(h("p","","Not connected to the multiplayer server right now.")); if(FW_NETERR.length) b.appendChild(h("p","","Why: " + FW_NETERR.join(" | "))); var rt = h("button","fwbtn","Try again"); rt.type = "button"; rt.addEventListener("click", function(){ closePanel(s); netRetryNow(s); }); b.appendChild(rt); }
     var ok = h("button","fwbtn red","Close"); ok.type = "button"; ok.addEventListener("click", function(){ closePanel(s); }); b.appendChild(ok);
   });
 }
