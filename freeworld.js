@@ -129,6 +129,27 @@ function buildCity(scene){
   /* Phase 9: Buzz Bank, ATMs, the airport (terminal, control tower, runway and parked jets) */
   building({x:72,z:-20,w:22,d:14,h:9,face:1,color:0x262a35,roof:0x101014,accent:0xEDBA3E,sign:"BUZZ BANK",sub:"SAFE  |  SMART  |  SECURE",signBg:"#101014"});
   [-9,-5.5,5.5,9].forEach(function(dx){ box(g,1.1,8,1.1,M(0xd8d2c4),72+dx,4,-12.6); });   /* columns */
+  /* Phase 10: Buzz Investments. Placed on the free lot nearest the bank, so it never overlaps a road, a plaza or another building. */
+  (function(){
+    var bw = 24, bd = 16, hd = Math.sqrt(bw*bw/4 + bd*bd/4) + 3, bnd = W.bounds, best = null, bdist = 1e9, x, z;
+    function segDist(px, pz, sg){ var dx = sg.bx - sg.ax, dz = sg.bz - sg.az, l2 = dx*dx + dz*dz || 1, t = Math.max(0, Math.min(1, ((px-sg.ax)*dx + (pz-sg.az)*dz)/l2)); return Math.sqrt(Math.pow(px - (sg.ax + t*dx), 2) + Math.pow(pz - (sg.az + t*dz), 2)); }
+    for(x = bnd.minX + 20; x <= bnd.maxX - 20; x += 4) for(z = bnd.minZ + 20; z <= bnd.maxZ - 20; z += 4){
+      var ok = true, dd = Math.sqrt((x-72)*(x-72) + (z+20)*(z+20)); if(dd >= bdist) continue; if(Math.sqrt(x*x + z*z) < W.plazaR + hd) continue;
+      (W.boxes || []).forEach(function(b){ if(ok && x + bw/2 + 4 > b.x0 && x - bw/2 - 4 < b.x1 && z + bd/2 + 4 > b.z0 && z - bd/2 - 4 < b.z1) ok = false; });
+      (W.cylinders || []).forEach(function(c){ if(ok && Math.sqrt((c.x-x)*(c.x-x) + (c.z-z)*(c.z-z)) < c.r + hd) ok = false; });
+      (W.roads || []).forEach(function(r){ if(ok && x + bw/2 + 3 > r.x0 && x - bw/2 - 3 < r.x1 && z + bd/2 + 3 > r.z0 && z - bd/2 - 3 < r.z1) ok = false; });
+      (W.segs || []).forEach(function(sg){ if(ok && segDist(x, z, sg) < sg.w/2 + hd) ok = false; });
+      (W.parking || []).forEach(function(p){ if(ok && Math.sqrt((p.x-x)*(p.x-x) + (p.z-z)*(p.z-z)) < hd + 6) ok = false; });
+      (W.posts || []).forEach(function(p){ if(ok && Math.abs(p.x-x) < bw/2 + 2 && Math.abs(p.z-z) < bd/2 + 2) ok = false; });
+      if(ok){ best = [x, z]; bdist = dd; }
+    }
+    if(!best){ console.warn("Buzz Investments: no free lot found"); return; }
+    var f = best[1] < 0 ? 1 : -1;
+    building({x:best[0], z:best[1], w:bw, d:bd, h:10, face:f, color:0x14161d, roof:0x0b0b0e, accent:0x2fbf6f, sign:"BUZZ INVESTMENTS", sub:"GROW YOUR BUZZ CASH", signBg:"#101014"});
+    box(g,12,1.4,0.3,MB(0x2fbf6f),best[0]-4,12.6,best[1]+f*(bd/2+0.9)); box(g,5,1.4,0.3,MB(0xE01B32),best[0]+5,12.6,best[1]+f*(bd/2+0.9));
+    W.boxes.push({id:"building", x:best[0], z:best[1], w:bw, d:bd, x0:best[0]-bw/2, x1:best[0]+bw/2, z0:best[1]-bd/2, z1:best[1]+bd/2});
+    W.spots.push({id:"invest", name:"BUZZ INVESTMENTS", x:best[0], z:best[1] + f*(bd/2 + 2.8), r:6, interact:true, label:"OPEN BUZZ INVESTMENTS"});
+  })();
   W.boxes.filter(function(b){ return b.id === "atm"; }).forEach(function(b){
     box(g,1.4,2.2,1.1,M(0x2b2d33),b.x,1.1,b.z); box(g,1.0,0.7,0.12,MB(0x3fbf7f),b.x,1.6,b.z+0.58); box(g,1.3,0.3,0.12,MB(0xE01B32),b.x,2.35,b.z+0.58);
     var al = label("ATM", 2.2); al.position.set(b.x,3.2,b.z); g.add(al); });
@@ -720,6 +741,10 @@ function errMsg(e){
   if(/not_signed_in|JWT/.test(m)) return "Log in to buy things.";
   if(/requirement_missing/.test(m)) return "Build the Basic headquarters first.";
   if(/no_item/.test(m)) return "That item isn't for sale.";
+  if(/daily_limit/.test(m)) return "You have reached today's buying limit. Try again tomorrow.";
+  if(/price_moved/.test(m)) return "The price just changed. Check the new price and try again.";
+  if(/not_enough_shares|bad_shares/.test(m)) return "You don't own that many shares.";
+  if(/no_company/.test(m)) return "That company isn't available.";
   if(/fetch|network|Failed/i.test(m)) return "No connection. Try again.";
   return "Couldn't complete that. Try again.";
 }
@@ -848,6 +873,66 @@ function hqPanel(s){
     closeBtn(s, b); draw();
   });
 }
+/* ---- Buzz Investments (Phase 10) ---- */
+function sparkline(vals, w, hh){
+  var c = document.createElement("canvas"); c.width = w*2; c.height = hh*2; c.style.cssText = "width:"+w+"px;height:"+hh+"px;display:block"; var x = c.getContext("2d");
+  if(!vals || vals.length < 2) return c; var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals), r = (mx - mn) || 1, up = vals[vals.length-1] >= vals[0];
+  x.strokeStyle = up ? "#2fbf6f" : "#ff4d5e"; x.lineWidth = 3; x.lineJoin = "round"; x.beginPath();
+  vals.forEach(function(v, i){ var px = 3 + i*(c.width - 6)/(vals.length - 1), py = c.height - 3 - (v - mn)/r*(c.height - 6); if(i) x.lineTo(px, py); else x.moveTo(px, py); }); x.stroke(); return c;
+}
+function pctTxt(a, b){ if(!b) return "0.0%"; var p = (a - b)/b*100; return (p >= 0 ? "+" : "") + p.toFixed(1) + "%"; }
+function investPanel(s){
+  if(needDb(s, "BUZZ INVESTMENTS")) return;
+  panel(s, function(b){
+    var st = {m:null, sel:null, mode:"buy", qty:1, armed:false, busy:false, key:null, keySig:"", err:""};
+    b.style.maxHeight = "86vh"; b.style.overflowY = "auto";
+    function co(id){ var l = (st.m && st.m.companies) || [], i; for(i = 0; i < l.length; i++) if(l[i].id === id) return l[i]; return null; }
+    function apply(m){ st.m = m; if(m && m.cash != null){ D(s).cash = m.cash; setCash(s, m.cash); } }
+    function load(){ dbRpc("fw_market").then(function(m){ apply(m); render(); }).catch(function(e){ st.err = errMsg(e); render(); }); }
+    function render(){
+      if(!document.body.contains(b)) return; while(b.firstChild) b.removeChild(b.firstChild);
+      b.appendChild(h("h3","","BUZZ INVESTMENTS"));
+      if(!st.m){ b.appendChild(h("p","",st.err || "Loading the market...")); closeBtn(s, b); return; }
+      var m = st.m, left = Math.max(0, m.daily_limit - m.bought_today);
+      b.appendChild(h("p","","BUZZ CASH: "+money(m.cash)));
+      var tip = h("p","","Prices change every hour. Buy low, sell higher. Selling costs a "+(m.fee_bps/100).toFixed(m.fee_bps % 100 ? 1 : 0)+"% fee. You can still buy "+money(left)+" of shares today."); tip.style.cssText = "font-size:12px;opacity:.75"; b.appendChild(tip);
+      var tv = 0, tc = 0; m.companies.forEach(function(c){ tv += c.shares*c.price; tc += c.cost; });
+      if(tc > 0){ var pl = tv - tc, line = h("p","","Your shares are worth "+money(tv)+" ("+(pl >= 0 ? "up " : "down ")+money(Math.abs(pl))+")"); line.style.color = pl >= 0 ? "#2fbf6f" : "#ff7a88"; b.appendChild(line); }
+      m.companies.forEach(function(c){
+        var row = h("div","fwitem fwbtn"); row.style.cssText = "display:flex;align-items:center;gap:8px;text-align:left;"+(st.sel === c.id ? "border-color:#E01B32;" : "");
+        var l = h("div"); l.style.flex = "1"; l.appendChild(h("div","",c.ticker+"  "+c.name)); var sub = h("div","",money(c.price)+"  "+pctTxt(c.price, c.prev)+(c.shares ? "  |  you own "+c.shares : "")); sub.style.cssText = "font-size:12px;opacity:.8;color:"+(c.price >= c.prev ? "#2fbf6f" : "#ff7a88"); l.appendChild(sub);
+        row.appendChild(l); row.appendChild(sparkline(c.history, 70, 26));
+        row.addEventListener("click", function(){ st.sel = c.id; st.armed = false; st.err = ""; render(); }); b.appendChild(row); });
+      var c = st.sel ? co(st.sel) : null;
+      if(c){
+        var box = h("div"); box.style.cssText = "margin-top:10px;padding-top:10px;border-top:1px solid #333"; b.appendChild(box);
+        box.appendChild(h("p","",c.name+" ("+c.sector+")")); var bl = h("p","",c.blurb); bl.style.cssText = "font-size:12px;opacity:.75"; box.appendChild(bl);
+        box.appendChild(sparkline(c.history, 300, 70));
+        var own = h("p","","You own "+c.shares+" share"+(c.shares === 1 ? "" : "s")+(c.shares ? " worth "+money(c.shares*c.price)+", you paid "+money(c.cost) : "")); box.appendChild(own);
+        var tabs = h("div"); tabs.style.cssText = "display:flex;gap:8px;margin:8px 0"; ["buy","sell"].forEach(function(md){ var t = h("button","fwbtn"+(st.mode === md ? " red" : ""), md === "buy" ? "BUY" : "SELL"); t.type = "button"; t.style.flex = "1"; t.addEventListener("click", function(){ st.mode = md; st.qty = 1; st.armed = false; st.err = ""; render(); }); tabs.appendChild(t); }); box.appendChild(tabs);
+        var qs = h("div"); qs.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"; var opts = [1, 5, 10, 25]; if(st.mode === "sell" && c.shares > 0) opts.push("ALL");
+        opts.forEach(function(q){ var n = q === "ALL" ? c.shares : q, t = h("button","fwbtn"+(st.qty === n ? " red" : ""), String(q)); t.type = "button"; t.style.cssText = "flex:1;min-width:52px"; t.addEventListener("click", function(){ st.qty = n; st.armed = false; render(); }); qs.appendChild(t); }); box.appendChild(qs);
+        var n = st.qty, gross = n*c.price, fee = Math.ceil(gross*m.fee_bps/10000), act = h("button","fwbtn red"); act.type = "button"; act.style.width = "100%";
+        var bad = st.mode === "buy" ? (n*c.price > m.cash ? "Not enough BUZZ CASH." : n*c.price > left ? "Over today's buying limit." : "") : (n > c.shares ? "You don't own that many." : "");
+        act.disabled = st.busy || !!bad || n < 1;
+        act.textContent = st.busy ? "Working..." : bad ? bad : (st.armed ? "Tap again to confirm: " : "") + (st.mode === "buy" ? "Buy "+n+" for "+money(gross) : "Sell "+n+" for "+money(gross - fee)+" after fee");
+        act.addEventListener("click", function(){
+          if(st.busy || bad) return; if(!st.armed){ st.armed = true; render(); setTimeout(function(){ if(st.armed && !st.busy){ st.armed = false; render(); } }, 5000); return; }
+          var sig = st.mode+c.id+n; if(sig !== st.keySig){ st.key = newKey(); st.keySig = sig; }   /* same key on a retry = never charged twice */
+          st.busy = true; st.err = ""; render();
+          dbRpc(st.mode === "buy" ? "fw_invest_buy" : "fw_invest_sell", st.mode === "buy" ? {p_company:c.id, p_shares:n, p_max_price:c.price, p_key:st.key} : {p_company:c.id, p_shares:n, p_min_price:c.price, p_key:st.key})
+          .then(function(m2){ apply(m2); st.busy = false; st.armed = false; st.key = null; st.keySig = ""; var c2 = co(c.id); if(st.mode === "sell" && c2 && n > c2.shares) st.qty = Math.max(1, c2.shares); st.err = st.mode === "buy" ? "Bought "+n+" "+c.ticker+"." : "Sold "+n+" "+c.ticker+"."; render(); })
+          .catch(function(e){ st.busy = false; st.armed = false; st.err = errMsg(e); if(SERVER_NO.test(String(e && e.message || e)) || /price_moved|daily_limit|not_enough_shares|no_company/.test(String(e && e.message || e))){ st.key = null; st.keySig = ""; } if(/price_moved/.test(String(e && e.message || e))) load(); else render(); });
+        });
+        box.appendChild(act);
+      }
+      if(st.err){ var em = h("p","",st.err); em.style.color = /^(Bought|Sold)/.test(st.err) ? "#2fbf6f" : "#ff7a88"; b.appendChild(em); }
+      closeBtn(s, b);
+    }
+    render(); load();
+  });
+}
+
 function trainingPanel(s){
   infoPanel(s, "BUZZ TRAINING CENTRE", ["Where future superstars will be developed and where managers will take on challenges.", "Training sessions and manager challenges open in a later update."]);
 }
@@ -1238,7 +1323,7 @@ function interact(s){
   if(s.car && s.car.driving){ exitCar(s); return; }
   if(carNear(s)){ enterCar(s); return; }
   var sp = C.nearestSpot(s.p.x, s.p.z); if(!sp || !sp.interact) return;
-  if(sp.id==="motors") return motorsPanel(s); if(sp.id==="fashion") return fashionPanel(s); if(sp.id==="hq") return hqPanel(s); if(sp.id==="arena") return arenaPanel(s); if(sp.id==="training") return trainingPanel(s);
+  if(sp.id==="motors") return motorsPanel(s); if(sp.id==="fashion") return fashionPanel(s); if(sp.id==="hq") return hqPanel(s); if(sp.id==="arena") return arenaPanel(s); if(sp.id==="training") return trainingPanel(s); if(sp.id==="invest") return investPanel(s);
   if(sp.id === "stop_outlet") return motorsPanel(s);
   if(sp.id.indexOf("stop_")===0 && window.FWJourney){ closePanel(s); return window.FWJourney.interact(sp, s); }
   if(sp.id.indexOf("trip_")===0 && window.FWTravel){ closePanel(s); return window.FWTravel.interact(sp, s); }
