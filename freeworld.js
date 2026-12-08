@@ -277,14 +277,14 @@ function enter(){
   prog(10);
   var needs = [];
   if(!window.THREE) needs.push(loadScript("three.min.js")); if(!window.FWCore) needs.push(loadScript("fw-core.js"));
-  [["FWPeople","fw-people.js"],["FWLife","fw-life.js"],["FWQuests","fw-quests.js"]].forEach(function(a){ if(!window[a[0]]) needs.push(loadScript(a[1]).catch(function(){})); });
+  [["FWPeople","fw-people.js"],["FWLife","fw-life.js"],["FWWeather","fw-weather.js"],["FWQuests","fw-quests.js"]].forEach(function(a){ if(!window[a[0]]) needs.push(loadScript(a[1]).catch(function(){})); });
   Promise.all(needs).then(function(){ T = window.THREE; C = window.FWCore; if(!s.alive) return; prog(45,"Building Buzz City..."); return new Promise(function(r){ setTimeout(r, 30); }); })
   .then(function(){ if(!s.alive) return; start(s, prog, fail); })
   .catch(function(){ if(s.alive) fail("Could not load the 3D engine. Check your connection and try again."); });
 }
 function exit(){
   try{ if(window.FWTravel) window.FWTravel.reset(); }catch(e){}
-  try{ if(window.FWQuests) window.FWQuests.stop(); if(window.FWLife) window.FWLife.stop(); }catch(e){}
+  try{ if(window.FWQuests) window.FWQuests.stop(); if(window.FWLife) window.FWLife.stop(); if(window.FWWeather) window.FWWeather.stop(); }catch(e){}
   if(!A) return; var s = A; A = null; s.alive = false; cancelAnimationFrame(s.raf); try{ endWatch(s); }catch(e){}
   netClose(s); window.removeEventListener("resize", s.onResize); window.removeEventListener("keydown", s.onKD); window.removeEventListener("keyup", s.onKU);
   try{ if(s.renderer){ s.renderer.dispose(); } }catch(e){} if(s.root.parentNode) s.root.parentNode.removeChild(s.root);
@@ -360,6 +360,7 @@ function extras(s, dt){
 function startExtras(s, city, q){
   var ev = function(n){ try{ if(window.FWQuests) window.FWQuests.event(n); }catch(e){} };
   try{ if(window.FWLife) window.FWLife.start(s, {quality:q, city:city, faceMat:faceMat, label:label, carDef:carDefOf, carModel:carModel, event:ev, say:function(t){ showWhere(s, t); }}); }catch(e){ console.warn("fw-life", e); }
+  try{ if(window.FWWeather) window.FWWeather.start(s, {say:function(t){ showWhere(s, t); }}); }catch(e){ console.warn("fw-weather", e); }
   try{ if(window.FWQuests) window.FWQuests.start(s, {panel:panel, closePanel:closePanel, applyOutfit:function(){ setLook(s, s.look || {}); }}); }catch(e){ console.warn("fw-quests", e); }
 }
 function doMove(s, name){
@@ -1251,7 +1252,7 @@ function togglePause(s){ if(document.getElementById("fw-panel")){ closePanel(s);
     sel.addEventListener("change", function(){ try{ if(sel.value==="auto") localStorage.removeItem(GFX_KEY); else localStorage.setItem(GFX_KEY, sel.value); }catch(e){} restart(); }); b.appendChild(sel);
     b.appendChild(h("p","","Time of day")); var tsel = h("select"); [["auto","Auto (day and night follow the world clock)"],["morning","Always morning"],["afternoon","Always afternoon"],["evening","Always evening"],["night","Always night"]].forEach(function(o){ tsel.appendChild(new Option(o[1], o[0])); });
     tsel.value = s.todMode || "auto"; tsel.addEventListener("change", function(){ s.todMode = tsel.value; try{ localStorage.setItem(TOD_KEY, tsel.value); }catch(e){} if(s.tod) s.tod.clockT = 0; }); b.appendChild(tsel);
-    if(window.FWLife){ b.appendChild(h("p","","Weather")); var wsel = h("select"); [["auto","Auto (changes through the day)"],["clear","Always clear"],["cloudy","Always cloudy"],["rain","Always raining"]].forEach(function(o){ wsel.appendChild(new Option(o[1], o[0])); }); wsel.value = window.FWLife.weather(); wsel.addEventListener("change", function(){ window.FWLife.setWeather(wsel.value); }); b.appendChild(wsel); }
+    if(window.FWLife){ b.appendChild(h("p","","Weather")); var wsel = h("select"); [["real","Real weather (matches the real world)"],["auto","Simulated (changes through the day)"],["clear","Always clear"],["cloudy","Always cloudy"],["rain","Always raining"]].forEach(function(o){ wsel.appendChild(new Option(o[1], o[0])); }); wsel.value = (window.FWWeather && window.FWWeather.mode() === "real") ? "real" : window.FWLife.weather(); wsel.addEventListener("change", function(){ if(window.FWWeather) window.FWWeather.setMode(wsel.value); else window.FWLife.setWeather(wsel.value); }); b.appendChild(wsel); }
     [["Wardrobe",wardrobePanel],["Inventory",inventoryPanel],["Garage",garagePanel]].forEach(function(o){ var d = h("button","fwbtn",o[0]); d.type = "button"; d.addEventListener("click", function(){ o[1](s); }); b.appendChild(d); });
     var ex = h("button","fwbtn","Exit Free World"); ex.type = "button"; ex.addEventListener("click", exit); b.appendChild(ex); });
 }
