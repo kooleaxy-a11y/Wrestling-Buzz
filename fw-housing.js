@@ -487,6 +487,8 @@ function interact(sp, s){
 function start(s, host){
   T = window.THREE; C = window.FWCore; H = C && C.HOUSING; X = host; if(!T || !H || !X) return; S = s; built = {}; STATE = {}; CAT = null; MINE = []; inside = null; pending = null; streamT = 0; catT = 60;
   var ft = window.FWTravel; if(ft && ft.abroad && !travelAbroad){ travelAbroad = ft.abroad; ft.abroad = function(){ return !!inside || travelAbroad(); }; }   /* nav arrows, stamina and scenery switch off indoors, as they do abroad */
+  if(!document.getElementById("fwh-css")){ var st = document.createElement("style"); st.id = "fwh-css";   /* six top buttons no longer fit beside the profile card on a phone: wrap them into two rows */
+    st.textContent = "@media (max-width:560px){.fwtr{max-width:150px;flex-wrap:wrap;justify-content:flex-end;row-gap:6px}#fw-map{top:calc(112px + env(safe-area-inset-top,0px)) !important}}"; document.head.appendChild(st); }
   s.scene.add(buildOffice());
   var tr = s.root.querySelector(".fwtr"); if(tr && !s.root.querySelector("#fw-housebtn")){ var bt = h("button", "fwbtn", "\uD83C\uDFE0"); bt.id = "fw-housebtn"; bt.type = "button"; bt.setAttribute("aria-label", "Housing"); bt.addEventListener("click", function(){ if(!s.watch) housingPanel("mine"); }); tr.insertBefore(bt, tr.lastChild); }
   stream(); loadCatalog();
