@@ -1266,7 +1266,7 @@ function interact(s){
   if(carNear(s)){ enterCar(s); return; }
   var sp = C.nearestSpot(s.p.x, s.p.z); if(!sp || !sp.interact) return;
   if(sp.id==="motors") return motorsPanel(s); if(sp.id==="fashion") return fashionPanel(s); if(sp.id==="hq") return hqPanel(s); if(sp.id==="arena") return arenaPanel(s); if(sp.id==="training") return trainingPanel(s);
-  if(sp.id === "bizcenter" && window.FWBusiness){ closePanel(s); return window.FWBusiness.interact(sp, s); }
+  if((sp.id === "bizcenter" || sp.id.indexOf("shop_") === 0) && window.FWBusiness){ closePanel(s); return window.FWBusiness.interact(sp, s); }
   if((sp.id === "estate" || sp.id === "home_exit" || sp.id.indexOf("house_") === 0) && window.FWHousing){ closePanel(s); return window.FWHousing.interact(sp, s); }
   if(sp.id === "stop_outlet") return motorsPanel(s);
   if(sp.id.indexOf("stop_")===0 && window.FWJourney){ closePanel(s); return window.FWJourney.interact(sp, s); }
