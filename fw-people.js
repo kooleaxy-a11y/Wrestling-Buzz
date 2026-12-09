@@ -86,6 +86,15 @@ function build(Tm, o, env){
   mesh(torso, geo("neck", function(){ return new T.CylinderGeometry(0.1,0.115,0.22,10); }), skin, 0, 1.0, 0);
   var hg = head(T, torso, o, env && env.faceMat, 1.25, seg);
 
+  var shLum = (0.3*((o.shoes>>16)&255) + 0.59*((o.shoes>>8)&255) + 0.11*(o.shoes&255))/255, soleMat = mat(T, shLum > 0.7 ? 0xbcbcc6 : 0xf2f2f6);
+  /* a proper trainer: rounded upper, domed toe, heel, tongue and a thicker sole that curls up at the toe */
+  function sneaker(kn, m, sole, detail, sg){
+    var u = ball(kn, 1, m, 0, -0.405, 0.06, sg); u.scale.set(0.125, 0.095, 0.25);
+    var tc = ball(kn, 1, m, 0, -0.43, 0.2, sg); tc.scale.set(0.118, 0.072, 0.15);
+    var so = ball(kn, 1, sole, 0, -0.5, 0.08, sg); so.scale.set(0.132, 0.036, 0.29);
+    if(detail){ var hl = ball(kn, 1, m, 0, -0.4, -0.065, sg); hl.scale.set(0.108, 0.1, 0.1); var tg = ball(kn, 1, mat(T, 0xffffff), 0, -0.352, 0.125, sg); tg.scale.set(0.062, 0.03, 0.1);
+      var tb = ball(kn, 1, sole, 0, -0.485, 0.225, sg); tb.scale.set(0.118, 0.04, 0.12); var sd = ball(kn, 1, mat(T, 0xE01B32), 0, -0.42, 0.04, sg); sd.scale.set(0.128, 0.022, 0.12); }
+  }
   function arm(s){
     var sh = new T.Group(); sh.position.set(s*0.44, 0.79, 0); torso.add(sh);
     ball(sh, 0.135, top, 0, -0.01, 0, seg); soft(T, sh, 0.22, 0.46, 0.23, top, 0, -0.2, 0, seg);
@@ -99,7 +108,7 @@ function build(Tm, o, env){
     var hp = new T.Group(); hp.position.set(s*0.17, 0.98, 0); body.add(hp);
     soft(T, hp, 0.29, 0.54, 0.31, pants, 0, -0.23, 0, seg);
     var kn = new T.Group(); kn.position.y = -0.46; hp.add(kn);
-    soft(T, kn, 0.23, 0.52, 0.25, o.skirt != null ? skin : pants, 0, -0.21, 0, seg); soft(T, kn, 0.27, 0.18, 0.46, shoes, 0, -0.43, 0.08, seg); if(full){ box(kn, 0.28, 0.05, 0.5, mat(T, 0xe8e8ec), 0, -0.52, 0.08); box(kn, 0.13, 0.025, 0.17, mat(T, 0xffffff), 0, -0.345, 0.2); }
+    soft(T, kn, 0.23, 0.52, 0.25, o.skirt != null ? skin : pants, 0, -0.21, 0, seg); sneaker(kn, shoes, soleMat, full, seg);
     if(o.stripe != null){ box(hp, 0.035, 0.46, 0.06, mat(T, o.stripe), s*0.145, -0.22, 0); box(kn, 0.035, 0.4, 0.06, mat(T, o.stripe), s*0.115, -0.2, 0); }
     return {hp:hp, kn:kn};
   }
