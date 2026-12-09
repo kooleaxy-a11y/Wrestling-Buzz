@@ -205,15 +205,18 @@ function drawFace(x, n, skin, hair){
   var k = n/128, sk = cssHex(skin), hr = cssHex(hair);
   function el(cx, cy, rx, ry){ x.beginPath(); x.ellipse(cx*k, cy*k, rx*k, ry*k, 0, 0, 6.2832); x.fill(); }
   x.fillStyle = sk; x.fillRect(0, 0, n, n);
+  var sg = x.createLinearGradient(0, 0, 0, n); sg.addColorStop(0, "rgba(255,255,255,0.10)"); sg.addColorStop(0.55, "rgba(255,255,255,0)"); sg.addColorStop(1, "rgba(0,0,0,0.14)"); x.fillStyle = sg; x.fillRect(0, 0, n, n);   /* soft light from above */
   x.fillStyle = "rgba(0,0,0,0.10)"; x.fillRect(0, 0, n, 12*k);                       /* shadow under the fringe */
   x.fillStyle = "rgba(255,80,80,0.20)"; el(24, 88, 13, 8); el(104, 88, 13, 8);       /* cheeks */
   [32, 96].forEach(function(ex){
     x.fillStyle = "#ffffff"; el(ex, 60, 16, 12);                                      /* eye white */
-    x.fillStyle = "#3a2412"; el(ex, 61, 8.5, 9); x.fillStyle = "#050505"; el(ex, 61, 4.6, 5); x.fillStyle = "#ffffff"; el(ex-3, 57, 2.4, 2.4);   /* iris, pupil, shine */
+    x.fillStyle = "#3a2412"; el(ex, 61, 8.5, 9); x.strokeStyle = "rgba(0,0,0,0.55)"; x.lineWidth = 1.6*k; x.beginPath(); x.ellipse(ex*k, 61*k, 8.5*k, 9*k, 0, 0, 6.2832); x.stroke(); x.fillStyle = "rgba(255,200,130,0.35)"; el(ex+1, 65, 5, 3);
+    x.fillStyle = "#050505"; el(ex, 61, 4.6, 5); x.fillStyle = "#ffffff"; el(ex-3, 57, 2.4, 2.4); el(ex+3, 64, 1.2, 1.2);   /* iris with a ring, pupil, two shines */
     x.strokeStyle = "rgba(20,10,10,0.85)"; x.lineWidth = 3*k; x.lineCap = "round"; x.beginPath(); x.moveTo((ex-16)*k, 58*k); x.quadraticCurveTo(ex*k, 44*k, (ex+16)*k, 58*k); x.stroke();   /* upper lid */
     x.strokeStyle = hr; x.lineWidth = 7*k; x.beginPath(); x.moveTo((ex-15)*k, (ex < 64 ? 36 : 41)*k); x.lineTo((ex+15)*k, (ex < 64 ? 41 : 36)*k); x.stroke();                                  /* eyebrow */
   });
   x.fillStyle = "rgba(0,0,0,0.17)"; x.beginPath(); x.moveTo(64*k, 62*k); x.lineTo(54*k, 86*k); x.quadraticCurveTo(64*k, 92*k, 74*k, 86*k); x.closePath(); x.fill();   /* nose */
+  x.fillStyle = "rgba(255,255,255,0.13)"; el(64, 76, 3.2, 9);   /* bridge of the nose catches the light */
   x.fillStyle = "rgba(0,0,0,0.30)"; el(59, 88, 2.6, 2); el(69, 88, 2.6, 2);
   x.fillStyle = "#ffffff"; x.beginPath(); x.moveTo(40*k, 100*k); x.quadraticCurveTo(64*k, 128*k, 88*k, 100*k); x.closePath(); x.fill();                                              /* smile with teeth */
   x.strokeStyle = "#7a2630"; x.lineWidth = 4.5*k; x.lineCap = "round"; x.beginPath(); x.moveTo(40*k, 100*k); x.quadraticCurveTo(64*k, 128*k, 88*k, 100*k); x.quadraticCurveTo(64*k, 106*k, 40*k, 100*k); x.stroke();
@@ -447,7 +450,7 @@ function updateTod(s, dt){
 }
 
 /* ---------- driving (Phase 5) ---------- */
-function carDefOf(id){ for(var i=0;i<CARS.length;i++) if(CARS[i].id === id) return CARS[i]; return null; }
+function carDefOf(id){ for(var i=0;i<CARS.length;i++) if(CARS[i].id === id) return CARS[i]; for(var j=0;j<NEWCARS.length;j++) if(NEWCARS[j].id === id) return NEWCARS[j]; return null; }
 function placeCarMesh(m, x, z, rot){ var pr = C.WORLD.plazaR; m.position.set(x, x*x+z*z < pr*pr ? 0.2 : 0.12, z); m.rotation.y = rot - Math.PI/2; }
 function carNear(s){ var c = s.car; if(!c || c.driving) return false; var dx = s.p.x-c.st.x, dz = s.p.z-c.st.z; return dx*dx+dz*dz < 25; }
 function bayFree(s, b){
@@ -667,6 +670,18 @@ var CARS = [
   {id:"car_gt", name:"Hall of Fame GT", type:"Sports car", speed:5, handling:5, color:0xff7a1a, len:4.5, wid:1.95, bodyH:0.55, cabinLen:1.6, cabinH:0.5, cabinX:-0.25, wheel:0.42, spoiler:true},
   {id:"car_limo", name:"Title Belt Limo", type:"Limousine", speed:2, handling:1, color:0x101014, len:7.2, wid:1.95, bodyH:0.8, cabinLen:5.2, cabinH:0.65, cabinX:-0.3, wheel:0.44}
 ];
+/* the 2026 line-up. Looks are here; a car only appears in the shop once the database has it for sale (prices live on the server). Names are our own, shapes follow this year's new models. */
+var NEWCARS = [
+  {id:"car_gtv8", name:"Thunder V8 GT", type:"Supercar", speed:5, handling:5, color:0x1f6feb, len:4.7, wid:2.0, bodyH:0.52, cabinLen:1.5, cabinH:0.46, cabinX:-0.35, wheel:0.43},
+  {id:"car_hyper", name:"Ring Rocket Hybrid", type:"Hypercar", speed:5, handling:5, color:0x9be000, len:4.6, wid:2.05, bodyH:0.48, cabinLen:1.4, cabinH:0.42, cabinX:0.05, wheel:0.43},
+  {id:"car_turbo", name:"Turnbuckle Turbo", type:"Sports coupe", speed:5, handling:4, color:0xb7bdc9, len:4.5, wid:1.95, bodyH:0.58, cabinLen:1.7, cabinH:0.5, cabinX:-0.2, wheel:0.42},
+  {id:"car_evscout", name:"Voltage Scout", type:"Electric SUV", speed:3, handling:4, color:0x2ecc71, len:4.4, wid:1.95, bodyH:0.85, cabinLen:2.7, cabinH:0.72, cabinX:-0.2, wheel:0.5},
+  {id:"car_ev9", name:"Volt Heavyweight 9", type:"Electric SUV", speed:3, handling:2, color:0x34495e, len:5.1, wid:2.05, bodyH:0.95, cabinLen:3.6, cabinH:0.8, cabinX:-0.3, wheel:0.53},
+  {id:"car_evnova", name:"Nova Crossover", type:"Electric SUV", speed:4, handling:4, color:0x8e44ad, len:4.7, wid:1.98, bodyH:0.85, cabinLen:2.9, cabinH:0.7, cabinX:-0.25, wheel:0.5},
+  {id:"car_evpick", name:"Pocket Pickup EV", type:"Electric Pickup", speed:3, handling:3, color:0x00bcd4, len:4.4, wid:1.9, bodyH:0.78, cabinLen:1.7, cabinH:0.75, cabinX:0.7, wheel:0.46, bed:true},
+  {id:"car_evsedan", name:"Powerslam EV Sedan", type:"Electric Sedan", speed:4, handling:4, color:0xf5f5f5, len:4.7, wid:1.92, bodyH:0.68, cabinLen:2.3, cabinH:0.6, cabinX:-0.25, wheel:0.44}
+];
+function addNewCars(cat){ NEWCARS.forEach(function(c){ if(cat[c.id] && !CARS.some(function(x){ return x.id === c.id; })){ CARS.push(c); ITEMS[c.id] = {id:c.id, kind:"car", name:c.name}; } }); }
 function carModel(c){ try{ if(window.FWVehicles) return window.FWVehicles.car(T, c, {beam:beamMat, low:gfx()==="low"}); }catch(e){ try{ console.warn("fw-vehicles car", e); }catch(x){} } return carModelOld(c); }
 function carModelOld(c){
   var g = new T.Group(), w = c.wheel, by = w + c.bodyH/2 - 0.1;
@@ -717,7 +732,7 @@ function dbLoad(s){
   var d = D(s); d.err = null;
   if(!signedIn()){ d.err = "login"; return Promise.resolve(); }
   return Promise.all([dbRpc("fw_catalog_list"), dbRpc("fw_me")]).then(function(r){
-    if(!s.alive) return; d.cat = {}; r[0].forEach(function(it){ d.cat[it.id] = it; }); dbApply(s, r[1]); d.ready = true;
+    if(!s.alive) return; d.cat = {}; r[0].forEach(function(it){ d.cat[it.id] = it; }); addNewCars(d.cat); dbApply(s, r[1]); d.ready = true;
     var props = lookProps(d.look); if(Object.keys(props).length) setLook(s, props);
   }).catch(function(e){ d.err = String(e && e.message || e); });
 }
