@@ -130,6 +130,33 @@ WORLD.towns.forEach(function(t){
     b.x0 = b.x-b.w/2; b.x1 = b.x+b.w/2; b.z0 = b.z-b.d/2; b.z1 = b.z+b.d/2; WORLD.boxes.push(b);
   });
 });
+/* Phase 16: housing. The Real Estate Office, four residential districts (6 plots each) and the interior sizes.
+   Plot ids (mansion-1 ... tropical-6) are the same ones the database knows. Everything is fixed numbers, so the server and the game agree. */
+WORLD.housing = (function(){
+  var TYPES = {
+    mansion:  {name:"Mega Mansion",   district:"LUXURY HILLS",       w:24, d:16, h:9,  int:{w:36, d:28}},
+    beach:    {name:"Beach House",    district:"BUZZ BEACH",         w:18, d:14, h:7,  int:{w:30, d:22}},
+    penthouse:{name:"Penthouse",      district:"SKYLINE BUSINESS",   w:16, d:16, h:46, int:{w:34, d:24}},
+    tropical: {name:"Tropical House", district:"PALM BAY",           w:16, d:14, h:7,  int:{w:30, d:24}}
+  };
+  var lots = [], byId = {}, i;
+  function add(type, n, x, z, f){ var T = TYPES[type], L = {id:type+"-"+n, type:type, n:n, x:x, z:z, w:T.w, d:T.d, f:f};
+    L.door = {x:x, z:z + f*(T.d/2 + 1.6)}; L.out = {x:x, z:z + f*(T.d/2 + 2.8)}; lots.push(L); byId[L.id] = L;
+    var b = {id:"villa", x:x, z:z, w:T.w, d:T.d}; b.x0 = x-T.w/2; b.x1 = x+T.w/2; b.z0 = z-T.d/2; b.z1 = z+T.d/2; WORLD.boxes.push(b);
+    WORLD.spots.push({id:"house_"+L.id, name:T.name.toUpperCase(), x:L.door.x, z:L.door.z, r:3.4, interact:true, label:"ENTER HOUSE", lot:L.id}); }
+  for(i = 0; i < 6; i++){ add("mansion",  i+1, 345 + Math.floor(i/2)*44, i%2 ? -281 : -319, i%2 ? -1 : 1); }
+  for(i = 0; i < 6; i++){ add("beach",    i+1, -340 - Math.floor(i/2)*36, i%2 ? -284 : -316, i%2 ? -1 : 1); }
+  for(i = 0; i < 6; i++){ add("penthouse",i+1, 70 + i*34, 325, -1); }
+  for(i = 0; i < 6; i++){ add("tropical", i+1, -70 - i*34, 322, -1); }
+  WORLD.segs.push({ax:300, az:-300, bx:480, bz:-300, w:10}, {ax:-300, az:-300, bx:-450, bz:-300, w:10});   /* private roads into the two cul-de-sac districts */
+  [{x0:-500, x1:-306, z0:-420, z1:-340}, {x0:-500, x1:-306, z0:-260, z1:-180}].forEach(function(r){   /* the sea beside Buzz Beach: you cannot walk into it */
+    WORLD.boxes.push({id:"sea", x:(r.x0+r.x1)/2, z:(r.z0+r.z1)/2, w:r.x1-r.x0, d:r.z1-r.z0, x0:r.x0, x1:r.x1, z0:r.z0, z1:r.z1}); });
+  var office = {id:"estate", x:-72, z:-18, w:14, d:10}; office.x0 = -79; office.x1 = -65; office.z0 = -23; office.z1 = -13; WORLD.boxes.push(office);
+  WORLD.spots.push({id:"estate", name:"BUZZ REAL ESTATE", x:-72, z:-11.4, r:4.6, interact:true, label:"ENTER REAL ESTATE OFFICE"});
+  function spawnOf(type){ var I = TYPES[type].int; return {x:0, z:I.d/2 - 2.6}; }
+  return {TYPES:TYPES, lots:lots, byId:byId, office:office, spawnOf:spawnOf,
+    districts:[{type:"mansion", x:400, z:-300}, {type:"beach", x:-390, z:-300}, {type:"penthouse", x:155, z:325}, {type:"tropical", x:-155, z:322}]};
+})();
 WORLD.plazaR = 25;   /* the paving out to 20 m, then the road that circles it */
 /* approved places where your car can be parked and spawned (rot = direction the car faces) */
 WORLD.parking = [
@@ -242,5 +269,5 @@ function stepCar(c, inp, dt, sp){
   c.hit = push > 0.02; if(c.hit){ var kk = Math.pow(0.04, dt); c.vx *= kk; c.vz *= kk; }
   c.speed = c.vx*nfx + c.vz*nfz; return c;
 }
-return {TOWNS:WORLD.towns, WORLD:WORLD, onRoad:onRoad, nearRoad:nearRoad, carSpec:carSpec, CAR_STATS:CAR_STATS, createCar:createCar, stepCar:stepCar, PLAYER_R:PLAYER_R, WALK:WALK, RUN:RUN, step:step, resolve:resolve, createState:createState, nearestSpot:nearestSpot, angDiff:angDiff};
+return {HOUSING:WORLD.housing, TOWNS:WORLD.towns, WORLD:WORLD, onRoad:onRoad, nearRoad:nearRoad, carSpec:carSpec, CAR_STATS:CAR_STATS, createCar:createCar, stepCar:stepCar, PLAYER_R:PLAYER_R, WALK:WALK, RUN:RUN, step:step, resolve:resolve, createState:createState, nearestSpot:nearestSpot, angDiff:angDiff};
 });
