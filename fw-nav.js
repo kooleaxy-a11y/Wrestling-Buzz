@@ -19,7 +19,9 @@ function driving(){ return !!(S && S.car && S.car.driving); }
 /* ---------- places ---------- */
 function spotDest(sp, name){ return {name: name || nice(sp.name), x: sp.x, z: sp.z, r: sp.id === "centre" ? 14 : Math.max(7, (sp.r || 5) + 2)}; }
 function cityPlaces(){
-  var out = []; C.WORLD.spots.forEach(function(sp){ if(sp.town || sp.id === "atm") return; out.push(spotDest(sp)); }); return out;
+  var out = []; C.WORLD.spots.forEach(function(sp){ if(sp.town || sp.id === "atm" || sp.lot) return; out.push(spotDest(sp)); });
+  try{ if(window.FWHousing && window.FWHousing.places) window.FWHousing.places().forEach(function(d){ out.push(d); }); }catch(e){}
+  return out;
 }
 function nearestOf(id, label){
   var best = null, bd = 1e9, P = S.p; C.WORLD.spots.forEach(function(sp){ if(sp.id !== id) return; var d = dist(sp.x, sp.z, P.x, P.z); if(d < bd){ bd = d; best = sp; } });
