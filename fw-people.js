@@ -4,7 +4,16 @@
 "use strict";
 var T = null, G = {}, MT = {};
 function geo(key, make){ return G[key] || (G[key] = make()); }
-function mat(Tm, c){ T = Tm; return MT[c] || (MT[c] = new T.MeshLambertMaterial({color:c})); }
+var WEAVE = null;
+function weave(){   /* a fine cloth pattern shared by every shirt and pair of trousers: the flat colours stop looking like plastic */
+  if(WEAVE) return WEAVE; var cv = document.createElement("canvas"); cv.width = cv.height = 64; var x = cv.getContext("2d"); x.fillStyle = "#f4f4f4"; x.fillRect(0, 0, 64, 64);
+  for(var i = 0; i < 64; i += 4){ x.fillStyle = "rgba(0,0,0,0.07)"; x.fillRect(i, 0, 1, 64); x.fillStyle = "rgba(0,0,0,0.05)"; x.fillRect(0, i, 64, 1); }
+  for(var n = 0; n < 160; n++){ x.fillStyle = "rgba(0,0,0," + (Math.random()*0.06) + ")"; x.fillRect(Math.random()*64, Math.random()*64, 1, 1); }
+  WEAVE = new T.CanvasTexture(cv); WEAVE.wrapS = WEAVE.wrapT = T.RepeatWrapping; WEAVE.repeat.set(3, 3); return WEAVE;
+}
+function mat(Tm, c){ T = Tm; if(MT[c]) return MT[c]; var m = new T.MeshLambertMaterial({color:c, map:weave()}); m.userData.keep = true; return MT[c] = m; }
+/* skin, hair and shoes catch the light a little */
+function shiny(Tm, c, sh, sp){ T = Tm; var k = "s"+c+"_"+sh; if(MT[k]) return MT[k]; var m = new T.MeshPhongMaterial({color:c, shininess:sh, specular:sp}); m.userData.keep = true; return MT[k] = m; }
 function mesh(parent, g, m, x, y, z){ var o = new T.Mesh(g, m); o.position.set(x||0, y||0, z||0); parent.add(o); return o; }
 function lathe(key, pts, seg){ return geo(key+seg, function(){ return new T.LatheGeometry(pts.map(function(p){ return new T.Vector2(p[0], p[1]); }), seg); }); }
 /* a rounded block, w x h x d, centred on x,y,z */
@@ -31,7 +40,7 @@ function maskMat(c, trim){
 /* head centred on x,y,z inside parent. o: skin, hair, hairStyle (short, afro, long, pony, bald), cap, mask, shades, headband */
 function head(Tm, parent, o, faceMat, y, seg){
   T = Tm; seg = seg || 14; var g = new T.Group(); g.position.set(0, y, 0); parent.add(g);
-  var R = 0.31, skin = mat(T, o.mask != null ? o.mask : o.skin), hair = mat(T, o.hair), st = o.hairStyle || "short";
+  var R = 0.31, skin = shiny(T, o.mask != null ? o.mask : o.skin, 22, 0x2a2420), hair = shiny(T, o.hair, 45, 0x444444), st = o.hairStyle || "short";
   shell(g, "head", seg, [0, Math.PI*2, 0, Math.PI], R, skin, 0, 0, 0);
   if(faceMat){ var fm = o.mask != null ? maskMat(o.mask, o.maskTrim != null ? o.maskTrim : 0xEDBA3E) : faceMat(o.skin, o.hair); if(fm.userData) fm.userData.keep = true;
     shell(g, "face", seg, [Math.PI/2 - 0.95, 1.9, 0.78, 1.6], R*1.008, fm, 0, 0, 0); }
@@ -62,12 +71,18 @@ function build(Tm, o, env){
   T = Tm; o = Object.assign({}, o||{}); var seg = o.lite ? 8 : 14;
   o.skin = o.skin || 0xe0ac82; o.shirt = o.shirt != null ? o.shirt : 0xE01B32; o.pants = o.pants != null ? o.pants : 0x22232b; o.shoes = o.shoes != null ? o.shoes : 0xf2f2f2; o.hair = o.hair != null ? o.hair : 0x1a1410;
   var g = new T.Group(), body = new T.Group(); g.add(body);
-  var skin = mat(T, o.skin), top = mat(T, o.jacket != null ? o.jacket : o.shirt), shirt = mat(T, o.shirt), pants = mat(T, o.pants), shoes = mat(T, o.shoes);
+  var skin = shiny(T, o.skin, 22, 0x2a2420), top = mat(T, o.jacket != null ? o.jacket : o.shirt), shirt = mat(T, o.shirt), pants = mat(T, o.pants), shoes = shiny(T, o.shoes, 70, 0x666666), full = !o.lite;
 
   var torso = new T.Group(); torso.position.y = 1.0; body.add(torso);
   var tm = mesh(torso, lathe("torso", [[0.001,0],[0.27,0.01],[0.3,0.12],[0.285,0.3],[0.36,0.6],[0.385,0.74],[0.33,0.87],[0.16,0.94],[0.001,0.96]], o.lite ? 8 : 16), top, 0, -0.02, 0); tm.scale.set(1, 1, 0.64);
   if(o.jacket != null && !o.lite){ soft(T, torso, 0.2, 0.7, 0.08, shirt, 0, 0.45, 0.215, 8); }       /* shirt showing under an open jacket */
   soft(T, body, 0.58, 0.34, 0.4, pants, 0, 1.0, 0, seg);
+  if(full){
+    var dk = mat(T, 0x15151a), tm2 = o.jacket != null ? top : shirt;
+    mesh(torso, geo("collar", function(){ return new T.CylinderGeometry(0.17, 0.2, 0.09, 14); }), tm2, 0, 0.93, 0).scale.z = 0.8;          /* collar */
+    if(o.jacket != null){ box(torso, 0.018, 0.7, 0.03, mat(T, 0x2a2a30), 0, 0.46, 0.255); [-1,1].forEach(function(s2){ var lp = box(torso, 0.07, 0.42, 0.03, top, s2*0.1, 0.7, 0.248); lp.rotation.z = -s2*0.28; box(torso, 0.1, 0.12, 0.03, mat(T, 0x2a2a30), s2*0.23, 0.22, 0.235); }); }   /* zip, lapels, pockets */
+    if(o.belt == null && o.skirt == null){ var bt = mesh(body, geo("beltband", function(){ return new T.CylinderGeometry(1, 1, 1, 18, 1, true); }), dk, 0, 1.12, 0); bt.scale.set(0.305, 0.05, 0.21); box(body, 0.07, 0.05, 0.02, mat(T, 0xc9a24a), 0, 1.12, 0.215); }   /* belt */
+  }
   mesh(torso, geo("neck", function(){ return new T.CylinderGeometry(0.1,0.115,0.22,10); }), skin, 0, 1.0, 0);
   var hg = head(T, torso, o, env && env.faceMat, 1.25, seg);
 
@@ -76,7 +91,7 @@ function build(Tm, o, env){
     ball(sh, 0.135, top, 0, -0.01, 0, seg); soft(T, sh, 0.22, 0.46, 0.23, top, 0, -0.2, 0, seg);
     var el = new T.Group(); el.position.y = -0.41; sh.add(el);
     var sleeve = o.jacket != null || o.stripe != null ? top : skin;
-    soft(T, el, 0.18, 0.44, 0.19, sleeve, 0, -0.18, 0, seg); ball(el, 0.105, o.gloves != null ? mat(T, o.gloves) : skin, 0, -0.43, 0, seg);
+    soft(T, el, 0.18, 0.44, 0.19, sleeve, 0, -0.18, 0, seg); var hand = ball(el, 0.105, o.gloves != null ? mat(T, o.gloves) : skin, 0, -0.43, 0, seg); hand.scale.set(0.105, 0.12, 0.09); if(full){ ball(el, 0.045, o.gloves != null ? mat(T, o.gloves) : skin, s*-0.085, -0.4, 0.045, 6); if(s < 0) box(el, 0.2, 0.05, 0.2, mat(T, 0x15151a), 0, -0.34, 0); }
     if(o.stripe != null){ box(sh, 0.035, 0.42, 0.06, mat(T, o.stripe), s*0.11, -0.2, 0); box(el, 0.035, 0.36, 0.06, mat(T, o.stripe), s*0.09, -0.18, 0); }
     return {sh:sh, el:el};
   }
@@ -84,7 +99,7 @@ function build(Tm, o, env){
     var hp = new T.Group(); hp.position.set(s*0.17, 0.98, 0); body.add(hp);
     soft(T, hp, 0.29, 0.54, 0.31, pants, 0, -0.23, 0, seg);
     var kn = new T.Group(); kn.position.y = -0.46; hp.add(kn);
-    soft(T, kn, 0.23, 0.52, 0.25, o.skirt != null ? skin : pants, 0, -0.21, 0, seg); soft(T, kn, 0.27, 0.18, 0.46, shoes, 0, -0.43, 0.08, seg);
+    soft(T, kn, 0.23, 0.52, 0.25, o.skirt != null ? skin : pants, 0, -0.21, 0, seg); soft(T, kn, 0.27, 0.18, 0.46, shoes, 0, -0.43, 0.08, seg); if(full){ box(kn, 0.28, 0.05, 0.5, mat(T, 0xe8e8ec), 0, -0.52, 0.08); box(kn, 0.13, 0.025, 0.17, mat(T, 0xffffff), 0, -0.345, 0.2); }
     if(o.stripe != null){ box(hp, 0.035, 0.46, 0.06, mat(T, o.stripe), s*0.145, -0.22, 0); box(kn, 0.035, 0.4, 0.06, mat(T, o.stripe), s*0.115, -0.2, 0); }
     return {hp:hp, kn:kn};
   }
