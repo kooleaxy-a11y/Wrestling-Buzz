@@ -277,7 +277,7 @@ function enter(){
   prog(10);
   var needs = [];
   if(!window.THREE) needs.push(loadScript("three.min.js")); if(!window.FWCore) needs.push(loadScript("fw-core.js"));
-  [["FWHousing","fw-housing.js"],["FWPeople","fw-people.js"],["FWLife","fw-life.js"],["FWWeather","fw-weather.js"],["FWQuests","fw-quests.js"]].forEach(function(a){ if(!window[a[0]]) needs.push(loadScript(a[1]).catch(function(){})); });
+  [["FWSound","fw-sound.js"],["FWHousing","fw-housing.js"],["FWPeople","fw-people.js"],["FWLife","fw-life.js"],["FWWeather","fw-weather.js"],["FWQuests","fw-quests.js"]].forEach(function(a){ if(!window[a[0]]) needs.push(loadScript(a[1]).catch(function(){})); });
   Promise.all(needs).then(function(){ T = window.THREE; C = window.FWCore; if(!s.alive) return; prog(45,"Building Buzz City..."); return new Promise(function(r){ setTimeout(r, 30); }); })
   .then(function(){ if(!s.alive) return; start(s, prog, fail); })
   .catch(function(){ if(s.alive) fail("Could not load the 3D engine. Check your connection and try again."); });
@@ -285,6 +285,7 @@ function enter(){
 function exit(){
   try{ if(window.FWTravel) window.FWTravel.reset(); }catch(e){}
   try{ if(window.FWHousing) window.FWHousing.stop(); }catch(e){}
+  try{ if(window.FWSound) window.FWSound.stop(); }catch(e){}
   try{ if(window.FWQuests) window.FWQuests.stop(); if(window.FWLife) window.FWLife.stop(); if(window.FWWeather) window.FWWeather.stop(); }catch(e){}
   if(!A) return; var s = A; A = null; s.alive = false; cancelAnimationFrame(s.raf); try{ endWatch(s); }catch(e){}
   netClose(s); window.removeEventListener("resize", s.onResize); window.removeEventListener("keydown", s.onKD); window.removeEventListener("keyup", s.onKU);
@@ -356,6 +357,7 @@ function frame(s, now){
 function followLight(s){ var t = s.tod; if(!t) return; var l = t.light; l.target.position.set(s.p.x, 0, s.p.z); l.target.updateMatrixWorld(); l.position.x += s.p.x; l.position.z += s.p.z; }
 function extras(s, dt){
   try{ if(window.FWLife) window.FWLife.frame(s, dt); }catch(e){ if(!s.lifeErr){ s.lifeErr = true; console.warn("fw-life", e); } }
+  try{ if(window.FWSound) window.FWSound.frame(s, dt); }catch(e){ if(!s.sndErr){ s.sndErr = true; console.warn("fw-sound", e); } }
   try{ if(window.FWHousing) window.FWHousing.frame(s, dt); }catch(e){ if(!s.houseErr){ s.houseErr = true; console.warn("fw-housing", e); } }
   try{ if(window.FWQuests) window.FWQuests.frame(s, dt); }catch(e){ if(!s.questErr){ s.questErr = true; console.warn("fw-quests", e); } }
 }
@@ -363,6 +365,7 @@ function startExtras(s, city, q){
   var ev = function(n){ try{ if(window.FWQuests) window.FWQuests.event(n); }catch(e){} };
   try{ if(window.FWLife) window.FWLife.start(s, {quality:q, city:city, faceMat:faceMat, label:label, carDef:carDefOf, carModel:carModel, event:ev, say:function(t){ showWhere(s, t); }}); }catch(e){ console.warn("fw-life", e); }
   try{ if(window.FWHousing) window.FWHousing.start(s, window.FWHost); }catch(e){ console.warn("fw-housing", e); }
+  try{ if(window.FWSound) window.FWSound.start(s); }catch(e){ console.warn("fw-sound", e); }
   try{ if(window.FWWeather) window.FWWeather.start(s, {say:function(t){ showWhere(s, t); }}); }catch(e){ console.warn("fw-weather", e); }
   try{ if(window.FWQuests) window.FWQuests.start(s, {panel:panel, closePanel:closePanel, applyOutfit:function(){ setLook(s, s.look || {}); }}); }catch(e){ console.warn("fw-quests", e); }
 }
@@ -1260,6 +1263,7 @@ function togglePause(s){ if(document.getElementById("fw-panel")){ closePanel(s);
     b.appendChild(h("p","","Time of day")); var tsel = h("select"); [["auto","Auto (day and night follow the world clock)"],["morning","Always morning"],["afternoon","Always afternoon"],["evening","Always evening"],["night","Always night"]].forEach(function(o){ tsel.appendChild(new Option(o[1], o[0])); });
     tsel.value = s.todMode || "auto"; tsel.addEventListener("change", function(){ s.todMode = tsel.value; try{ localStorage.setItem(TOD_KEY, tsel.value); }catch(e){} if(s.tod) s.tod.clockT = 0; }); b.appendChild(tsel);
     if(window.FWLife){ b.appendChild(h("p","","Weather")); var wsel = h("select"); [["real","Real weather (matches the real world)"],["auto","Simulated (changes through the day)"],["clear","Always clear"],["cloudy","Always cloudy"],["rain","Always raining"]].forEach(function(o){ wsel.appendChild(new Option(o[1], o[0])); }); wsel.value = (window.FWWeather && window.FWWeather.mode() === "real") ? "real" : window.FWLife.weather(); wsel.addEventListener("change", function(){ if(window.FWWeather) window.FWWeather.setMode(wsel.value); else window.FWLife.setWeather(wsel.value); }); b.appendChild(wsel); }
+    if(window.FWSound){ b.appendChild(h("p","","Game sounds")); var ssel = h("select"); [["on","On (clicks, footsteps, and the sounds of the city when music is off)"],["off","Off"]].forEach(function(o){ ssel.appendChild(new Option(o[1], o[0])); }); ssel.value = window.FWSound.isEnabled() ? "on" : "off"; ssel.addEventListener("change", function(){ window.FWSound.setEnabled(ssel.value === "on"); }); b.appendChild(ssel); }
     [["Wardrobe",wardrobePanel],["Inventory",inventoryPanel],["Garage",garagePanel]].forEach(function(o){ var d = h("button","fwbtn",o[0]); d.type = "button"; d.addEventListener("click", function(){ o[1](s); }); b.appendChild(d); });
     var ex = h("button","fwbtn","Exit Free World"); ex.type = "button"; ex.addEventListener("click", exit); b.appendChild(ex); });
 }
