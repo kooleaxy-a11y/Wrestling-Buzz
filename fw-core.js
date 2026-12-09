@@ -133,6 +133,17 @@ WORLD.towns.forEach(function(t){
 /* Phase 18: the Buzz Business Center (businesses are bought and collected here) */
 (function(){ var bc = {id:"bizcenter", x:-72, z:18, w:14, d:10}; bc.x0 = -79; bc.x1 = -65; bc.z0 = 13; bc.z1 = 23; WORLD.boxes.push(bc);
   WORLD.spots.push({id:"bizcenter", name:"BUZZ BUSINESS CENTER", x:-72, z:11.4, r:4.6, interact:true, label:"ENTER BUSINESS CENTER"}); })();
+/* Phase 19: the Business District. Eight streets (four east, four west of the city) with 16 plots each = 128 shop plots.
+   A plot number is stored in the database for every business, so everyone sees the same shop in the same place. */
+WORLD.shops = (function(){
+  var plots = [], n = 0;
+  [1, -1].forEach(function(side){ [-70, -130, -190, -250].forEach(function(z0){
+    WORLD.segs.push({ax:side*190, az:z0, bx:side*300, bz:z0, w:8});
+    [-1, 1].forEach(function(row){ for(var i = 0; i < 8; i++){
+      var x = side*(207 + i*11), z = z0 + row*12.5, f = row < 0 ? 1 : -1;
+      plots.push({n:n++, x:x, z:z, f:f, w:8, d:7, door:{x:x, z:z + f*5.1}}); } }); }); });
+  return {plots:plots, streets:[{x:245, z:-160}, {x:-245, z:-160}]};
+})();
 /* Phase 16: housing. The Real Estate Office, four residential districts (6 plots each) and the interior sizes.
    Plot ids (mansion-1 ... tropical-6) are the same ones the database knows. Everything is fixed numbers, so the server and the game agree. */
 WORLD.housing = (function(){
@@ -275,5 +286,5 @@ function stepCar(c, inp, dt, sp){
   c.hit = push > 0.02; if(c.hit){ var kk = Math.pow(0.04, dt); c.vx *= kk; c.vz *= kk; }
   c.speed = c.vx*nfx + c.vz*nfz; return c;
 }
-return {HOUSING:WORLD.housing, TOWNS:WORLD.towns, WORLD:WORLD, onRoad:onRoad, nearRoad:nearRoad, carSpec:carSpec, CAR_STATS:CAR_STATS, createCar:createCar, stepCar:stepCar, PLAYER_R:PLAYER_R, WALK:WALK, RUN:RUN, step:step, resolve:resolve, createState:createState, nearestSpot:nearestSpot, angDiff:angDiff};
+return {SHOPS:WORLD.shops, HOUSING:WORLD.housing, TOWNS:WORLD.towns, WORLD:WORLD, onRoad:onRoad, nearRoad:nearRoad, carSpec:carSpec, CAR_STATS:CAR_STATS, createCar:createCar, stepCar:stepCar, PLAYER_R:PLAYER_R, WALK:WALK, RUN:RUN, step:step, resolve:resolve, createState:createState, nearestSpot:nearestSpot, angDiff:angDiff};
 });
