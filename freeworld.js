@@ -280,7 +280,7 @@ function enter(){
   prog(10);
   var needs = [];
   if(!window.THREE) needs.push(loadScript("three.min.js")); if(!window.FWCore) needs.push(loadScript("fw-core.js"));
-  [["FWSound","fw-sound.js"],["FWHousing","fw-housing.js"],["FWPeople","fw-people.js"],["FWLife","fw-life.js"],["FWWeather","fw-weather.js"],["FWQuests","fw-quests.js"]].forEach(function(a){ if(!window[a[0]]) needs.push(loadScript(a[1]).catch(function(){})); });
+  [["FWBusiness","fw-business.js"],["FWSound","fw-sound.js"],["FWHousing","fw-housing.js"],["FWPeople","fw-people.js"],["FWLife","fw-life.js"],["FWWeather","fw-weather.js"],["FWQuests","fw-quests.js"]].forEach(function(a){ if(!window[a[0]]) needs.push(loadScript(a[1]).catch(function(){})); });
   Promise.all(needs).then(function(){ T = window.THREE; C = window.FWCore; if(!s.alive) return; prog(45,"Building Buzz City..."); return new Promise(function(r){ setTimeout(r, 30); }); })
   .then(function(){ if(!s.alive) return; start(s, prog, fail); })
   .catch(function(){ if(s.alive) fail("Could not load the 3D engine. Check your connection and try again."); });
@@ -289,6 +289,7 @@ function exit(){
   try{ if(window.FWTravel) window.FWTravel.reset(); }catch(e){}
   try{ if(window.FWHousing) window.FWHousing.stop(); }catch(e){}
   try{ if(window.FWSound) window.FWSound.stop(); }catch(e){}
+  try{ if(window.FWBusiness) window.FWBusiness.stop(); }catch(e){}
   try{ if(window.FWQuests) window.FWQuests.stop(); if(window.FWLife) window.FWLife.stop(); if(window.FWWeather) window.FWWeather.stop(); }catch(e){}
   if(!A) return; var s = A; A = null; s.alive = false; cancelAnimationFrame(s.raf); try{ endWatch(s); }catch(e){}
   netClose(s); window.removeEventListener("resize", s.onResize); window.removeEventListener("keydown", s.onKD); window.removeEventListener("keyup", s.onKU);
@@ -360,6 +361,7 @@ function frame(s, now){
 function followLight(s){ var t = s.tod; if(!t) return; var l = t.light; l.target.position.set(s.p.x, 0, s.p.z); l.target.updateMatrixWorld(); l.position.x += s.p.x; l.position.z += s.p.z; }
 function extras(s, dt){
   try{ if(window.FWLife) window.FWLife.frame(s, dt); }catch(e){ if(!s.lifeErr){ s.lifeErr = true; console.warn("fw-life", e); } }
+  try{ if(window.FWBusiness) window.FWBusiness.frame(s, dt); }catch(e){}
   try{ if(window.FWSound) window.FWSound.frame(s, dt); }catch(e){ if(!s.sndErr){ s.sndErr = true; console.warn("fw-sound", e); } }
   try{ if(window.FWHousing) window.FWHousing.frame(s, dt); }catch(e){ if(!s.houseErr){ s.houseErr = true; console.warn("fw-housing", e); } }
   try{ if(window.FWQuests) window.FWQuests.frame(s, dt); }catch(e){ if(!s.questErr){ s.questErr = true; console.warn("fw-quests", e); } }
@@ -369,6 +371,7 @@ function startExtras(s, city, q){
   try{ if(window.FWLife) window.FWLife.start(s, {quality:q, city:city, faceMat:faceMat, label:label, carDef:carDefOf, carModel:carModel, event:ev, say:function(t){ showWhere(s, t); }}); }catch(e){ console.warn("fw-life", e); }
   try{ if(window.FWHousing) window.FWHousing.start(s, window.FWHost); }catch(e){ console.warn("fw-housing", e); }
   try{ if(window.FWSound) window.FWSound.start(s); }catch(e){ console.warn("fw-sound", e); }
+  try{ if(window.FWBusiness) window.FWBusiness.start(s, window.FWHost); }catch(e){ console.warn("fw-business", e); }
   try{ if(window.FWWeather) window.FWWeather.start(s, {say:function(t){ showWhere(s, t); }}); }catch(e){ console.warn("fw-weather", e); }
   try{ if(window.FWQuests) window.FWQuests.start(s, {panel:panel, closePanel:closePanel, applyOutfit:function(){ setLook(s, s.look || {}); }}); }catch(e){ console.warn("fw-quests", e); }
 }
@@ -1263,6 +1266,7 @@ function interact(s){
   if(carNear(s)){ enterCar(s); return; }
   var sp = C.nearestSpot(s.p.x, s.p.z); if(!sp || !sp.interact) return;
   if(sp.id==="motors") return motorsPanel(s); if(sp.id==="fashion") return fashionPanel(s); if(sp.id==="hq") return hqPanel(s); if(sp.id==="arena") return arenaPanel(s); if(sp.id==="training") return trainingPanel(s);
+  if(sp.id === "bizcenter" && window.FWBusiness){ closePanel(s); return window.FWBusiness.interact(sp, s); }
   if((sp.id === "estate" || sp.id === "home_exit" || sp.id.indexOf("house_") === 0) && window.FWHousing){ closePanel(s); return window.FWHousing.interact(sp, s); }
   if(sp.id === "stop_outlet") return motorsPanel(s);
   if(sp.id.indexOf("stop_")===0 && window.FWJourney){ closePanel(s); return window.FWJourney.interact(sp, s); }
@@ -1279,7 +1283,7 @@ function togglePause(s){ if(document.getElementById("fw-panel")){ closePanel(s);
     tsel.value = s.todMode || "auto"; tsel.addEventListener("change", function(){ s.todMode = tsel.value; try{ localStorage.setItem(TOD_KEY, tsel.value); }catch(e){} if(s.tod) s.tod.clockT = 0; }); b.appendChild(tsel);
     if(window.FWLife){ b.appendChild(h("p","","Weather")); var wsel = h("select"); [["real","Real weather (matches the real world)"],["auto","Simulated (changes through the day)"],["clear","Always clear"],["cloudy","Always cloudy"],["rain","Always raining"]].forEach(function(o){ wsel.appendChild(new Option(o[1], o[0])); }); wsel.value = (window.FWWeather && window.FWWeather.mode() === "real") ? "real" : window.FWLife.weather(); wsel.addEventListener("change", function(){ if(window.FWWeather) window.FWWeather.setMode(wsel.value); else window.FWLife.setWeather(wsel.value); }); b.appendChild(wsel); }
     if(window.FWSound){ b.appendChild(h("p","","Game sounds")); var ssel = h("select"); [["on","On (clicks, footsteps, and the sounds of the city when music is off)"],["off","Off"]].forEach(function(o){ ssel.appendChild(new Option(o[1], o[0])); }); ssel.value = window.FWSound.isEnabled() ? "on" : "off"; ssel.addEventListener("change", function(){ window.FWSound.setEnabled(ssel.value === "on"); }); b.appendChild(ssel); }
-    [["Wardrobe",wardrobePanel],["Inventory",inventoryPanel],["Garage",garagePanel]].forEach(function(o){ var d = h("button","fwbtn",o[0]); d.type = "button"; d.addEventListener("click", function(){ o[1](s); }); b.appendChild(d); });
+    [["Wardrobe",wardrobePanel],["Inventory",inventoryPanel],["Garage",garagePanel],["Businesses",function(){ closePanel(s); if(window.FWBusiness) window.FWBusiness.open(); }]].forEach(function(o){ var d = h("button","fwbtn",o[0]); d.type = "button"; d.addEventListener("click", function(){ o[1](s); }); b.appendChild(d); });
     var ex = h("button","fwbtn","Exit Free World"); ex.type = "button"; ex.addEventListener("click", exit); b.appendChild(ex); });
 }
 function toggleMap(s){ s.mapOn = !s.mapOn; var m = document.getElementById("fw-map"); m.style.display = s.mapOn ? "block" : "none"; if(s.mapOn) drawMap(s); }
