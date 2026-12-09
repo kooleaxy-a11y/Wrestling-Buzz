@@ -31,12 +31,20 @@ var CT = {
   "Pickup":{rf:0.72, rr:0.05, nose:0.1, deck:0, bed:1, roofDark:1, bar:1, lightbar:1, flare:1, scoop:1, ex:1},
   "SUV":{rf:0.78, rr:0.14, nose:0.13, deck:0, rails:1, roofDark:1, lightbar:1, flare:1, steps:1, led:1, ex:1},
   "Sports car":{rf:1.35, rr:1.4, nose:0.3, deck:0.1, sport:1, roofDark:1, stripe:1, scoop:1, flare:1, led:1, ex:4, lip:1},
-  "Limousine":{rf:0.9, rr:0.7, nose:0.15, deck:0.1, limo:1, led:1, ornament:1}
+  "Limousine":{rf:0.9, rr:0.7, nose:0.15, deck:0.1, limo:1, led:1, ornament:1},
+  /* 2026 line-up: supercars and the new electric cars (no grille, a full-width light bar, flush aero wheels, glass roofs) */
+  "Supercar":{rf:1.4, rr:1.45, nose:0.32, deck:0.1, sport:1, roofDark:1, stripe:1, scoop:1, flare:1, led:1, ex:4, lip:1},
+  "Hypercar":{rf:1.6, rr:1.7, nose:0.36, deck:0.08, sport:1, roofDark:1, scoop:1, flare:1, led:1, ex:4, lip:1, wing:2, glassRoof:1},
+  "Sports coupe":{rf:1.2, rr:1.3, nose:0.2, deck:0.1, roofDark:1, stripe:1, flare:1, led:1, ex:2, lip:1, wing:1},
+  "Electric SUV":{rf:0.72, rr:0.12, nose:0.12, deck:0, rails:1, glassRoof:1, flare:1, led:1, ev:1, aero:1},
+  "Electric Pickup":{rf:0.7, rr:0.05, nose:0.1, deck:0, bed:1, roofDark:1, flare:1, led:1, ev:1, aero:1, lightbar:1},
+  "Electric Sedan":{rf:1.0, rr:0.9, nose:0.12, deck:0.12, glassRoof:1, led:1, ev:1, aero:1, lip:1}
 };
-function wheel(g, x, y, z, r, sgn, big, low){
+function wheel(g, x, y, z, r, sgn, big, low, aero){
   var wd = 0.28, t = cy(g, r, r, wd, 20, D(0x0e0e11), x, y, z); t.rotation.x = Math.PI/2;
   var rim = cy(g, r*0.8, r*0.8, wd+0.02, 20, CR(), x, y, z); rim.rotation.x = Math.PI/2;
   var fz = z + sgn*(wd/2 + 0.025), dk = cy(g, r*0.7, r*0.7, 0.02, 20, D(big ? 0x16181d : 0x23262c), x, y, fz); dk.rotation.x = Math.PI/2;
+  if(aero){ var cv = cy(g, r*0.76, r*0.76, 0.03, 20, D(0x2a2d33), x, y, fz + sgn*0.012); cv.rotation.x = Math.PI/2; if(low) return; for(var kb = 0; kb < 8; kb++){ var bl = bx(g, r*0.62, 0.05, 0.02, CR(), x, y, fz + sgn*0.03); bl.rotation.z = kb*Math.PI/4 + 0.25; } cy(g, 0.05, 0.05, 0.03, 8, CR(), x, y, fz + sgn*0.04).rotation.x = Math.PI/2; return; }
   if(low) return;
   for(var k5 = 0; k5 < 5; k5++){ var sp = bx(g, r*1.38, 0.07, 0.025, CR(), x, y, fz + sgn*0.016); sp.rotation.z = k5*Math.PI/5; }
   var hub = cy(g, 0.07, 0.07, 0.04, 10, CR(), x, y, fz + sgn*0.03); hub.rotation.x = Math.PI/2;
@@ -53,7 +61,7 @@ function car(Tm, c, H){
   /* body and cabin */
   g.add(extr([[-L2,yB+0.1],[-L2,yDeck],[xr-0.15,yT],[xf+0.05,yT],[L2-0.35,yT-k.nose*0.7],[L2,yNose],[L2,yB+0.12],[L2-0.25,yB]], W, 0.1, paint));
   var cab = extr([[xr,yT-0.03],[xf,yT-0.03],[xf-rf,yR],[xr+rr,yR]], W*0.86, 0.05, k.solid ? paint : GL()); g.add(cab);
-  var topLen = (xf-rf) - (xr+rr), topX = ((xf-rf) + (xr+rr))/2; bx(g, topLen+0.1, 0.07, W*0.84, trimP, topX, yR-0.01, 0);
+  var topLen = (xf-rf) - (xr+rr), topX = ((xf-rf) + (xr+rr))/2; bx(g, topLen+0.1, 0.07, W*0.84, k.glassRoof ? GL() : trimP, topX, yR-0.01, 0);
   function pillar(x1, y1, x2, y2){ var len = Math.sqrt((x2-x1)*(x2-x1)+(y2-y1)*(y2-y1)); [-1,1].forEach(function(s){ var p = bx(g, len, 0.07, 0.06, trimP, (x1+x2)/2, (y1+y2)/2, s*W*0.43); p.rotation.z = Math.atan2(y2-y1, x2-x1); }); }
   pillar(xf, yT, xf-rf, yR); pillar(xr, yT, xr+rr, yR);
   if(!k.solid) [-1,1].forEach(function(s){ bx(g, 0.1, cabH*0.98, 0.05, trimP, c.cabinX + (k.sport ? 0.05 : 0), yT + cabH/2, s*W*0.43); });
@@ -65,14 +73,15 @@ function car(Tm, c, H){
   }
   /* wheels, arches and underbody */
   var xs = L > 6 ? [L2-1.25, -L2+1.25] : [L2-1.0, -L2+1.0], big = !!(k.sport || k.rails || k.bed);
-  xs.forEach(function(x){ [-1,1].forEach(function(s){ var a = cy(g, w*1.13, w*1.13, 0.03, 20, D(0x08080b), x, w+0.03, s*(W/2+0.012)); a.rotation.x = Math.PI/2; wheel(g, x, w, s*(W/2-0.08), w, s, big, low); }); });
+  xs.forEach(function(x){ [-1,1].forEach(function(s){ var a = cy(g, w*1.13, w*1.13, 0.03, 20, D(0x08080b), x, w+0.03, s*(W/2+0.012)); a.rotation.x = Math.PI/2; wheel(g, x, w, s*(W/2-0.08), w, s, big, low, k.aero); }); });
   bx(g, L*0.92, 0.12, W*0.84, D(0x0c0c10), 0, yB+0.06, 0);
   /* lights, grille, plates */
   var hy = yNose - 0.13 - (k.sport ? 0.02 : 0);
   [-1,1].forEach(function(s){ bx(g, 0.1, 0.15, 0.42, B(0xfff3b0), L2-0.02, hy, s*(W/2-0.36)); bx(g, 0.06, 0.05, 0.4, B(0xffffff), L2-0.01, hy-0.13, s*(W/2-0.36));
     bx(g, 0.1, 0.15, k.sport || k.limo ? 0.5 : 0.4, B(0xff2a2a), -L2+0.01, yDeck - 0.15, s*(W/2-0.34)); bx(g, 0.2, 0.1, 0.12, paint, xf-0.35, yT+0.12, s*(W/2+0.03)); });
   if(k.sport) bx(g, 0.08, 0.07, W-0.9, B(0xff2a2a), -L2+0.015, yDeck-0.1, 0);
-  bx(g, 0.1, yNose - yB - 0.5, W*0.46, dark, L2-0.01, (yNose + yB + 0.25)/2, 0); bx(g, 0.1, 0.05, W*0.44, CR(), L2-0.005, yNose - 0.18, 0);
+  if(k.ev){ bx(g, 0.1, 0.07, W*0.62, dark, L2-0.01, yB+0.3, 0); bx(g, 0.08, 0.04, W-0.3, B(0xe8f6ff), L2-0.012, yNose-0.1, 0); }   /* electric: smooth nose and one long light bar */
+  else { bx(g, 0.1, yNose - yB - 0.5, W*0.46, dark, L2-0.01, (yNose + yB + 0.25)/2, 0); bx(g, 0.1, 0.05, W*0.44, CR(), L2-0.005, yNose - 0.18, 0); }
   bx(g, 0.14, 0.2, W-0.2, dark, L2-0.08, yB+0.2, 0); bx(g, 0.14, 0.2, W-0.2, dark, -L2+0.08, yB+0.2, 0);
   bx(g, 0.03, 0.15, 0.48, B(0xf2f2f2), L2+0.005, yB+0.42, 0); bx(g, 0.03, 0.15, 0.48, B(0xf2f2f2), -L2-0.005, yB+0.5, 0);
   /* door lines and handles */
@@ -80,6 +89,7 @@ function car(Tm, c, H){
   if(!low) seams.forEach(function(x){ [-1,1].forEach(function(s){ bx(g, 0.025, dl, 0.02, dark, x, dm, s*(W/2+0.01)); bx(g, 0.18, 0.04, 0.03, CR(), x+0.2, yT-0.1, s*(W/2+0.02)); }); });
   /* type specific details */
   if(k.sport){ bx(g, 0.6, 0.06, W*0.94, dark, -L2+0.45, yDeck+0.56, 0); [-1,1].forEach(function(s){ bx(g, 0.1, 0.5, 0.06, dark, -L2+0.45, yDeck+0.3, s*(W/2-0.4)); bx(g, 0.5, 0.2, 0.04, dark, -0.5, yB+0.38, s*(W/2+0.012)); }); bx(g, 0.35, 0.05, W*0.9, dark, L2-0.15, yB+0.1, 0); bx(g, 0.5, 0.1, W*0.8, dark, -L2+0.2, yB+0.12, 0); }
+  if(k.wing){ var wy = yDeck + (k.wing > 1 ? 0.78 : 0.52); bx(g, 0.55, 0.05, W*0.96, dark, -L2+0.3, wy, 0); [-1,1].forEach(function(s){ bx(g, 0.1, wy-yDeck+0.05, 0.05, dark, -L2+0.3, (wy+yDeck)/2, s*(W/2-0.45)); bx(g, 0.62, 0.2, 0.03, paint, -L2+0.3, wy+0.04, s*W*0.48); }); if(k.wing > 1){ bx(g, 0.5, 0.04, W*0.9, dark, L2-0.05, yB+0.06, 0); bx(g, 0.4, 0.04, W*0.7, dark, -L2+0.4, yB+0.14, 0); } }
   if(k.rails) [-1,1].forEach(function(s){ bx(g, topLen*0.9, 0.05, 0.05, CR(), topX, yR+0.08, s*W*0.32); bx(g, 0.05, 0.06, 0.05, CR(), topX-topLen*0.4, yR+0.05, s*W*0.32); bx(g, 0.05, 0.06, 0.05, CR(), topX+topLen*0.4, yR+0.05, s*W*0.32); });
   if(k.limo) [-1,1].forEach(function(s){ bx(g, L*0.7, 0.04, 0.02, B(0xEDBA3E), -0.4, yT-0.28, s*(W/2+0.015)); });
   if(k.bed){ var bl = xr - 0.1 + L2; bx(g, bl-0.2, 0.06, W-0.3, D(0x1c1c22), -L2 + bl/2 + 0.1, yT+0.02, 0); bx(g, 0.06, 0.34, W-0.1, paint, -L2+0.05, yT+0.17, 0); [-1,1].forEach(function(s){ bx(g, bl, 0.3, 0.06, paint, -L2+bl/2, yT+0.15, s*(W/2-0.05)); }); }
