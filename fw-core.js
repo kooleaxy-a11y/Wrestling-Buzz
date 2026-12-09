@@ -203,7 +203,10 @@ function onRoad(x, z){
 /* ---------- cars (driving rules shared with the server) ---------- */
 var CAR_STATS = {   /* speed and handling are 1 to 5 stars, len and wid in metres */
   car_pup:{speed:2,handling:4,len:3.4,wid:1.8}, car_rookie:{speed:3,handling:3,len:4.3,wid:1.9}, car_van:{speed:2,handling:2,len:4.6,wid:2.0}, car_main:{speed:4,handling:4,len:4.3,wid:1.9},
-  car_heavy:{speed:3,handling:2,len:5.0,wid:2.0}, car_suv:{speed:3,handling:3,len:4.7,wid:2.0}, car_gt:{speed:5,handling:5,len:4.5,wid:1.95}, car_limo:{speed:2,handling:1,len:7.2,wid:1.95}
+  car_heavy:{speed:3,handling:2,len:5.0,wid:2.0}, car_suv:{speed:3,handling:3,len:4.7,wid:2.0}, car_gt:{speed:5,handling:5,len:4.5,wid:1.95}, car_limo:{speed:2,handling:1,len:7.2,wid:1.95},
+  /* 2026 line-up */
+  car_gtv8:{speed:5,handling:5,len:4.7,wid:2.0}, car_hyper:{speed:5,handling:5,len:4.6,wid:2.05}, car_turbo:{speed:5,handling:4,len:4.5,wid:1.95}, car_evscout:{speed:3,handling:4,len:4.4,wid:1.95},
+  car_ev9:{speed:3,handling:2,len:5.1,wid:2.05}, car_evnova:{speed:4,handling:4,len:4.7,wid:1.98}, car_evpick:{speed:3,handling:3,len:4.4,wid:1.9}, car_evsedan:{speed:4,handling:4,len:4.7,wid:1.92}
 };
 function carSpec(id){ var c = CAR_STATS[id]; if(!c) return null; return {id:id, max:12+c.speed*3.4, accel:6+c.speed*1.4, brake:20, rev:7, turn:1.1+c.handling*0.22, len:c.len, wid:c.wid, r:c.wid/2+0.05}; }
 function createCar(x, z, rot){ return {x:x, z:z, rot:rot||0, vx:0, vz:0, speed:0, steer:0, hit:false}; }
