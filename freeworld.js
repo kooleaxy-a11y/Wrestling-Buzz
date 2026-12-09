@@ -129,27 +129,6 @@ function buildCity(scene){
   /* Phase 9: Buzz Bank, ATMs, the airport (terminal, control tower, runway and parked jets) */
   building({x:72,z:-20,w:22,d:14,h:9,face:1,color:0x262a35,roof:0x101014,accent:0xEDBA3E,sign:"BUZZ BANK",sub:"SAFE  |  SMART  |  SECURE",signBg:"#101014"});
   [-9,-5.5,5.5,9].forEach(function(dx){ box(g,1.1,8,1.1,M(0xd8d2c4),72+dx,4,-12.6); });   /* columns */
-  /* Phase 10: Buzz Investments. Placed on the free lot nearest the bank, so it never overlaps a road, a plaza or another building. */
-  (function(){
-    var bw = 24, bd = 16, hd = Math.sqrt(bw*bw/4 + bd*bd/4) + 3, bnd = W.bounds, best = null, bdist = 1e9, x, z;
-    function segDist(px, pz, sg){ var dx = sg.bx - sg.ax, dz = sg.bz - sg.az, l2 = dx*dx + dz*dz || 1, t = Math.max(0, Math.min(1, ((px-sg.ax)*dx + (pz-sg.az)*dz)/l2)); return Math.sqrt(Math.pow(px - (sg.ax + t*dx), 2) + Math.pow(pz - (sg.az + t*dz), 2)); }
-    for(x = bnd.minX + 20; x <= bnd.maxX - 20; x += 4) for(z = bnd.minZ + 20; z <= bnd.maxZ - 20; z += 4){
-      var ok = true, dd = Math.sqrt((x-72)*(x-72) + (z+20)*(z+20)); if(dd >= bdist) continue; if(Math.sqrt(x*x + z*z) < W.plazaR + hd) continue;
-      (W.boxes || []).forEach(function(b){ if(ok && x + bw/2 + 4 > b.x0 && x - bw/2 - 4 < b.x1 && z + bd/2 + 4 > b.z0 && z - bd/2 - 4 < b.z1) ok = false; });
-      (W.cylinders || []).forEach(function(c){ if(ok && Math.sqrt((c.x-x)*(c.x-x) + (c.z-z)*(c.z-z)) < c.r + hd) ok = false; });
-      (W.roads || []).forEach(function(r){ if(ok && x + bw/2 + 3 > r.x0 && x - bw/2 - 3 < r.x1 && z + bd/2 + 3 > r.z0 && z - bd/2 - 3 < r.z1) ok = false; });
-      (W.segs || []).forEach(function(sg){ if(ok && segDist(x, z, sg) < sg.w/2 + hd) ok = false; });
-      (W.parking || []).forEach(function(p){ if(ok && Math.sqrt((p.x-x)*(p.x-x) + (p.z-z)*(p.z-z)) < hd + 6) ok = false; });
-      (W.posts || []).forEach(function(p){ if(ok && Math.abs(p.x-x) < bw/2 + 2 && Math.abs(p.z-z) < bd/2 + 2) ok = false; });
-      if(ok){ best = [x, z]; bdist = dd; }
-    }
-    if(!best){ console.warn("Buzz Investments: no free lot found"); return; }
-    var f = best[1] < 0 ? 1 : -1;
-    building({x:best[0], z:best[1], w:bw, d:bd, h:10, face:f, color:0x14161d, roof:0x0b0b0e, accent:0x2fbf6f, sign:"BUZZ INVESTMENTS", sub:"GROW YOUR BUZZ CASH", signBg:"#101014"});
-    box(g,12,1.4,0.3,MB(0x2fbf6f),best[0]-4,12.6,best[1]+f*(bd/2+0.9)); box(g,5,1.4,0.3,MB(0xE01B32),best[0]+5,12.6,best[1]+f*(bd/2+0.9));
-    W.boxes.push({id:"building", x:best[0], z:best[1], w:bw, d:bd, x0:best[0]-bw/2, x1:best[0]+bw/2, z0:best[1]-bd/2, z1:best[1]+bd/2});
-    W.spots.push({id:"invest", name:"BUZZ INVESTMENTS", x:best[0], z:best[1] + f*(bd/2 + 2.8), r:6, interact:true, label:"OPEN BUZZ INVESTMENTS"});
-  })();
   W.boxes.filter(function(b){ return b.id === "atm"; }).forEach(function(b){
     box(g,1.4,2.2,1.1,M(0x2b2d33),b.x,1.1,b.z); box(g,1.0,0.7,0.12,MB(0x3fbf7f),b.x,1.6,b.z+0.58); box(g,1.3,0.3,0.12,MB(0xE01B32),b.x,2.35,b.z+0.58);
     var al = label("ATM", 2.2); al.position.set(b.x,3.2,b.z); g.add(al); });
@@ -298,13 +277,14 @@ function enter(){
   prog(10);
   var needs = [];
   if(!window.THREE) needs.push(loadScript("three.min.js")); if(!window.FWCore) needs.push(loadScript("fw-core.js"));
-  [["FWPeople","fw-people.js"],["FWLife","fw-life.js"],["FWWeather","fw-weather.js"],["FWQuests","fw-quests.js"]].forEach(function(a){ if(!window[a[0]]) needs.push(loadScript(a[1]).catch(function(){})); });
+  [["FWHousing","fw-housing.js"],["FWPeople","fw-people.js"],["FWLife","fw-life.js"],["FWWeather","fw-weather.js"],["FWQuests","fw-quests.js"]].forEach(function(a){ if(!window[a[0]]) needs.push(loadScript(a[1]).catch(function(){})); });
   Promise.all(needs).then(function(){ T = window.THREE; C = window.FWCore; if(!s.alive) return; prog(45,"Building Buzz City..."); return new Promise(function(r){ setTimeout(r, 30); }); })
   .then(function(){ if(!s.alive) return; start(s, prog, fail); })
   .catch(function(){ if(s.alive) fail("Could not load the 3D engine. Check your connection and try again."); });
 }
 function exit(){
   try{ if(window.FWTravel) window.FWTravel.reset(); }catch(e){}
+  try{ if(window.FWHousing) window.FWHousing.stop(); }catch(e){}
   try{ if(window.FWQuests) window.FWQuests.stop(); if(window.FWLife) window.FWLife.stop(); if(window.FWWeather) window.FWWeather.stop(); }catch(e){}
   if(!A) return; var s = A; A = null; s.alive = false; cancelAnimationFrame(s.raf); try{ endWatch(s); }catch(e){}
   netClose(s); window.removeEventListener("resize", s.onResize); window.removeEventListener("keydown", s.onKD); window.removeEventListener("keyup", s.onKU);
@@ -376,11 +356,13 @@ function frame(s, now){
 function followLight(s){ var t = s.tod; if(!t) return; var l = t.light; l.target.position.set(s.p.x, 0, s.p.z); l.target.updateMatrixWorld(); l.position.x += s.p.x; l.position.z += s.p.z; }
 function extras(s, dt){
   try{ if(window.FWLife) window.FWLife.frame(s, dt); }catch(e){ if(!s.lifeErr){ s.lifeErr = true; console.warn("fw-life", e); } }
+  try{ if(window.FWHousing) window.FWHousing.frame(s, dt); }catch(e){ if(!s.houseErr){ s.houseErr = true; console.warn("fw-housing", e); } }
   try{ if(window.FWQuests) window.FWQuests.frame(s, dt); }catch(e){ if(!s.questErr){ s.questErr = true; console.warn("fw-quests", e); } }
 }
 function startExtras(s, city, q){
   var ev = function(n){ try{ if(window.FWQuests) window.FWQuests.event(n); }catch(e){} };
   try{ if(window.FWLife) window.FWLife.start(s, {quality:q, city:city, faceMat:faceMat, label:label, carDef:carDefOf, carModel:carModel, event:ev, say:function(t){ showWhere(s, t); }}); }catch(e){ console.warn("fw-life", e); }
+  try{ if(window.FWHousing) window.FWHousing.start(s, window.FWHost); }catch(e){ console.warn("fw-housing", e); }
   try{ if(window.FWWeather) window.FWWeather.start(s, {say:function(t){ showWhere(s, t); }}); }catch(e){ console.warn("fw-weather", e); }
   try{ if(window.FWQuests) window.FWQuests.start(s, {panel:panel, closePanel:closePanel, applyOutfit:function(){ setLook(s, s.look || {}); }}); }catch(e){ console.warn("fw-quests", e); }
 }
@@ -577,11 +559,14 @@ function netJoin(s, url){
   var n = s.net; if(!n || n.closed || n.room) return;
   netStatus("wait", n.tries ? "Reconnecting..." : "Connecting...");
   var client; try{ client = new window.Colyseus.Client(url); }catch(e){ n.closed = true; return netStatus("bad", "Bad server address"); }
-  var tokenP = Promise.resolve(null); try{ if(typeof readSession === "function" && typeof getUserToken === "function" && readSession()) tokenP = getUserToken().catch(function(){ return null; }); }catch(e){}
-  tokenP.then(function(token){ return client.joinOrCreate("freeworld", {name:userName(), token:token || "", v:VERSION, x:Math.round(s.p.x*100)/100, z:Math.round(s.p.z*100)/100}); }).then(function(room){
+  var ep = null, tokenP = Promise.resolve(null); try{ if(typeof readSession === "function" && typeof getUserToken === "function" && readSession()) tokenP = getUserToken().catch(function(){ return null; }); }catch(e){}
+  tokenP.then(function(token){ return client.joinOrCreate("freeworld", {name:userName(), token:token || "", v:VERSION, x:Math.round(((ep = window.FWHousing && window.FWHousing.exteriorPos && window.FWHousing.exteriorPos()) ? ep.x : s.p.x)*100)/100, z:Math.round((ep ? ep.z : s.p.z)*100)/100}); }).then(function(room){
     if(!s.alive || n.closed){ try{ room.leave(); }catch(e){} return; }
     n.room = room; n.live = true; n.tries = 0; n.lastSent = null; n.idle = false;
-    room.onMessage("welcome", function(m){ n.myId = m.id; clearRemotes(s); (m.players||[]).forEach(function(p){ if(p[0] === m.id){ n.me = {name:p[1], verified:!!p[6]}; } else addRemote(s, p); }); refreshNet(s); });
+    room.onMessage("zone", function(m){ try{ if(window.FWHousing) window.FWHousing.onZone(s, m); }catch(e){ console.warn("fw-housing", e); } refreshNet(s); });
+    room.onMessage("decor", function(){ try{ if(window.FWHousing) window.FWHousing.onDecor(s); }catch(e){} });
+    room.onMessage("zoneno", function(why){ try{ if(window.FWHousing) window.FWHousing.onZoneNo(why); }catch(e){} });
+    room.onMessage("welcome", function(m){ try{ if(window.FWHousing && window.FWHousing.isInside()) window.FWHousing.onZone(s, {zone:"city", id:m.id, players:m.players}); }catch(e){} n.myId = m.id; clearRemotes(s); (m.players||[]).forEach(function(p){ if(p[0] === m.id){ n.me = {name:p[1], verified:!!p[6]}; } else addRemote(s, p); }); refreshNet(s); });
     room.onMessage("join", function(p){ addRemote(s, p); });
     room.onMessage("leave", function(id){ removeRemote(s, id); });
     room.onMessage("snap", function(rows){ rows.forEach(function(r){ var o = n.remotes[r[0]]; if(o){ o.tx = r[1]; o.tz = r[2]; o.trot = r[3]; o.run = !!r[4]; if(o.cm) o.drv = !!r[5]; } }); });
@@ -741,10 +726,6 @@ function errMsg(e){
   if(/not_signed_in|JWT/.test(m)) return "Log in to buy things.";
   if(/requirement_missing/.test(m)) return "Build the Basic headquarters first.";
   if(/no_item/.test(m)) return "That item isn't for sale.";
-  if(/daily_limit/.test(m)) return "You have reached today's buying limit. Try again tomorrow.";
-  if(/price_moved/.test(m)) return "The price just changed. Check the new price and try again.";
-  if(/not_enough_shares|bad_shares/.test(m)) return "You don't own that many shares.";
-  if(/no_company/.test(m)) return "That company isn't available.";
   if(/fetch|network|Failed/i.test(m)) return "No connection. Try again.";
   return "Couldn't complete that. Try again.";
 }
@@ -873,66 +854,6 @@ function hqPanel(s){
     closeBtn(s, b); draw();
   });
 }
-/* ---- Buzz Investments (Phase 10) ---- */
-function sparkline(vals, w, hh){
-  var c = document.createElement("canvas"); c.width = w*2; c.height = hh*2; c.style.cssText = "width:"+w+"px;height:"+hh+"px;display:block"; var x = c.getContext("2d");
-  if(!vals || vals.length < 2) return c; var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals), r = (mx - mn) || 1, up = vals[vals.length-1] >= vals[0];
-  x.strokeStyle = up ? "#2fbf6f" : "#ff4d5e"; x.lineWidth = 3; x.lineJoin = "round"; x.beginPath();
-  vals.forEach(function(v, i){ var px = 3 + i*(c.width - 6)/(vals.length - 1), py = c.height - 3 - (v - mn)/r*(c.height - 6); if(i) x.lineTo(px, py); else x.moveTo(px, py); }); x.stroke(); return c;
-}
-function pctTxt(a, b){ if(!b) return "0.0%"; var p = (a - b)/b*100; return (p >= 0 ? "+" : "") + p.toFixed(1) + "%"; }
-function investPanel(s){
-  if(needDb(s, "BUZZ INVESTMENTS")) return;
-  panel(s, function(b){
-    var st = {m:null, sel:null, mode:"buy", qty:1, armed:false, busy:false, key:null, keySig:"", err:""};
-    b.style.maxHeight = "86vh"; b.style.overflowY = "auto";
-    function co(id){ var l = (st.m && st.m.companies) || [], i; for(i = 0; i < l.length; i++) if(l[i].id === id) return l[i]; return null; }
-    function apply(m){ st.m = m; if(m && m.cash != null){ D(s).cash = m.cash; setCash(s, m.cash); } }
-    function load(){ dbRpc("fw_market").then(function(m){ apply(m); render(); }).catch(function(e){ st.err = errMsg(e); render(); }); }
-    function render(){
-      if(!document.body.contains(b)) return; while(b.firstChild) b.removeChild(b.firstChild);
-      b.appendChild(h("h3","","BUZZ INVESTMENTS"));
-      if(!st.m){ b.appendChild(h("p","",st.err || "Loading the market...")); closeBtn(s, b); return; }
-      var m = st.m, left = Math.max(0, m.daily_limit - m.bought_today);
-      b.appendChild(h("p","","BUZZ CASH: "+money(m.cash)));
-      var tip = h("p","","Prices change every hour. Buy low, sell higher. Selling costs a "+(m.fee_bps/100).toFixed(m.fee_bps % 100 ? 1 : 0)+"% fee. You can still buy "+money(left)+" of shares today."); tip.style.cssText = "font-size:12px;opacity:.75"; b.appendChild(tip);
-      var tv = 0, tc = 0; m.companies.forEach(function(c){ tv += c.shares*c.price; tc += c.cost; });
-      if(tc > 0){ var pl = tv - tc, line = h("p","","Your shares are worth "+money(tv)+" ("+(pl >= 0 ? "up " : "down ")+money(Math.abs(pl))+")"); line.style.color = pl >= 0 ? "#2fbf6f" : "#ff7a88"; b.appendChild(line); }
-      m.companies.forEach(function(c){
-        var row = h("div","fwitem fwbtn"); row.style.cssText = "display:flex;align-items:center;gap:8px;text-align:left;"+(st.sel === c.id ? "border-color:#E01B32;" : "");
-        var l = h("div"); l.style.flex = "1"; l.appendChild(h("div","",c.ticker+"  "+c.name)); var sub = h("div","",money(c.price)+"  "+pctTxt(c.price, c.prev)+(c.shares ? "  |  you own "+c.shares : "")); sub.style.cssText = "font-size:12px;opacity:.8;color:"+(c.price >= c.prev ? "#2fbf6f" : "#ff7a88"); l.appendChild(sub);
-        row.appendChild(l); row.appendChild(sparkline(c.history, 70, 26));
-        row.addEventListener("click", function(){ st.sel = c.id; st.armed = false; st.err = ""; render(); }); b.appendChild(row); });
-      var c = st.sel ? co(st.sel) : null;
-      if(c){
-        var box = h("div"); box.style.cssText = "margin-top:10px;padding-top:10px;border-top:1px solid #333"; b.appendChild(box);
-        box.appendChild(h("p","",c.name+" ("+c.sector+")")); var bl = h("p","",c.blurb); bl.style.cssText = "font-size:12px;opacity:.75"; box.appendChild(bl);
-        box.appendChild(sparkline(c.history, 300, 70));
-        var own = h("p","","You own "+c.shares+" share"+(c.shares === 1 ? "" : "s")+(c.shares ? " worth "+money(c.shares*c.price)+", you paid "+money(c.cost) : "")); box.appendChild(own);
-        var tabs = h("div"); tabs.style.cssText = "display:flex;gap:8px;margin:8px 0"; ["buy","sell"].forEach(function(md){ var t = h("button","fwbtn"+(st.mode === md ? " red" : ""), md === "buy" ? "BUY" : "SELL"); t.type = "button"; t.style.flex = "1"; t.addEventListener("click", function(){ st.mode = md; st.qty = 1; st.armed = false; st.err = ""; render(); }); tabs.appendChild(t); }); box.appendChild(tabs);
-        var qs = h("div"); qs.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"; var opts = [1, 5, 10, 25]; if(st.mode === "sell" && c.shares > 0) opts.push("ALL");
-        opts.forEach(function(q){ var n = q === "ALL" ? c.shares : q, t = h("button","fwbtn"+(st.qty === n ? " red" : ""), String(q)); t.type = "button"; t.style.cssText = "flex:1;min-width:52px"; t.addEventListener("click", function(){ st.qty = n; st.armed = false; render(); }); qs.appendChild(t); }); box.appendChild(qs);
-        var n = st.qty, gross = n*c.price, fee = Math.ceil(gross*m.fee_bps/10000), act = h("button","fwbtn red"); act.type = "button"; act.style.width = "100%";
-        var bad = st.mode === "buy" ? (n*c.price > m.cash ? "Not enough BUZZ CASH." : n*c.price > left ? "Over today's buying limit." : "") : (n > c.shares ? "You don't own that many." : "");
-        act.disabled = st.busy || !!bad || n < 1;
-        act.textContent = st.busy ? "Working..." : bad ? bad : (st.armed ? "Tap again to confirm: " : "") + (st.mode === "buy" ? "Buy "+n+" for "+money(gross) : "Sell "+n+" for "+money(gross - fee)+" after fee");
-        act.addEventListener("click", function(){
-          if(st.busy || bad) return; if(!st.armed){ st.armed = true; render(); setTimeout(function(){ if(st.armed && !st.busy){ st.armed = false; render(); } }, 5000); return; }
-          var sig = st.mode+c.id+n; if(sig !== st.keySig){ st.key = newKey(); st.keySig = sig; }   /* same key on a retry = never charged twice */
-          st.busy = true; st.err = ""; render();
-          dbRpc(st.mode === "buy" ? "fw_invest_buy" : "fw_invest_sell", st.mode === "buy" ? {p_company:c.id, p_shares:n, p_max_price:c.price, p_key:st.key} : {p_company:c.id, p_shares:n, p_min_price:c.price, p_key:st.key})
-          .then(function(m2){ apply(m2); st.busy = false; st.armed = false; st.key = null; st.keySig = ""; var c2 = co(c.id); if(st.mode === "sell" && c2 && n > c2.shares) st.qty = Math.max(1, c2.shares); st.err = st.mode === "buy" ? "Bought "+n+" "+c.ticker+"." : "Sold "+n+" "+c.ticker+"."; render(); })
-          .catch(function(e){ st.busy = false; st.armed = false; st.err = errMsg(e); if(SERVER_NO.test(String(e && e.message || e)) || /price_moved|daily_limit|not_enough_shares|no_company/.test(String(e && e.message || e))){ st.key = null; st.keySig = ""; } if(/price_moved/.test(String(e && e.message || e))) load(); else render(); });
-        });
-        box.appendChild(act);
-      }
-      if(st.err){ var em = h("p","",st.err); em.style.color = /^(Bought|Sold)/.test(st.err) ? "#2fbf6f" : "#ff7a88"; b.appendChild(em); }
-      closeBtn(s, b);
-    }
-    render(); load();
-  });
-}
-
 function trainingPanel(s){
   infoPanel(s, "BUZZ TRAINING CENTRE", ["Where future superstars will be developed and where managers will take on challenges.", "Training sessions and manager challenges open in a later update."]);
 }
@@ -1323,7 +1244,8 @@ function interact(s){
   if(s.car && s.car.driving){ exitCar(s); return; }
   if(carNear(s)){ enterCar(s); return; }
   var sp = C.nearestSpot(s.p.x, s.p.z); if(!sp || !sp.interact) return;
-  if(sp.id==="motors") return motorsPanel(s); if(sp.id==="fashion") return fashionPanel(s); if(sp.id==="hq") return hqPanel(s); if(sp.id==="arena") return arenaPanel(s); if(sp.id==="training") return trainingPanel(s); if(sp.id==="invest") return investPanel(s);
+  if(sp.id==="motors") return motorsPanel(s); if(sp.id==="fashion") return fashionPanel(s); if(sp.id==="hq") return hqPanel(s); if(sp.id==="arena") return arenaPanel(s); if(sp.id==="training") return trainingPanel(s);
+  if((sp.id === "estate" || sp.id === "home_exit" || sp.id.indexOf("house_") === 0) && window.FWHousing){ closePanel(s); return window.FWHousing.interact(sp, s); }
   if(sp.id === "stop_outlet") return motorsPanel(s);
   if(sp.id.indexOf("stop_")===0 && window.FWJourney){ closePanel(s); return window.FWJourney.interact(sp, s); }
   if(sp.id.indexOf("trip_")===0 && window.FWTravel){ closePanel(s); return window.FWTravel.interact(sp, s); }
@@ -1348,7 +1270,7 @@ function drawMap(s){
   W.roads.forEach(function(r){ x.fillRect(ox+r.x0*S, oy+r.z0*S, (r.x1-r.x0)*S, (r.z1-r.z0)*S); });
   x.strokeStyle = "#3a3d45"; W.segs.forEach(function(sg){ x.lineWidth = sg.w*S; x.beginPath(); x.moveTo(ox+sg.ax*S, oy+sg.az*S); x.lineTo(ox+sg.bx*S, oy+sg.bz*S); x.stroke(); });
   x.fillStyle = "#cfc8b8"; x.beginPath(); x.arc(ox,oy,W.plazaR*S,0,7); x.fill(); x.strokeStyle = "#3a3d45"; x.lineWidth = 5*S; x.beginPath(); x.arc(ox,oy,22.5*S,0,7); x.stroke(); x.fillStyle = "#4fc3f7"; x.beginPath(); x.arc(ox,oy,8*S,0,7); x.fill();
-  W.boxes.forEach(function(b){ if(b.id==="bench"||b.id==="car") return; x.fillStyle = b.id==="house" ? "#8a8a95" : "#E01B32"; x.fillRect(ox+b.x0*S, oy+b.z0*S, b.w*S, b.d*S); });
+  W.boxes.forEach(function(b){ if(b.id==="bench"||b.id==="car") return; x.fillStyle = b.id==="house" || b.id==="villa" ? "#8a8a95" : b.id==="sea" ? "#2a8fd0" : "#E01B32"; x.fillRect(ox+b.x0*S, oy+b.z0*S, b.w*S, b.d*S); });
   x.fillStyle = "#ffffff"; W.parking.forEach(function(b){ x.fillRect(ox+b.x*S-1.5, oy+b.z*S-1.5, 3, 3); });
   x.fillStyle = "#EDBA3E"; W.spots.forEach(function(sp){ if(sp.interact){ x.beginPath(); x.arc(ox+sp.x*S, oy+sp.z*S, 2.6, 0, 7); x.fill(); } });
   if(s.net){ x.fillStyle = "#7bc4ff"; for(var rid in s.net.remotes){ var rm = s.net.remotes[rid]; x.beginPath(); x.arc(ox+rm.x*S, oy+rm.z*S, 3, 0, 7); x.fill(); if(rm.cm && !rm.drv){ x.fillRect(ox+rm.cx*S-2, oy+rm.cz*S-2, 4, 4); } } }
@@ -1399,6 +1321,8 @@ var _pm = window.renderPromoter;
 if(typeof _pm==="function") window.renderPromoter = function(){ _pm.apply(this, arguments); var r = document.getElementById("pm-root"); if(!r || !r.children.length || document.getElementById("pm-fw-link")) return;
   var b = h("div"); b.id = "pm-fw-link"; b.style.cssText = "padding:12px;border-radius:10px;margin:10px 0;background:#0c2a14;border:1px solid #1f8a3b;font-size:14px"; b.appendChild(h("b","","WRESTLING BUZZ FREE WORLD: ")); b.appendChild(document.createTextNode("walk around Buzz City with your manager. "));
   var a = h("a","","Enter Free World"); a.href = "#freeworld"; a.style.cssText = "display:inline-block;margin-top:6px;padding:9px 16px;border-radius:10px;background:#E01B32;color:#fff;font-weight:800;text-decoration:none"; b.appendChild(a); r.insertBefore(b, r.firstChild); };
+window.FWHost = {panel:panel, closePanel:closePanel, miniView:miniView, rpc:dbRpc, setCash:setCash, signedIn:signedIn, where:showWhere, clearRemotes:clearRemotes, addRemote:addRemote,
+  netLive:function(s){ return !!(s.net && s.net.live && s.net.room); }, zoneSend:function(s, msg){ try{ s.net.room.send("zone", msg); }catch(e){} }};
 window.FreeWorld = {version:VERSION, enter:enter, exit:exit};
 if((location.hash||"")==="#freeworld") enter();
 })();
