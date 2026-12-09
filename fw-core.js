@@ -130,6 +130,9 @@ WORLD.towns.forEach(function(t){
     b.x0 = b.x-b.w/2; b.x1 = b.x+b.w/2; b.z0 = b.z-b.d/2; b.z1 = b.z+b.d/2; WORLD.boxes.push(b);
   });
 });
+/* Phase 18: the Buzz Business Center (businesses are bought and collected here) */
+(function(){ var bc = {id:"bizcenter", x:-72, z:18, w:14, d:10}; bc.x0 = -79; bc.x1 = -65; bc.z0 = 13; bc.z1 = 23; WORLD.boxes.push(bc);
+  WORLD.spots.push({id:"bizcenter", name:"BUZZ BUSINESS CENTER", x:-72, z:11.4, r:4.6, interact:true, label:"ENTER BUSINESS CENTER"}); })();
 /* Phase 16: housing. The Real Estate Office, four residential districts (6 plots each) and the interior sizes.
    Plot ids (mansion-1 ... tropical-6) are the same ones the database knows. Everything is fixed numbers, so the server and the game agree. */
 WORLD.housing = (function(){
