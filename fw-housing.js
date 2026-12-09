@@ -22,6 +22,7 @@ function canvasTex(w, hh, draw){ var cv = document.createElement("canvas"); cv.w
 function dispose(o){ o.traverse(function(c){ if(c.material && c.material.map && !c.material.userData.keep){ c.material.map.dispose(); c.material.dispose(); } }); }
 
 /* ---------- plot data (names, owners) ---------- */
+function snd(n){ try{ if(window.FWSound) window.FWSound.play(n); }catch(e){} }
 function lotName(L){ return H.TYPES[L.type].name+" "+L.n; }
 function priceOf(type){ if(CAT) for(var i = 0; i < CAT.types.length; i++) if(CAT.types[i].id === type) return CAT.types[i].price; return null; }
 function stateOf(id){ return STATE[id] || null; }
@@ -318,7 +319,7 @@ function doEnter(lotId, m){
   apply(it.world); S.scene = sc; var sp = it.world.spawn;
   S.p.x = sp.x; S.p.z = sp.z; S.p.rot = Math.PI; S.p.vx = 0; S.p.vz = 0; S.p.speed = 0; S.yaw = 0; S.camPos.set(sp.x, 5, sp.z + 8); S.dist = Math.min(S.dist, 9); S.pitch = Math.max(S.pitch, 0.5); S.spotId = null;
   if(S.net) S.net.lastSent = null; if(m && m.players) m.players.forEach(function(r){ if(r[0] !== m.id) X.addRemote(S, r); });
-  var st = STATE[lotId]; X.where(S, (st && st.mine ? "YOUR " : st ? String(st.owner).toUpperCase()+"'S " : "")+H.TYPES[L.type].name.toUpperCase()); flash(); fetchDecor(lotId);
+  var st = STATE[lotId]; X.where(S, (st && st.mine ? "YOUR " : st ? String(st.owner).toUpperCase()+"'S " : "")+H.TYPES[L.type].name.toUpperCase()); flash(); snd("door"); fetchDecor(lotId);
 }
 function fetchDecor(lot){
   if(!X.signedIn()) return;
@@ -335,7 +336,7 @@ function doExit(m){
   var x = m && m.x != null ? m.x : L.out.x, z = m && m.z != null ? m.z : L.out.z;
   S.p.x = x; S.p.z = z; S.p.rot = L.f > 0 ? 0 : Math.PI; S.p.vx = 0; S.p.vz = 0; S.p.speed = 0; S.yaw = S.p.rot + Math.PI; S.camPos.set(x, 6, z - L.f*10); S.dist = a.home.dist; S.pitch = a.home.pitch; S.spotId = null;
   disposeGroup(a.group); inside = null; if(S.net) S.net.lastSent = null; if(m && m.players) m.players.forEach(function(r){ if(r[0] !== m.id) X.addRemote(S, r); });
-  X.where(S, "BACK OUTSIDE"); flash(); stream();
+  X.where(S, "BACK OUTSIDE"); flash(); snd("door"); stream();
 }
 function clearPending(){ if(pending){ clearTimeout(pending.t); pending = null; } }
 function requestEnter(L){
@@ -355,7 +356,7 @@ function onZone(s, m){
   if(m.zone && String(m.zone).indexOf("h:") === 0) doEnter(String(m.zone).slice(2), m); else if(inside) doExit(m);
 }
 function onZoneNo(why){
-  clearPending(); if(!S) return;
+  clearPending(); if(!S) return; snd("error");
   X.where(S, why === "kicked" ? "THE OWNER CLOSED THIS HOUSE" : why === "private" ? "THIS HOUSE IS PRIVATE" : why === "not_owned" ? "NOBODY OWNS THIS HOUSE YET" : why === "driving" ? "PARK YOUR CAR FIRST" : why === "far" ? "WALK UP TO THE FRONT DOOR" : why === "invalid" ? "NO SUCH HOUSE" : "COULDN'T ENTER, TRY AGAIN");
 }
 
@@ -392,8 +393,8 @@ function officePanel(){
       buy.addEventListener("click", function(){
         if(!sel.confirm){ sel.confirm = true; draw(); return; }
         sel.busy = true; sel.msg = "Processing..."; sel.ok = false; draw(); var lot = sel.lot;
-        X.rpc("fw_property_buy", {p_lot:lot}).then(function(r){ X.setCash(S, r.balance); sel.msg = "Purchased! "+lotName(H.byId[lot])+" is yours."; sel.ok = true; sel.lot = null; MINE = []; })
-          .catch(function(e){ sel.msg = nice(e); sel.ok = false; }).then(function(){ sel.busy = false; sel.confirm = false; return loadCatalog(); }).then(function(){ if(document.getElementById("fw-panel")) draw(); });
+        X.rpc("fw_property_buy", {p_lot:lot}).then(function(r){ X.setCash(S, r.balance); sel.msg = "Purchased! "+lotName(H.byId[lot])+" is yours."; sel.ok = true; snd("buy"); sel.lot = null; MINE = []; })
+          .catch(function(e){ sel.msg = nice(e); sel.ok = false; snd("error"); }).then(function(){ sel.busy = false; sel.confirm = false; return loadCatalog(); }).then(function(){ if(document.getElementById("fw-panel")) draw(); });
       }); body.appendChild(buy);
       if(sel.msg) tell(body, sel.msg, sel.ok ? "#7be39b" : "#EDBA3E");
       if(mine){ var go = h("button", "fwbtn", "Take me to "+lotName(mine)); go.type = "button"; go.addEventListener("click", function(){ navTo(mine); }); body.appendChild(go); }
@@ -452,8 +453,8 @@ function housingPanel(tab){
           var bt = h("button", "fwbtn"+(arm === key ? " red" : ""), lbl); bt.type = "button"; bt.disabled = here || ((DBAL || 0) < it.price && arm !== key);
           bt.addEventListener("click", function(){
             if(arm !== key){ arm = key; draw(); return; } arm = ""; note = "Processing...";
-            X.rpc("fw_decor_set", {p_lot:lot, p_slot:slot, p_item:it.id}).then(function(r){ DECOR[lot] = r.decor || {}; DBAL = r.balance; X.setCash(S, r.balance); rebuild(); if(X.netLive(S)) X.zoneSend(S, {op:"decor"}); note = it.name+" placed."; })
-              .catch(function(e){ note = niceDecor(e); }).then(function(){ draw(); }); }); card.appendChild(bt); });
+            X.rpc("fw_decor_set", {p_lot:lot, p_slot:slot, p_item:it.id}).then(function(r){ DECOR[lot] = r.decor || {}; DBAL = r.balance; X.setCash(S, r.balance); rebuild(); if(X.netLive(S)) X.zoneSend(S, {op:"decor"}); note = it.name+" placed."; snd("buy"); })
+              .catch(function(e){ note = niceDecor(e); snd("error"); }).then(function(){ draw(); }); }); card.appendChild(bt); });
         if(cur){ var rm = h("button", "fwbtn", "Remove (no refund)"); rm.type = "button"; rm.addEventListener("click", function(){ X.rpc("fw_decor_set", {p_lot:lot, p_slot:slot, p_item:null}).then(function(r){ DECOR[lot] = r.decor || {}; rebuild(); if(X.netLive(S)) X.zoneSend(S, {op:"decor"}); note = "Removed."; }).catch(function(e){ note = niceDecor(e); }).then(function(){ draw(); }); }); card.appendChild(rm); }
         body.appendChild(card); })(dk+"-"+i); }
     }
@@ -503,5 +504,5 @@ function stop(){
   if(window.FWTravel && travelAbroad){ window.FWTravel.abroad = travelAbroad; travelAbroad = null; }
   clearPending(); officeNpc = null; DCFG = null; DECOR = {}; Object.keys(built).forEach(dropLot); if(inside){ disposeGroup(inside.group); } inside = null; S = null;
 }
-window.FWHousing = {version:"phase-16", start:start, frame:frame, stop:stop, interact:interact, onZone:onZone, onDecor:onDecor, places:places, onZoneNo:onZoneNo, isInside:function(){ return !!inside; }, exteriorPos:function(){ return inside ? H.byId[inside.lot].out : null; }, _interior:function(t, d){ return interior(t, d); }, _ext:function(t){ return ext(t); }};
+window.FWHousing = {version:"phase-16", start:start, frame:frame, stop:stop, interact:interact, onZone:onZone, onDecor:onDecor, places:places, onZoneNo:onZoneNo, isInside:function(){ return !!inside; }, insideType:function(){ return inside ? H.byId[inside.lot].type : null; }, exteriorPos:function(){ return inside ? H.byId[inside.lot].out : null; }, _interior:function(t, d){ return interior(t, d); }, _ext:function(t){ return ext(t); }};
 })();
