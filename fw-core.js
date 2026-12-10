@@ -148,28 +148,32 @@ WORLD.shops = (function(){
    Plot ids (mansion-1 ... tropical-6) are the same ones the database knows. Everything is fixed numbers, so the server and the game agree. */
 WORLD.housing = (function(){
   var TYPES = {
-    mansion:  {name:"Mega Mansion",   district:"LUXURY HILLS",       w:24, d:16, h:9,  int:{w:36, d:28}},
+    mansion:  {name:"Mega Mansion",   district:"LUXURY HILLS",       w:40, d:26, h:16, int:{w:60, d:40}},   /* a gated estate: 64 m wide, from the road to the back wall about 72 m deep */
     beach:    {name:"Beach House",    district:"BUZZ BEACH",         w:18, d:14, h:7,  int:{w:30, d:22}},
     penthouse:{name:"Penthouse",      district:"SKYLINE BUSINESS",   w:16, d:16, h:46, int:{w:34, d:24}},
     tropical: {name:"Tropical House", district:"PALM BAY",           w:16, d:14, h:7,  int:{w:30, d:24}}
   };
   var lots = [], byId = {}, i;
   function add(type, n, x, z, f){ var T = TYPES[type], L = {id:type+"-"+n, type:type, n:n, x:x, z:z, w:T.w, d:T.d, f:f};
-    L.door = {x:x, z:z + f*(T.d/2 + 1.6)}; L.out = {x:x, z:z + f*(T.d/2 + 2.8)}; lots.push(L); byId[L.id] = L;
+    L.door = {x:x, z:z + f*(T.d/2 + 1.6)}; L.out = {x:x, z:z + f*(T.d/2 + 2.8)}; L.outer = f*35; lots.push(L); byId[L.id] = L;
     var b = {id:"villa", x:x, z:z, w:T.w, d:T.d}; b.x0 = x-T.w/2; b.x1 = x+T.w/2; b.z0 = z-T.d/2; b.z1 = z+T.d/2; WORLD.boxes.push(b);
+    if(type === "mansion"){
+      var wb = function(lx0, lx1, lz0, lz1){ var za = z + f*lz0, zb = z + f*lz1, bb = {id:"wall", x:x + (lx0+lx1)/2, z:(za+zb)/2, w:lx1-lx0, d:Math.abs(zb-za)}; bb.x0 = x+lx0; bb.x1 = x+lx1; bb.z0 = Math.min(za, zb); bb.z1 = Math.max(za, zb); WORLD.boxes.push(bb); };
+      wb(-32, -4.5, 34.7, 35.3); wb(4.5, 32, 34.7, 35.3); wb(-31.6, -31, -36.6, 35.3); wb(31, 31.6, -36.6, 35.3); wb(-31.6, 31.6, -36.6, -36);
+    }
     WORLD.spots.push({id:"house_"+L.id, name:T.name.toUpperCase(), x:L.door.x, z:L.door.z, r:3.4, interact:true, label:"ENTER HOUSE", lot:L.id}); }
-  for(i = 0; i < 6; i++){ add("mansion",  i+1, 345 + Math.floor(i/2)*44, i%2 ? -281 : -319, i%2 ? -1 : 1); }
+  for(i = 0; i < 6; i++){ add("mansion",  i+1, 340 + Math.floor(i/2)*64, i%2 ? -256 : -344, i%2 ? -1 : 1); }
   for(i = 0; i < 6; i++){ add("beach",    i+1, -340 - Math.floor(i/2)*36, i%2 ? -284 : -316, i%2 ? -1 : 1); }
   for(i = 0; i < 6; i++){ add("penthouse",i+1, 70 + i*34, 325, -1); }
   for(i = 0; i < 6; i++){ add("tropical", i+1, -70 - i*34, 322, -1); }
-  WORLD.segs.push({ax:300, az:-300, bx:480, bz:-300, w:10}, {ax:-300, az:-300, bx:-450, bz:-300, w:10});   /* private roads into the two cul-de-sac districts */
+  WORLD.segs.push({ax:300, az:-300, bx:510, bz:-300, w:10}, {ax:-300, az:-300, bx:-450, bz:-300, w:10});   /* private roads into the two cul-de-sac districts */
   [{x0:-500, x1:-306, z0:-420, z1:-340}, {x0:-500, x1:-306, z0:-260, z1:-180}].forEach(function(r){   /* the sea beside Buzz Beach: you cannot walk into it */
     WORLD.boxes.push({id:"sea", x:(r.x0+r.x1)/2, z:(r.z0+r.z1)/2, w:r.x1-r.x0, d:r.z1-r.z0, x0:r.x0, x1:r.x1, z0:r.z0, z1:r.z1}); });
   var office = {id:"estate", x:-72, z:-18, w:14, d:10}; office.x0 = -79; office.x1 = -65; office.z0 = -23; office.z1 = -13; WORLD.boxes.push(office);
   WORLD.spots.push({id:"estate", name:"BUZZ REAL ESTATE", x:-72, z:-11.4, r:4.6, interact:true, label:"ENTER REAL ESTATE OFFICE"});
   function spawnOf(type){ var I = TYPES[type].int; return {x:0, z:I.d/2 - 2.6}; }
   return {TYPES:TYPES, lots:lots, byId:byId, office:office, spawnOf:spawnOf,
-    districts:[{type:"mansion", x:400, z:-300}, {type:"beach", x:-390, z:-300}, {type:"penthouse", x:155, z:325}, {type:"tropical", x:-155, z:322}]};
+    districts:[{type:"mansion", x:404, z:-300}, {type:"beach", x:-390, z:-300}, {type:"penthouse", x:155, z:325}, {type:"tropical", x:-155, z:322}]};
 })();
 WORLD.plazaR = 25;   /* the paving out to 20 m, then the road that circles it */
 /* approved places where your car can be parked and spawned (rot = direction the car faces) */
