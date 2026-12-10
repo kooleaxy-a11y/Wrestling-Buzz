@@ -1293,7 +1293,7 @@ function drawMap(s){
   W.roads.forEach(function(r){ x.fillRect(ox+r.x0*S, oy+r.z0*S, (r.x1-r.x0)*S, (r.z1-r.z0)*S); });
   x.strokeStyle = "#3a3d45"; W.segs.forEach(function(sg){ x.lineWidth = sg.w*S; x.beginPath(); x.moveTo(ox+sg.ax*S, oy+sg.az*S); x.lineTo(ox+sg.bx*S, oy+sg.bz*S); x.stroke(); });
   x.fillStyle = "#cfc8b8"; x.beginPath(); x.arc(ox,oy,W.plazaR*S,0,7); x.fill(); x.strokeStyle = "#3a3d45"; x.lineWidth = 5*S; x.beginPath(); x.arc(ox,oy,22.5*S,0,7); x.stroke(); x.fillStyle = "#4fc3f7"; x.beginPath(); x.arc(ox,oy,8*S,0,7); x.fill();
-  W.boxes.forEach(function(b){ if(b.id==="bench"||b.id==="car") return; x.fillStyle = b.id==="house" || b.id==="villa" ? "#8a8a95" : b.id==="sea" ? "#2a8fd0" : "#E01B32"; x.fillRect(ox+b.x0*S, oy+b.z0*S, b.w*S, b.d*S); });
+  W.boxes.forEach(function(b){ if(b.id==="bench"||b.id==="car") return; x.fillStyle = b.id==="house" || b.id==="villa" || b.id==="wall" ? "#8a8a95" : b.id==="sea" ? "#2a8fd0" : "#E01B32"; x.fillRect(ox+b.x0*S, oy+b.z0*S, b.w*S, b.d*S); });
   x.fillStyle = "#ffffff"; W.parking.forEach(function(b){ x.fillRect(ox+b.x*S-1.5, oy+b.z*S-1.5, 3, 3); });
   x.fillStyle = "#EDBA3E"; W.spots.forEach(function(sp){ if(sp.interact){ x.beginPath(); x.arc(ox+sp.x*S, oy+sp.z*S, 2.6, 0, 7); x.fill(); } });
   if(s.net){ x.fillStyle = "#7bc4ff"; for(var rid in s.net.remotes){ var rm = s.net.remotes[rid]; x.beginPath(); x.arc(ox+rm.x*S, oy+rm.z*S, 3, 0, 7); x.fill(); if(rm.cm && !rm.drv){ x.fillRect(ox+rm.cx*S-2, oy+rm.cz*S-2, 4, 4); } } }
