@@ -462,6 +462,9 @@ details.mod summary{cursor:pointer;font-weight:600}
 .pmbadge{display:inline-block;justify-self:start;font-size:10px;font-weight:800;letter-spacing:.08em;border-radius:5px;padding:3px 7px}
 .pmbadge.wwe{background:var(--pm-red);color:#fff}
 .pmbadge.orig{border:1px solid var(--gold);color:var(--gold)}
+.pmbadge.legend{background:#EDBA3E;color:#111}
+.pmcard.legend{border-color:#EDBA3E;box-shadow:0 0 14px rgba(237,186,62,.3)}
+.pmcard.legend .pmcb .btn{width:100%;margin-top:6px}
 .pmport{position:relative;aspect-ratio:4/5;background:#0B0305;overflow:hidden}
 .pmport img{width:100%;height:100%;object-fit:cover;object-position:50% 12%;display:block}
 .pmport.ph{display:flex;align-items:center;justify-content:center;background:linear-gradient(155deg,#3A0D16 0%,#0B0305 55%),#000}
@@ -4795,12 +4798,12 @@ function pmErrText(code){
     roster_full:"Your roster is full. The limit is 20 superstars. Release someone to make space.", insufficient_funds:"You don't have enough BUZZ CASH for this.",
     not_found:"That contract couldn't be found.", promoter_locked:"Promoter Mode opens on December 21, 2026.", starters_claimed:"You already chose your starters.", bad_starters:"Choose exactly 5 available superstars.", already_ran:"This week's show has already been run.", bad_card:"That card isn't valid. Use 1 to 3 matches with superstars under contract, each used once.", bad_title:"Choose a title name of 3 to 30 characters that you haven't used.", title_limit:"You can have up to 4 titles.", rivalry_limit:"You can have up to 5 active rivalries.", bad_rivalry:"Pick two different superstars who don't already have a rivalry.", bad_story:"Keep the storyline to 140 characters.", already_claimed:"You already claimed today's bonus. Come back tomorrow.", not_expiring:"A contract can only be renewed in its last 7 days.", setup:"Promoter Mode isn't set up on the server yet. An admin needs to run supabase-promoter.sql."
   };
-  m.injured = "One of your superstars is injured. Heal them in My Roster or choose someone else."; m.not_injured = "That superstar isn't injured."; m.ppv_closed = "The PPV isn't open right now."; m.bad_code = "That referral code isn't valid."; m.own_code = "You can't use your own code."; m.already_redeemed = "You've already used a referral code."; return m[code] || "Something went wrong. Please try again.";
+  m.two_legends = "Only one Legend can be in a match. Put a Legend against a normal superstar."; m.not_owned = "You don't own this Legend yet. Unlock it in BUZZ LEGENDS first."; m.no_legend = "That Legend isn't available."; m.injured = "One of your superstars is injured. Heal them in My Roster or choose someone else."; m.not_injured = "That superstar isn't injured."; m.ppv_closed = "The PPV isn't open right now."; m.bad_code = "That referral code isn't valid."; m.own_code = "You can't use your own code."; m.already_redeemed = "You've already used a referral code."; return m[code] || "Something went wrong. Please try again.";
 }
 function pmCode(text){
   var t = String(text||"");
   if(/PGRST202|Could not find the function|42P01|does not exist/i.test(t)) return "setup";
-  var codes = ["ppv_closed","bad_code","own_code","already_redeemed","not_injured","injured","not_signed_in","bad_name","bad_request","no_promotion","unavailable","already_signed","roster_full","insufficient_funds","not_found","not_expiring","promoter_locked","starters_claimed","bad_starters","already_claimed","already_ran","bad_card","bad_title","title_limit","rivalry_limit","bad_rivalry","bad_story"];
+  var codes = ["two_legends","not_owned","no_legend","ppv_closed","bad_code","own_code","already_redeemed","not_injured","injured","not_signed_in","bad_name","bad_request","no_promotion","unavailable","already_signed","roster_full","insufficient_funds","not_found","not_expiring","promoter_locked","starters_claimed","bad_starters","already_claimed","already_ran","bad_card","bad_title","title_limit","rivalry_limit","bad_rivalry","bad_story"];
   for(var i=0;i<codes.length;i++){ if(t.indexOf(codes[i])>=0) return codes[i]; }
   if(/JWT|401/.test(t)) return "not_signed_in";
   return "error";
@@ -4843,10 +4846,24 @@ function pmSub(){
 function pmSignedIds(){ var o = {}; (PM.roster||[]).forEach(function(r){ o[r.superstar_id] = true; }); return o; }
 
 /* ---------------- loading ---------------- */
+/* Legends the player owns (unlocked in BUZZ LEGENDS). They sign for free and have their own roster slots. */
+function pmLegendArt(u){ if(!u) return ""; return /^(https?:|data:)/.test(u) ? u : location.origin+"/"+String(u).replace(/^\//,""); }
+function pmLegendStar(lg){ return {id:"legend-"+lg.id, name:lg.name, category:"legend", image_url:pmLegendArt(lg.art_url), overall:99, rarity:lg.rarity}; }
+function pmLegendsLoad(){
+  return fetch(SUPABASE_URL+"/rest/v1/rpc/legends_public", {method:"POST", headers:{"apikey":SUPABASE_KEY, "Content-Type":"application/json"}, body:"{}"})
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(pub){
+      if(!pub || !pub.legends) return [];
+      return pmRpc("legends_me").then(function(me){
+        var own = {}; ((me && me.owned) || []).forEach(function(o){ own[String(o.legend_id)] = true; });
+        return pub.legends.filter(function(l){ return own[String(l.id)]; });
+      });
+    }).catch(function(){ return []; });
+}
 function pmLoad(){
   PM.busy = true;
-  return Promise.all([pmFetchStars(), pmRpc("promoter_state"), pmRpc("promoter_roster")])
-    .then(function(r){ PM.stars = r[0]; PM.state = r[1]; PM.roster = r[2] || []; })
+  return Promise.all([pmFetchStars(), pmRpc("promoter_state"), pmRpc("promoter_roster"), pmLegendsLoad()])
+    .then(function(r){ PM.stars = r[0]; PM.state = r[1]; PM.roster = r[2] || []; PM.legends = r[3] || []; })
     .then(function(){ PM.busy = false; }, function(e){ PM.busy = false; throw e; });
 }
 function pmReloadMoney(){
@@ -4967,7 +4984,7 @@ function pmSel(opts, ph){
   var s = document.createElement("select"), o = document.createElement("option"); o.value = ""; o.textContent = ph; s.appendChild(o);
   opts.forEach(function(x){ var e = document.createElement("option"); e.value = x[0]; e.textContent = x[1]; s.appendChild(e); }); return s;
 }
-function pmPerformers(){ return (PM.roster||[]).filter(function(r){ return r.status!=="expired" && !r.injured; }).map(function(r){ var tag = (r.mood==="tired"||r.mood==="exhausted") ? ", "+r.mood+" "+r.rating_mod : (r.mood==="fired_up" ? ", fired up +"+r.rating_mod : ""); return [r.superstar_id, r.name+" (OVR "+r.overall+tag+")", r.name]; }); }
+function pmPerformers(){ return (PM.roster||[]).filter(function(r){ return r.status!=="expired" && !r.injured; }).map(function(r){ var tag = (r.mood==="tired"||r.mood==="exhausted") ? ", "+r.mood+" "+r.rating_mod : (r.mood==="fired_up" ? ", fired up +"+r.rating_mod : ""); return [r.superstar_id, (r.category==="legend" ? "\u2605 " : "")+r.name+" (OVR "+r.overall+tag+")", r.name]; }); }
 function pmWithBook(body, fn){
   if(!PM.book){ body.appendChild(el("p","pmloading","Loading...")); pmRpc("promoter_booking").then(function(b){ PM.book = b; renderPromoter(); }).catch(function(e){ body.innerHTML = ""; body.appendChild(pmMessage("Couldn't load this page", pmErrText(e.code))); }); return; }
   fn(PM.book);
@@ -5008,6 +5025,7 @@ function pmBook(body){ pmWithBook(body, function(bk){
 
   var perf = pmPerformers(), slots = [], msg = el("p","pmmsg",""), nameOf = {}; perf.forEach(function(x){ nameOf[x[0]] = x[2]; });
   if(perf.length<2) p.appendChild(el("p","hint","You need at least 2 superstars under contract to book a match."));
+  var lgIds = {}; (PM.roster||[]).forEach(function(r){ if(r.category==="legend") lgIds[r.superstar_id] = 1; });
   for(var i=0;i<(ppvMode?4:3);i++){ (function(i){
     var c = el("div","pmslot"); c.appendChild(el("h3","pmh3","Match "+(i+1)));
     var a = pmSel(perf,"Superstar A"), b = pmSel(perf,"Superstar B"), wn = pmSel([],"Winner"), ti = pmSel(bk.titles.map(function(t){ return [String(t.id), t.name+(t.champion_name?" (champ: "+t.champion_name+")":" (vacant)")]; }),"No title on the line"), hint = el("p","hint","");
@@ -5016,18 +5034,20 @@ function pmBook(body){ pmWithBook(body, function(bk){
       [a.value,b.value].forEach(function(v){ if(v){ var e = document.createElement("option"); e.value = v; e.textContent = nameOf[v]+" wins"; wn.appendChild(e); } });
       wn.value = (keep===a.value||keep===b.value) ? keep : "";
       var rv = bk.rivalries.filter(function(x){ return (x.a_id===a.value&&x.b_id===b.value)||(x.a_id===b.value&&x.b_id===a.value); })[0];
-      hint.textContent = rv ? "Rivalry match! Heat "+rv.heat+"/100 boosts the rating." : "";
+      hint.textContent = (lgIds[a.value] && lgIds[b.value]) ? "Only one Legend can be in a match." : (rv ? "Rivalry match! Heat "+rv.heat+"/100 boosts the rating." : "");
     }
     a.onchange = upd; b.onchange = upd; [a,b,wn,ti,hint].forEach(function(x){ c.appendChild(x); }); p.appendChild(c); slots.push({a:a,b:b,wn:wn,ti:ti});
   })(i); }
   var go = el("button","btn", ppvMode ? "RUN THE PPV" : "RUN THE SHOW"); go.disabled = perf.length<2;
   go.onclick = function(){
-    var ms = [], used = {}, bad = false;
+    var ms = [], used = {}, bad = false, twoL = false;
     slots.forEach(function(s){
       if(!s.a.value && !s.b.value) return;
+      if(lgIds[s.a.value] && lgIds[s.b.value]){ twoL = true; return; }
       if(!s.a.value||!s.b.value||s.a.value===s.b.value||!s.wn.value||used[s.a.value]||used[s.b.value]){ bad = true; return; }
       used[s.a.value] = used[s.b.value] = 1; ms.push({a:s.a.value, b:s.b.value, winner:s.wn.value, title:s.ti.value||null});
     });
+    if(twoL){ msg.textContent = pmErrText("two_legends"); return; }
     if(bad||!ms.length){ msg.textContent = "Complete each match with two different superstars and a winner. A superstar can only appear once."; return; }
     go.disabled = true;
     pmRpc("promoter_run_show", ppvMode ? {p_name:name.value, p_matches:ms, p_ppv:true} : {p_name:name.value, p_matches:ms}).then(function(r){ PM.lastShow = r; PM.book = null; return pmReloadMoney(); }).then(function(){ renderPromoter(); pmCheckAch(); }).catch(function(e){ go.disabled = false; msg.textContent = pmErrText(e.code); });
@@ -5069,7 +5089,7 @@ function pmBoardAll(body){
   if(!PM.board){ body.appendChild(el("p","pmloading","Loading...")); pmRpc("promoter_leaderboard").then(function(b){ PM.board = b; renderPromoter(); }).catch(function(e){ body.innerHTML = ""; body.appendChild(pmMessage("Couldn't load the leaderboard", pmErrText(e.code))); }); return; }
   var p = el("div","panel"); p.appendChild(el("h2","","All-time leaderboard"));
   p.appendChild(el("p","lead","Score = total match ratings from your shows + 25 for every title with a champion. Run a show each week to climb."));
-  PM.board.forEach(function(x){ var row = el("div","pmtx"+(x.me?" pmme":"")); row.appendChild(el("span","","#"+x.rank+"  "+x.name+(x.me?" (you)":""))); row.appendChild(el("b","", x.score+" pts \u2022 "+x.shows+" show"+(x.shows===1?"":"s")+" \u2022 avg "+x.avg_rating+" \u2022 "+x.champs+" champ"+(x.champs===1?"":"s"))); p.appendChild(row); });
+  PM.board.forEach(function(x){ var row = el("div","pmtx"+(x.me?" pmme":"")); row.appendChild(el("span","","#"+x.rank+"  "+x.name+(x.legends>0 ? "  \u2605"+x.legends : "")+(x.me?" (you)":""))); row.appendChild(el("b","", x.score+" pts \u2022 "+x.shows+" show"+(x.shows===1?"":"s")+" \u2022 avg "+x.avg_rating+" \u2022 "+x.champs+" champ"+(x.champs===1?"":"s"))); p.appendChild(row); });
   var rf = el("button","mini","Refresh"); rf.onclick = function(){ PM.board = null; renderPromoter(); }; p.appendChild(rf); body.appendChild(p);
 }
 function pmBoardScope(body, sc){
@@ -5081,7 +5101,7 @@ function pmBoardScope(body, sc){
      : "Score = the total match ratings from your "+(wk?"show this week":"shows this month")+" + 25 for every title match. "+(wk?"The week runs Monday to Sunday (Nigeria time).":"A season is one calendar month.")));
   p.appendChild(el("p","hint","Prizes for the top 3: "+d.prizes.map(function(a,i){ return "#"+(i+1)+" "+money(a); }).join("  \u2022  ")+". Claim them in the next "+(wk?"week":"month")+". Ends "+fmtDate(d.ends_at)+"."));
   var mine = null, lbl = wk ? "THIS WEEK" : (pv ? "THIS MONTH'S PPV" : "THIS SEASON");
-  d.rows.forEach(function(x){ if(x.me) mine = x; var row = el("div","pmtx"+(x.me?" pmme":"")); row.appendChild(el("span","","#"+x.rank+"  "+x.name+(x.me?" (you)":""))); row.appendChild(el("b","", x.score+" pts \u2022 "+x.shows+" show"+(x.shows===1?"":"s"))); p.appendChild(row); });
+  d.rows.forEach(function(x){ if(x.me) mine = x; var row = el("div","pmtx"+(x.me?" pmme":"")); row.appendChild(el("span","","#"+x.rank+"  "+x.name+(x.legends>0 ? "  \u2605"+x.legends : "")+(x.me?" (you)":""))); row.appendChild(el("b","", x.score+" pts \u2022 "+x.shows+" show"+(x.shows===1?"":"s"))); p.appendChild(row); });
   if(!d.rows.length) p.appendChild(el("p","hint", pv ? "No PPV shows yet this month. Be the first on the board." : "No shows yet this "+(wk?"week":"season")+". Be the first on the board."));
   else if(!mine) p.appendChild(el("p","hint", pv ? "You haven't run this month's PPV yet." : "You haven't run a show "+(wk?"this week":"this season")+" yet. Run one to get on the board."));
   var acts = el("div","row"), rf = el("button","mini","Refresh"); rf.type = "button"; rf.onclick = function(){ PM.boards[sc] = null; renderPromoter(); }; acts.appendChild(rf);
@@ -5365,7 +5385,7 @@ function pmDash(body){
   body.appendChild(hero);
 
   var grid = el("div","pmstats");
-  [["Signed superstars", st.signed+" / "+st.promotion.roster_limit],["Roster spaces left", String(st.spaces)],["Total roster value", money(st.roster_value)]].forEach(function(x){
+  [["Signed superstars", st.signed+" / "+st.promotion.roster_limit],["Roster spaces left", String(st.spaces)]].concat(st.legends_signed ? [["Legends signed", String(st.legends_signed)]] : [], [["Total roster value", money(st.roster_value)]]).forEach(function(x){
     var c = el("div","pmstat"); c.appendChild(el("b","",x[1])); c.appendChild(el("span","",x[0])); grid.appendChild(c);
   });
   body.appendChild(grid);
@@ -5406,6 +5426,29 @@ function pmStarCard(s){
   c.appendChild(b);
   return c;
 }
+function pmLegendsSection(body){
+  var wrap = el("section","pmsec legend");
+  wrap.appendChild(el("h4","pmsech","\u2605 Your BUZZ LEGENDS"));
+  var have = PM.legends || [];
+  if(!have.length){
+    wrap.appendChild(el("p","hint","Legends sign for free, get their own extra roster slots and have the highest ratings in the game. Unlock one to bring it here."));
+    var a = el("a","btn ghost","See BUZZ LEGENDS"); a.href = "#legends"; wrap.appendChild(a); body.appendChild(wrap); return;
+  }
+  wrap.appendChild(el("p","hint","Free to sign. They don't use your 20 roster spaces and they have the top ratings. Only one Legend per match, and a B 200 salary in weeks you book them."));
+  var g = el("div","pmgrid"), signed = pmSignedIds();
+  have.forEach(function(lg){
+    var s = pmLegendStar(lg), c = el("div","pmcard legend");
+    c.appendChild(portrait(s));
+    var b = el("div","pmcb");
+    b.appendChild(el("span","pmbadge legend","\u2605 LEGEND"));
+    b.appendChild(el("b","pmcn", s.name));
+    var row = el("div","pmrow"); row.appendChild(el("span","pmovr","OVR 99")); row.appendChild(el("b","pmprice","FREE")); b.appendChild(row);
+    var done = !!signed[s.id], btn = el("button","btn", done ? "Signed" : "Sign for free"); btn.type = "button"; btn.disabled = done;
+    btn.addEventListener("click", function(){ pmConfirmLegend(lg, s); });
+    b.appendChild(btn); c.appendChild(b); g.appendChild(c);
+  });
+  wrap.appendChild(g); body.appendChild(wrap);
+}
 function pmMarket(body){
   var top = el("div","pmbar");
   top.appendChild(el("h3","pmh3","Superstar Marketplace"));
@@ -5414,6 +5457,7 @@ function pmMarket(body){
   sel.value = PM.marketSort; sel.addEventListener("change", function(){ PM.marketSort = sel.value; renderPromoter(); });
   top.appendChild(sel); body.appendChild(top);
   body.appendChild(el("p","hint","Your BUZZ CASH: "+money(PM.state.wallet.balance)));
+  pmLegendsSection(body);
   function sortStars(a){
     var l = a.slice();
     var k = PM.marketSort;
@@ -5508,14 +5552,23 @@ function pmConfirmSign(s){
     });
   });
 }
-function pmSigned(s, res){
+function pmConfirmLegend(lg, s){
+  PM.reqId = pmUuid();
+  pmModal("Sign "+s.name+"?", [["Signing price","FREE (already unlocked)"],["Weekly salary", money(200)+" (only when booked)"],["Contract","Permanent"],["Roster space","Extra Legend slot"]], "Confirm signing", function(){
+    return pmRpc("sign_legend", {p_legend:String(lg.id), p_request:PM.reqId}).then(function(res){
+      PM.state = res.state; PM.tx = null;
+      return pmRpc("promoter_roster").then(function(r){ PM.roster = r || []; PM.reqId = null; pmSigned(s, res, true); });
+    });
+  });
+}
+function pmSigned(s, res, legend){
   var old = document.getElementById("pm-modal"); if(old) old.remove();
   var ov = el("div","pmov"); ov.id = "pm-modal";
   var box = el("div","pmdlg success");
   box.appendChild(el("p","pmeyebrow","SIGNING COMPLETE"));
   box.appendChild(portrait(s,"mid"));
   box.appendChild(el("h3","", s.name+" has joined "+PM.state.promotion.name+"!"));
-  box.appendChild(el("p","", "Contract signed for "+s.contract_weeks+" weeks. "+money(s.price)+" was deducted. Your new balance is "+money(PM.state.wallet.balance)+"."));
+  box.appendChild(el("p","", legend ? "Signed for free with a permanent contract. They have their own Legend slot, so your 20 roster spaces are untouched. Their B 200 weekly salary is only paid in weeks you book them." : "Contract signed for "+s.contract_weeks+" weeks. "+money(s.price)+" was deducted. Your new balance is "+money(PM.state.wallet.balance)+"."));
   var row = el("div","row");
   var a = el("a","btn","View My Roster"); a.href = "#promoter/roster"; a.addEventListener("click", function(){ ov.remove(); });
   var b = el("button","btn ghost","Keep browsing"); b.type = "button"; b.addEventListener("click", function(){ ov.remove(); renderPromoter(); });
@@ -5526,7 +5579,7 @@ function pmSigned(s, res){
 /* ---------------- roster ---------------- */
 function pmRoster(body){
   var st = PM.state, list = (PM.roster||[]).slice();
-  var top = el("div","pmbar"); top.appendChild(el("h3","pmh3","My Roster ("+st.signed+" / "+st.promotion.roster_limit+")"));
+  var top = el("div","pmbar"); top.appendChild(el("h3","pmh3","My Roster ("+st.signed+" / "+st.promotion.roster_limit+")"+(st.legends_signed ? " + "+st.legends_signed+" Legend"+(st.legends_signed>1?"s":"") : "")));
   var sel = document.createElement("select"); sel.setAttribute("aria-label","Sort roster");
   [["name","Sort by name"],["rating","Sort by rating"],["salary","Sort by salary"]].forEach(function(o){ var op = el("option","",o[1]); op.value = o[0]; sel.appendChild(op); });
   sel.value = PM.rosterSort; sel.addEventListener("change", function(){ PM.rosterSort = sel.value; renderPromoter(); });
@@ -5545,12 +5598,13 @@ function pmRoster(body){
   list.forEach(function(r){
     var star = PM.stars.filter(function(x){ return x.id===r.superstar_id; })[0] || {id:r.superstar_id, name:r.name, image_url:r.image_url};
     var c = el("div","pmrc");
-    var link = el("a","pmrp"); link.href = "#promoter/star/"+r.superstar_id; link.appendChild(portrait(star,"sm")); c.appendChild(link);
+    var isL = r.category==="legend"; var link = el("a","pmrp"); link.href = isL ? "#legends" : "#promoter/star/"+r.superstar_id; link.appendChild(portrait(star,"sm")); c.appendChild(link);
     var d = el("div","pmrd");
+    if(isL) d.appendChild(el("span","pmbadge legend","\u2605 LEGEND"));
     d.appendChild(el("b","pmcn", r.name));
     var meta = el("div","pmrow"); meta.appendChild(el("span","pmovr","OVR "+r.overall)); meta.appendChild(el("span","pmstatus "+(r.status==="active"?"ok":"no"), r.status==="active"?"Active":(r.status==="expiring"?"Expiring soon":"Expired"))); d.appendChild(meta);
     d.appendChild(el("span","pmfine","Salary "+money(r.weekly_salary)+" / week"));
-    d.appendChild(el("span","pmfine","Contract "+r.weeks+" weeks. Ends "+fmtDate(r.end_date)));
+    d.appendChild(el("span","pmfine", isL ? "Permanent contract. Own Legend slot." : "Contract "+r.weeks+" weeks. Ends "+fmtDate(r.end_date)));
     if(r.energy !== undefined){
       var md = el("div","pmrow"); md.appendChild(el("span","pmmood "+r.mood, pmMoodLabel(r))); d.appendChild(md);
       d.appendChild(el("span","pmfine","Energy "+r.energy+" / 100"));
@@ -5558,7 +5612,7 @@ function pmRoster(body){
       if(r.injured) d.appendChild(el("span","pmfine","Injured. Back on "+fmtDate(r.injured_until)+"."));
     }
     var acts = el("div","row"); acts.style.marginTop = "8px";
-    var v = el("a","mini","View profile"); v.href = "#promoter/star/"+r.superstar_id; acts.appendChild(v);
+    if(!isL){ var v = el("a","mini","View profile"); v.href = "#promoter/star/"+r.superstar_id; acts.appendChild(v); }
     var fee = Math.round(r.signing_price*0.2);
     var rn = el("button","mini","Renew ("+money(fee)+")"); rn.type = "button";
     if(r.status==="active"){ rn.disabled = true; rn.title = "Renewal opens in the last 7 days of the contract."; }
@@ -5568,10 +5622,10 @@ function pmRoster(body){
         return pmRpc("renew_contract", {p_contract:r.contract_id, p_request:rid}).then(function(res){ PM.state = res.state; return pmReloadMoney().then(function(){ PM.notice = r.name+"'s contract was renewed."; renderPromoter(); }); });
       });
     });
-    acts.appendChild(rn);
+    if(!isL) acts.appendChild(rn);
     var rl = el("button","mini danger","Release"); rl.type = "button";
     rl.addEventListener("click", function(){
-      pmModal("Release "+r.name+"?", [["Refund", "None"],["Roster spaces after", String(st.spaces+1)]], "Release superstar", function(){
+      pmModal("Release "+r.name+"?", [["Refund", isL ? "None (re-sign free anytime)" : "None"],["Roster spaces after", String(st.spaces+(isL?0:1))]], "Release superstar", function(){
         return pmRpc("release_superstar", {p_contract:r.contract_id}).then(function(res){ PM.state = res.state; return pmReloadMoney().then(function(){ PM.notice = r.name+" was released from your roster."; renderPromoter(); }); });
       });
     });
