@@ -1,6 +1,6 @@
 {
   "rewrites": [
     { "source": "/blog.html", "destination": "/api/blog" },
-    { "source": "/blog-(?<slug>[a-z0-9-]+)\\.html", "destination": "/api/blog?slug=$slug" }
+    { "source": "/blog-:slug([a-z0-9-]+).html", "destination": "/api/blog?slug=:slug" }
   ]
 }
