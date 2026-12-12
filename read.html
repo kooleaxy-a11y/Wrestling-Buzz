@@ -1,0 +1,64 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Wrestling Buzz Blog</title><meta name="description" content=""><link rel="canonical" href=""><meta name="theme-color" content="#1A0B0F"><link rel="icon" type="image/png" href="/icon-192.png"><link rel="manifest" href="/manifest.webmanifest"><meta property="og:type" content="website"><meta property="og:title" content="Wrestling Buzz Blog"><meta property="og:description" content=""><meta property="og:url" content=""><meta property="og:image" content="/icon-512.png"><meta name="twitter:card" content="summary"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/blog.css"></head>
+<body>
+<div id="bar"></div><header class="top"><div class="in"><a class="logo" href="/">WRESTLING <b>BUZZ</b></a><nav aria-label="Main"><a href="/">Home</a><a href="/blog.html" class="on">Blog</a><a href="/#promoter">Promoter</a><a href="/#freeworld">Free World</a><a href="/#quiz">Quiz</a></nav></div></header>
+<div id="root"><article><p style="padding:40px 0;color:#b9a6a6">Loading guide...</p></article></div>
+<footer>© Wrestling Buzz. A fan community. Not affiliated with WWE. BUZZ CASH is fictional in-game money with no real-world value.<br><a href="/">Home</a> · <a href="/blog.html">Blog</a> · <a href="/#contact">Contact us</a></footer><button class="to-top" id="up" type="button" aria-label="Back to top">↑</button>
+<noscript><p style="padding:20px">Please turn on JavaScript to read this guide.</p></noscript>
+<script>
+(function () {
+
+var SB = "https://sheoflmhrduorwwkpfup.supabase.co", KEY = "sb_publishable_is9jpm6XhpDuOlwwPFqU7A_CvSuhdLj", SITE = location.origin;
+function rpc(fn, body) {
+  return fetch(SB + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify(body || {}) })
+    .then(function (r) { if (!r.ok) throw new Error(fn + " " + r.status); return r.json(); });
+}
+function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function longDate(d) { try { return new Date(String(d).slice(0, 10) + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" }); } catch (e) { return ""; } }
+function launchText() {
+  return rpc("promoter_status", {}).then(function (st) {
+    return new Date(st.launch_at).toLocaleDateString("en-US", { timeZone: "Africa/Lagos", month: "long", day: "numeric", year: "numeric" });
+  }).catch(function () { return "launch day"; });
+}
+function fill(s, launch) { return String(s == null ? "" : s).split("{{LAUNCH_DATE}}").join(launch); }
+function TAG(p) { return '<span class="tag ' + (p.tag_color || "") + '">' + esc(p.category) + "</span>"; }
+function cardHtml(p, launch, full) {
+  return '<a class="card" href="/blog-' + esc(p.slug) + '.html" data-cat="' + esc(p.category) + '"' +
+    (full ? ' data-date="' + esc(String(p.published_on || p.updated_on || "").slice(0, 10)) + '" data-search="' + esc((fill(p.title, launch) + " " + fill(p.summary, launch) + " " + p.category).toLowerCase()) + '"' : "") + ">" +
+    '<div class="art" aria-hidden="true">' + esc(p.icon) + '</div><div class="body"><div class="meta">' + TAG(p) + "<span>" + p.read_min + " min read</span></div><h3>" + esc(fill(p.title, launch)) + "</h3><p>" + esc(fill(p.summary, launch)) + "</p></div></a>";
+}
+function setMeta(title, desc, url, type) {
+  document.title = title;
+  function m(sel, attr, val) { var e = document.querySelector(sel); if (e) e.setAttribute(attr, val); }
+  m('meta[name="description"]', "content", desc); m('link[rel="canonical"]', "href", url);
+  m('meta[property="og:title"]', "content", title); m('meta[property="og:description"]', "content", desc);
+  m('meta[property="og:url"]', "content", url); m('meta[property="og:type"]', "content", type);
+}
+function loadScript(src, cb) { var s = document.createElement("script"); s.src = src; if (cb) s.onload = cb; document.body.appendChild(s); }
+
+function articleHtml(post, list, launch) {
+  var title = fill(post.title, launch), lead = fill(post.lead, launch);
+  var rel = (list || []).filter(function (p) { return p.slug !== post.slug; })
+    .sort(function (a, b) { return (b.category === post.category) - (a.category === post.category); }).slice(0, 3);
+  return '<article><div class="crumbs"><a href="/">Home</a> › <a href="/blog.html">Blog</a> › ' + esc(post.category) + '</div><div class="meta">' + TAG(post) + "<span>" + post.read_min + " min read</span><span>Updated " + longDate(post.updated_on) + "</span></div><h1>" + esc(title) + '</h1><p class="lead">' + esc(lead) + '</p><details class="toc" id="toc" open><summary>In this guide</summary><ol id="toc-list"></ol></details>' +
+    fill(post.body_html, launch) +
+    '<div class="share"><a class="btn ghost" id="share-wa" href="#" target="_blank" rel="noopener">Share on WhatsApp</a><button class="btn ghost" id="share-copy" type="button">Copy link</button></div></article>' +
+    (rel.length ? '<section class="related"><h2>Keep reading</h2><div class="grid">' + rel.map(function (p) { return cardHtml(p, launch, false); }).join("") + "</div></section>" : "");
+}
+window.__articleHtml = articleHtml;
+var m = /\/blog-([a-z0-9-]+)\.html/.exec(location.pathname), slug = m ? m[1] : (new URLSearchParams(location.search).get("slug") || "");
+slug = String(slug).toLowerCase().replace(/[^a-z0-9-]/g, "");
+var root = document.getElementById("root");
+if (!slug) { root.innerHTML = '<article><h1>Guide not found</h1><p><a href="/blog.html">See all guides</a></p></article>'; return; }
+Promise.all([rpc("blog_public_get", { p_slug: slug }), rpc("blog_public_list", {}), launchText()]).then(function (r) {
+  var post = r[0], list = r[1], launch = r[2];
+  if (!post) { document.title = "Guide not found | Wrestling Buzz"; root.innerHTML = '<article><h1>Guide not found</h1><p>That guide may have moved or is not published yet.</p><p><a class="btn" href="/blog.html">See all guides</a></p></article>'; return; }
+  var url = SITE + "/blog-" + post.slug + ".html";
+  setMeta(fill(post.title, launch) + " | Wrestling Buzz", fill(post.summary, launch), url, "article");
+  var ld = document.createElement("script"); ld.type = "application/ld+json";
+  ld.textContent = JSON.stringify({ "@context": "https://schema.org", "@type": "Article", headline: fill(post.title, launch), description: fill(post.summary, launch), datePublished: String(post.published_on || post.updated_on).slice(0, 10), dateModified: String(post.updated_on).slice(0, 10), mainEntityOfPage: url, author: { "@type": "Organization", name: "Wrestling Buzz" }, publisher: { "@type": "Organization", name: "Wrestling Buzz" } });
+  document.head.appendChild(ld);
+  root.innerHTML = articleHtml(post, list, launch);
+  loadScript("/blog.js");
+}).catch(function () { root.innerHTML = '<article><h1>The blog is busy</h1><p>Please try again in a minute.</p></article>'; });
+})();
+</script></body></html>
