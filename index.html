@@ -5301,13 +5301,21 @@ function pmPpvBanner(body){
   if(i.open && !i.done){ var b = el("a","btn","BOOK THE PPV"); b.href = "#promoter/book"; b.onclick = function(){ PM.bookMode = "ppv"; }; c.appendChild(b); }
   body.appendChild(c);
 }
+/* Admin-only: open the site with ?asplayer=1 to see the Coming Soon page as a regular player; ?asplayer=0 to switch back. */
+function pmAsPlayer(){
+  try{
+    var m = /[?&]asplayer=([01])/.exec(location.search);
+    if(m){ if(m[1]==="1") sessionStorage.setItem("pmAsPlayer","1"); else sessionStorage.removeItem("pmAsPlayer"); }
+    return sessionStorage.getItem("pmAsPlayer")==="1";
+  }catch(e){ return false; }
+}
 function renderPromoter(){
   var root = $("pm-root"); if(!root) return;
   root.innerHTML = "";
   if(!statsConfigured()){ root.appendChild(pmMessage("Promoter Mode isn't open yet", "Check back soon.")); return; }
   if(!PM.status){ root.appendChild(el("p","pmloading","Loading...")); pmStatus().then(renderPromoter).catch(function(){ root.innerHTML = ""; root.appendChild(pmMessage("Couldn't load Promoter Mode", pmErrText("setup"))); }); return; }
   if(PM.status.open) pmCelebrateOnce();
-  else if(!PM.status.admin_preview){ pmSoon(root); return; }
+  else if(!PM.status.admin_preview || pmAsPlayer()){ pmSoon(root); return; }
   if(!readSession()){
     var g = el("div","panel pmgate");
     g.appendChild(el("h2","","Become a Promoter"));
