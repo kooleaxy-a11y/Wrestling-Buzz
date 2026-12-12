@@ -4894,6 +4894,9 @@ function pmTick(box){
 function pmLaunchLabel(){
   try{ return new Date(PM.status.at).toLocaleDateString("en-US",{timeZone:"Africa/Lagos",month:"long",day:"numeric",year:"numeric"}); }catch(e){ return ""; }
 }
+function pmLaunchShort(){
+  try{ return new Date(PM.status.at).toLocaleDateString("en-US",{timeZone:"Africa/Lagos",month:"long",day:"numeric"}); }catch(e){ return "launch day"; }
+}
 function pmSoon(root){
   var st = PM.status, w = el("section","pmsoon");
   w.appendChild(el("p","pmpres","WRESTLING BUZZ PRESENTS"));
@@ -4909,7 +4912,7 @@ function pmSoon(root){
   else {
     nb = el("button","btn", st.notified ? "YOU'RE ON THE LIST" : "NOTIFY ME"); nb.disabled = !!st.notified;
     if(st.notified) msg.textContent = "You're registered for launch day.";
-    nb.onclick = function(){ nb.disabled = true; pmRpc("promoter_notify_me").then(function(r){ PM.status.notified = true; nb.textContent = "YOU'RE ON THE LIST"; msg.textContent = r.already ? "You were already registered. See you on December 21!" : "You're registered! See you on December 21."; }).catch(function(e){ nb.disabled = false; msg.textContent = pmErrText(e.code); }); };
+    nb.onclick = function(){ nb.disabled = true; pmRpc("promoter_notify_me").then(function(r){ PM.status.notified = true; nb.textContent = "YOU'RE ON THE LIST"; msg.textContent = r.already ? "You were already registered. See you on "+pmLaunchShort()+"!" : "You're registered! See you on "+pmLaunchShort()+"."; }).catch(function(e){ nb.disabled = false; msg.textContent = pmErrText(e.code); }); };
   }
   var ex = el("button","btn ghost","EXPLORE WHAT'S COMING"); ex.setAttribute("aria-expanded","false");
   row.appendChild(nb); row.appendChild(ex); w.appendChild(row); w.appendChild(msg);
@@ -6024,6 +6027,7 @@ route();
 <script src="site-sound.js"></script>
 <script src="vip.js"></script>
 <script src="legends.js"></script>
+<script src="blog-admin.js"></script>
 <script src="music-bg.js"></script>
 <script src="freeworld.js"></script>
 <script src="freeworld-social.js"></script>
