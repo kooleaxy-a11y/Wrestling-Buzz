@@ -1,0 +1,62 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Wrestling Buzz Blog</title><meta name="description" content=""><link rel="canonical" href=""><meta name="theme-color" content="#1A0B0F"><link rel="icon" type="image/png" href="/icon-192.png"><link rel="manifest" href="/manifest.webmanifest"><meta property="og:type" content="website"><meta property="og:title" content="Wrestling Buzz Blog"><meta property="og:description" content=""><meta property="og:url" content=""><meta property="og:image" content="/icon-512.png"><meta name="twitter:card" content="summary"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/blog.css"></head>
+<body>
+<header class="top"><div class="in"><a class="logo" href="/">WRESTLING <b>BUZZ</b></a><nav aria-label="Main"><a href="/">Home</a><a href="/blog.html" class="on" aria-current="page">Blog</a><a href="/#promoter">Promoter</a><a href="/#freeworld">Free World</a><a href="/#quiz">Quiz</a></nav></div></header>
+<main class="shell" id="root"><section class="bh-hero"><h1>THE BUZZ <span>BLOG</span></h1><p>Loading guides...</p></section></main>
+<footer>© Wrestling Buzz. A fan community. Not affiliated with WWE. BUZZ CASH is fictional in-game money with no real-world value.<br><a href="/">Home</a> · <a href="/blog.html">Blog</a> · <a href="/#contact">Contact us</a></footer><button class="to-top" id="up" type="button" aria-label="Back to top">↑</button>
+<noscript><p style="padding:20px">Please turn on JavaScript to see the guides.</p></noscript>
+<script>
+(function () {
+
+var SB = "https://sheoflmhrduorwwkpfup.supabase.co", KEY = "sb_publishable_is9jpm6XhpDuOlwwPFqU7A_CvSuhdLj", SITE = location.origin;
+function rpc(fn, body) {
+  return fetch(SB + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify(body || {}) })
+    .then(function (r) { if (!r.ok) throw new Error(fn + " " + r.status); return r.json(); });
+}
+function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function longDate(d) { try { return new Date(String(d).slice(0, 10) + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" }); } catch (e) { return ""; } }
+function launchText() {
+  return rpc("promoter_status", {}).then(function (st) {
+    return new Date(st.launch_at).toLocaleDateString("en-US", { timeZone: "Africa/Lagos", month: "long", day: "numeric", year: "numeric" });
+  }).catch(function () { return "launch day"; });
+}
+function fill(s, launch) { return String(s == null ? "" : s).split("{{LAUNCH_DATE}}").join(launch); }
+function TAG(p) { return '<span class="tag ' + (p.tag_color || "") + '">' + esc(p.category) + "</span>"; }
+function cardHtml(p, launch, full) {
+  return '<a class="card" href="/blog-' + esc(p.slug) + '.html" data-cat="' + esc(p.category) + '"' +
+    (full ? ' data-date="' + esc(String(p.published_on || p.updated_on || "").slice(0, 10)) + '" data-search="' + esc((fill(p.title, launch) + " " + fill(p.summary, launch) + " " + p.category).toLowerCase()) + '"' : "") + ">" +
+    '<div class="art" aria-hidden="true">' + esc(p.icon) + '</div><div class="body"><div class="meta">' + TAG(p) + "<span>" + p.read_min + " min read</span></div><h3>" + esc(fill(p.title, launch)) + "</h3><p>" + esc(fill(p.summary, launch)) + "</p></div></a>";
+}
+function setMeta(title, desc, url, type) {
+  document.title = title;
+  function m(sel, attr, val) { var e = document.querySelector(sel); if (e) e.setAttribute(attr, val); }
+  m('meta[name="description"]', "content", desc); m('link[rel="canonical"]', "href", url);
+  m('meta[property="og:title"]', "content", title); m('meta[property="og:description"]', "content", desc);
+  m('meta[property="og:url"]', "content", url); m('meta[property="og:type"]', "content", type);
+}
+function loadScript(src, cb) { var s = document.createElement("script"); s.src = src; if (cb) s.onload = cb; document.body.appendChild(s); }
+
+function indexHtml(posts, launch) {
+  posts = posts || [];
+  var feat = posts.filter(function (p) { return p.featured; })[0] || posts[0];
+  var cats = []; posts.forEach(function (p) { if (cats.indexOf(p.category) < 0) cats.push(p.category); });
+  var path = posts.filter(function (p) { return p.path_order != null; }).sort(function (a, b) { return a.path_order - b.path_order; });
+  return '<section class="bh-hero"><h1>THE BUZZ <span>BLOG</span></h1><p>Plain guides to earn more BUZZ CASH, book better shows and build your life in Free World. New guides land here, so check back.</p></section>' +
+    '<a class="resume" id="resume" href="#"><span class="ico" aria-hidden="true"></span><span class="tx"><small></small><b></b></span><span class="go">Resume</span></a>' +
+    (feat ? '<a class="feat" href="/blog-' + esc(feat.slug) + '.html"><div class="stage" aria-hidden="true"><em>MAIN EVENT</em>' + esc(feat.icon) + '</div><div class="tx"><div class="meta" style="margin:0">' + TAG(feat) + "<span>" + feat.read_min + ' min read</span></div><h2>' + esc(fill(feat.title, launch)) + "</h2><p>" + esc(fill(feat.summary, launch)) + '</p><span class="btn">Read the guide</span></div></a>' : "") +
+    '<div class="tools"><label class="sr" for="q" style="position:absolute;left:-9999px">Search the blog</label><input class="search" id="q" type="search" placeholder="Search guides, e.g. energy, house, PPV" autocomplete="off"><div class="chips" role="group" aria-label="Filter by topic"><button class="chip" type="button" data-cat="All" aria-pressed="true">All</button>' +
+    cats.map(function (c) { return '<button class="chip" type="button" data-cat="' + esc(c) + '" aria-pressed="false">' + esc(c) + "</button>"; }).join("") +
+    '<button class="chip" type="button" data-cat="Unread" aria-pressed="false">Unread</button><button class="chip" type="button" id="chip-saved" data-cat="Saved" aria-pressed="false" hidden>Saved</button></div></div><p class="count" id="count" aria-live="polite"></p>' +
+    '<div class="grid" id="all">' + posts.map(function (p) { return cardHtml(p, launch, true); }).join("") + "</div>" +
+    '<div class="empty" id="empty"><p>No guides match that. Try a shorter word or clear the filters.</p><button class="btn ghost" id="reset" type="button">Show all guides</button></div>' +
+    (path.length ? '<section class="path" aria-labelledby="ph"><h2 class="sec-h" id="ph">New here? Read in this order</h2><ol>' + path.map(function (p) { return '<li><a href="/blog-' + esc(p.slug) + '.html">' + esc(fill(p.title, launch)) + "<small>" + p.read_min + " min read</small></a></li>"; }).join("") + "</ol></section>" : "") +
+    '<section class="join"><h2>Ready to put it to work?</h2><p>Reading is the warm-up. Run a show, collect your cash and see your name on the leaderboard.</p><a class="btn" href="/#promoter">Open Promoter Mode</a><a class="btn ghost" href="/#quiz">Play the quiz</a></section>';
+}
+window.__indexHtml = indexHtml;
+var root = document.getElementById("root");
+setMeta("Blog: guides for Promoter Mode, BUZZ CASH and Free World | Wrestling Buzz", "Free guides to Wrestling Buzz: Promoter Mode, weekly shows, BUZZ CASH, Free World businesses and houses. Start with the beginner path and keep reading.", SITE + "/blog.html", "website");
+Promise.all([rpc("blog_public_list", {}), launchText()]).then(function (r) {
+  root.innerHTML = indexHtml(r[0], r[1]);
+  loadScript("/site-sound.js", function () { loadScript("/blog.js"); });
+}).catch(function () { root.innerHTML = '<section class="bh-hero"><h1>THE BUZZ <span>BLOG</span></h1><p>The guides could not load. Please try again in a minute.</p></section>'; });
+})();
+</script></body></html>
