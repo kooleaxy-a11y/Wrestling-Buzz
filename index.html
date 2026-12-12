@@ -657,6 +657,49 @@ select:focus{border-color:var(--gold);outline:none}
 .pmhist{font-size:15px;margin:6px 0;color:var(--rope)}
 .pmheat{height:8px;background:var(--ring);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
 .pmheat i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--crimson))}
+
+/* promoter mode: hero, moves, glow */
+.pmhero{position:relative;overflow:hidden;border-color:rgba(237,186,62,.55)}
+.pmhero::before{content:"";position:absolute;inset:-60% -30%;background:conic-gradient(from 0deg,transparent 0 70%,rgba(237,186,62,.22) 85%,transparent 100%);animation:pmspin 7s linear infinite;pointer-events:none}
+.pmhero>*{position:relative}
+.pmtier{justify-self:start;font-family:var(--display);letter-spacing:.14em;font-size:13px;color:#241405;background:linear-gradient(180deg,var(--gold-2),var(--gold));padding:4px 12px;border-radius:99px;box-shadow:0 0 18px rgba(237,186,62,.45);margin-bottom:6px}
+.pmxp{height:10px;margin:10px 0 6px;background:rgba(0,0,0,.5);border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.pmxp i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pm-red),var(--gold));border-radius:99px;transition:width 1.1s cubic-bezier(.2,.8,.2,1);box-shadow:0 0 14px rgba(237,186,62,.6)}
+.pmfaint{opacity:.55;font-size:11px}
+.pmmoves{margin-top:16px}
+.pmmgrid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.pmmove{display:flex;align-items:center;gap:12px;padding:14px;border-radius:14px;text-decoration:none;color:var(--rope);background:linear-gradient(135deg,#2A0A10,#0B0305 75%);border:1px solid var(--line);position:relative;transition:transform .15s,border-color .2s,box-shadow .2s;-webkit-tap-highlight-color:transparent}
+.pmmove:hover,.pmmove:active{transform:translateY(-2px);border-color:var(--pm-red);box-shadow:0 8px 24px rgba(224,27,50,.25)}
+.pmmic{flex:0 0 46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:24px;background:rgba(224,27,50,.15);border:1px solid rgba(224,27,50,.4)}
+.pmmtx{display:grid;gap:2px;min-width:0}
+.pmmtx b{font-family:var(--display);font-weight:400;font-size:20px;letter-spacing:.02em}
+.pmmtx small{color:var(--steel);font-size:13px;line-height:1.3}
+.pmmtag{position:absolute;top:10px;right:10px;font-style:normal;font-size:10px;font-weight:800;letter-spacing:.1em;color:#241405;background:var(--gold);padding:2px 8px;border-radius:99px}
+.pmdaily.ready{border-color:var(--gold);animation:pmglow 2s ease-in-out infinite}
+.pmdaily.ready .btn{animation:pmpulse 1.6s ease-in-out infinite}
+@keyframes pmspin{to{transform:rotate(360deg)}}
+@keyframes pmglow{50%{box-shadow:0 0 28px rgba(237,186,62,.35)}}
+@keyframes pmpulse{50%{transform:scale(1.03);box-shadow:0 0 24px rgba(224,27,50,.6)}}
+@media (prefers-reduced-motion:reduce){.pmhero::before,.pmdaily.ready,.pmdaily.ready .btn{animation:none}.pmxp i{transition:none}}
+
+/* rival + signing reveal */
+.pmrival{display:grid;gap:4px;margin-top:12px;padding:14px 16px;border-radius:14px;text-decoration:none;color:var(--rope);background:linear-gradient(120deg,#3A0D16,#0B0305 80%);border:1px solid var(--pm-red);box-shadow:0 0 26px rgba(224,27,50,.2)}
+.pmrvtag{font-family:var(--display);letter-spacing:.16em;font-size:12px;color:var(--pm-red)}
+.pmrival b{font-family:var(--display);font-weight:400;font-size:24px}
+.pmrival small{color:var(--steel);font-size:13px;line-height:1.35}
+.pmrvgo{font-style:normal;font-weight:800;font-size:12px;letter-spacing:.1em;color:var(--gold);margin-top:4px}
+.pmreveal{position:relative;overflow:hidden;animation:pmrevbox .5s cubic-bezier(.2,.9,.3,1.2)}
+.pmreveal>*{position:relative}
+.pmreveal .pmrays{position:absolute;inset:-70% -40%;background:repeating-conic-gradient(from 0deg,rgba(237,186,62,.16) 0 8deg,transparent 8deg 22deg);animation:pmspin 14s linear infinite;pointer-events:none;-webkit-mask-image:radial-gradient(circle,#000 10%,transparent 65%);mask-image:radial-gradient(circle,#000 10%,transparent 65%)}
+.pmreveal .pmpwrap{animation:pmflip .9s .15s cubic-bezier(.2,.9,.3,1) both;filter:drop-shadow(0 0 22px rgba(237,186,62,.55))}
+.pmreveal h3{animation:pmslide .5s .8s both}
+.pmreveal p:not(.pmeyebrow),.pmreveal .row{animation:pmslide .5s 1s both}
+.pmreveal.legend{border-color:var(--gold);box-shadow:0 0 60px rgba(237,186,62,.45)}
+.pmreveal.legend .pmeyebrow{color:var(--gold)}
+@keyframes pmrevbox{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+@keyframes pmflip{0%{transform:perspective(600px) rotateY(90deg) scale(.6);opacity:0;filter:brightness(4)}60%{opacity:1}100%{transform:none}}
+@keyframes pmslide{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.pmreveal,.pmreveal .pmrays,.pmreveal .pmpwrap,.pmreveal h3,.pmreveal p,.pmreveal .row{animation:none}}
 .pmen{height:7px;background:var(--ring);border-radius:99px;overflow:hidden;border:1px solid var(--line);margin-top:6px}
 .pmen i{display:block;height:100%;background:var(--good)} .pmen i.mid{background:var(--gold)} .pmen i.low{background:var(--crimson)}
 .pmmood{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.06em;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--steel)}
@@ -4960,13 +5003,13 @@ function pmStarterPicker(root){
   d.appendChild(cnt); d.appendChild(grid); var row = el("div","row"); row.appendChild(go); d.appendChild(row); root.appendChild(d);
 }
 function pmDaily(body){
-  var dl = PM.state.daily, c = el("div","panel"), m = el("p","pmmsg","");
+  var dl = PM.state.daily, c = el("div","panel pmdaily"+((!dl || !dl.claimed_today)?" ready":"")), m = el("p","pmmsg","");
   var b = el("button","btn");
   if(!dl){
     b.textContent = "CLAIM DAILY 500 BUZZ CASH";
   } else {
     var s = dl.streak || 0, full = Math.min(s, 6), nxt = dl.claimed_today ? 0 : Math.min(s + 1, 6);
-    c.appendChild(el("h3","pmh3","Daily streak: "+s+" day"+(s===1?"":"s")));
+    c.appendChild(el("h3","pmh3",(s>0?"\uD83D\uDD25 ":"")+"Daily streak: "+s+" day"+(s===1?"":"s")));
     var row = el("div","pmstreak");
     for(var i=1;i<=6;i++){ var pip = el("i", i<=full ? "on" : (i===nxt ? "next" : ""), String(500+100*(i-1))); pip.title = "Day "+i; row.appendChild(pip); }
     c.appendChild(row);
@@ -5399,14 +5442,73 @@ function pmCreateForm(){
   return d;
 }
 
+/* ---------------- dashboard hooks: tiers, count-up, today's moves ---------------- */
+var PM_TIERS = [["Backyard",0],["Local",25000],["Regional",75000],["National",200000],["Global",500000],["Legendary",1000000]];
+function pmTier(worth){
+  var i = 0; while(i+1<PM_TIERS.length && worth>=PM_TIERS[i+1][1]) i++;
+  var cur = PM_TIERS[i], nx = PM_TIERS[i+1];
+  if(!nx) return {name:cur[0], pct:100, next:"", need:0};
+  return {name:cur[0], pct:Math.max(4,Math.min(100,Math.round((worth-cur[1])/(nx[1]-cur[1])*100))), next:nx[0], need:nx[1]-worth};
+}
+function pmCountUp(node, to){
+  if(!to || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)){ node.textContent = money(to); return; }
+  var t0 = performance.now(), dur = 900;
+  (function f(t){ var k = Math.min(1,(t-t0)/dur); node.textContent = money(Math.round(to*(1-Math.pow(1-k,3)))); if(k<1) requestAnimationFrame(f); })(t0);
+}
+function pmRival(body){
+  var d = PM.boards.week;
+  if(!d){
+    if(!PM.rivalTried){ PM.rivalTried = true;
+      pmRpc("promoter_leaderboard_scope",{p_scope:"week"}).then(function(b){ PM.boards.week = b; renderPromoter(); }).catch(function(){ PM.boards.week = {rows:[],prizes:[],ends_at:null}; });
+    }
+    return;
+  }
+  var rows = d.rows || []; if(!rows.length) return;
+  var mi = -1; rows.forEach(function(x,i){ if(x.me) mi = i; });
+  var c = el("a","pmrival"); c.href = "#promoter/book";
+  var tag = el("span","pmrvtag","WEEKLY RIVAL"), title, sub;
+  if(mi < 0){ var top = rows[0]; title = "Challenge "+top.name; sub = "They lead this week with "+top.score+" pts. Run a show to join the board and take their spot."; }
+  else if(mi === 0){ var chase = rows[1]; title = "You're #1 this week!"; sub = chase ? "Defend your spot. "+chase.name+" is only "+(rows[0].score-chase.score)+" pts behind." : "Nobody else has run a show yet. Keep it that way."; }
+  else { var r = rows[mi-1]; title = "Beat "+r.name; sub = "They're #"+r.rank+", "+(r.score-rows[mi].score)+" pts ahead of you. One great show could flip it."; }
+  c.appendChild(tag); c.appendChild(el("b","",title)); c.appendChild(el("small","",sub)); c.appendChild(el("i","pmrvgo","BOOK A SHOW \u2192"));
+  body.appendChild(c);
+}
+function pmMoves(body){
+  var dl = PM.state.daily, ready = !dl || !dl.claimed_today;
+  var sec = el("div","pmmoves"); sec.appendChild(el("h3","pmh3","Today's moves"));
+  var g = el("div","pmmgrid");
+  function card(ic, title, sub, tag, go){
+    var a = el("a","pmmove"); a.href = "javascript:void(0)";
+    a.appendChild(el("span","pmmic",ic)); var d = el("span","pmmtx"); d.appendChild(el("b","",title)); d.appendChild(el("small","",sub)); a.appendChild(d);
+    if(tag) a.appendChild(el("i","pmmtag",tag));
+    a.onclick = function(e){ e.preventDefault(); go(); }; g.appendChild(a);
+  }
+  card("\uD83D\uDD25", ready ? "Claim your daily cash" : "Daily cash claimed", ready ? "Keep your streak alive. Miss a day and it resets." : "Come back tomorrow for a bigger bonus.", ready ? "READY" : "DONE", function(){ window.scrollTo({top:0,behavior:"smooth"}); });
+  card("\uD83C\uDFA4", "Book a show", "Run a card, earn revenue and climb the leaderboard.", "EARN", function(){ location.hash = "#promoter/book"; });
+  card("\u2753", "Play today's quiz", "Earn XP, extend your streak and prove your wrestling IQ.", "XP", function(){ location.hash = "#quiz"; });
+  card("\uD83C\uDFD9\uFE0F", "Walk Buzz City", "Explore Free World with your manager and meet other players.", "LIVE", function(){
+    var b = Array.prototype.slice.call(document.querySelectorAll("a,button")).filter(function(x){ return /enter free world/i.test(x.textContent||""); })[0];
+    if(b) b.click(); else location.hash = "#home";
+  });
+  card("\u2B50", "BUZZ LEGENDS", "Unlock premium superstars and collect shareable BUZZ CARDS.", "PREMIUM", function(){ location.hash = "#legends"; });
+  sec.appendChild(g); body.appendChild(sec);
+}
+
 /* ---------------- dashboard ---------------- */
 function pmDash(body){
   var st = PM.state, w = st.wallet;
-  var hero = el("div","pmcash");
+  var hero = el("div","pmcash pmhero");
+  var T = pmTier(Number(w.balance||0) + Number(st.roster_value||0));
+  hero.appendChild(el("span","pmtier", "\u2605 "+T.name.toUpperCase()+" PROMOTION"));
   hero.appendChild(el("span","pmlabel","BUZZ CASH BALANCE"));
-  hero.appendChild(el("b","pmbig", money(w.balance)));
-  hero.appendChild(el("span","pmfine","Fictional in-game currency. No real-world value."));
+  var big = el("b","pmbig", money(0)); hero.appendChild(big); pmCountUp(big, Number(w.balance||0));
+  var xp = el("div","pmxp"); var xi = el("i"); xi.style.width = "0%"; xp.appendChild(xi); hero.appendChild(xp);
+  setTimeout(function(){ xi.style.width = T.pct+"%"; }, 80);
+  hero.appendChild(el("span","pmfine", T.next ? (money(T.need)+" more net worth to reach "+T.next.toUpperCase()) : "You rule the business. Max tier reached!"));
+  hero.appendChild(el("span","pmfine pmfaint","Fictional in-game currency. No real-world value."));
   body.appendChild(hero);
+  pmRival(body);
+  pmMoves(body);
 
   var grid = el("div","pmstats");
   [["Signed superstars", st.signed+" / "+st.promotion.roster_limit],["Roster spaces left", String(st.spaces)]].concat(st.legends_signed ? [["Legends signed", String(st.legends_signed)]] : [], [["Total roster value", money(st.roster_value)]]).forEach(function(x){
@@ -5588,9 +5690,10 @@ function pmConfirmLegend(lg, s){
 function pmSigned(s, res, legend){
   var old = document.getElementById("pm-modal"); if(old) old.remove();
   var ov = el("div","pmov"); ov.id = "pm-modal";
-  var box = el("div","pmdlg success");
-  box.appendChild(el("p","pmeyebrow","SIGNING COMPLETE"));
-  box.appendChild(portrait(s,"mid"));
+  var box = el("div","pmdlg success pmreveal"+(legend?" legend":""));
+  var rays = el("div","pmrays"); box.appendChild(rays);
+  box.appendChild(el("p","pmeyebrow",legend ? "\u2605 LEGEND SIGNED \u2605" : "NEW SIGNING"));
+  var pw = el("div","pmpwrap"); pw.appendChild(portrait(s,"mid")); box.appendChild(pw);
   box.appendChild(el("h3","", s.name+" has joined "+PM.state.promotion.name+"!"));
   box.appendChild(el("p","", legend ? "Signed for free with a permanent contract. They have their own Legend slot, so your 20 roster spaces are untouched. Their B 200 weekly salary is only paid in weeks you book them." : "Contract signed for "+s.contract_weeks+" weeks. "+money(s.price)+" was deducted. Your new balance is "+money(PM.state.wallet.balance)+"."));
   var row = el("div","row");
