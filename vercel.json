@@ -1,6 +1,6 @@
 {
   "rewrites": [
-    { "source": "/card/:id", "destination": "/api/card?id=:id" },
-    { "source": "/join", "destination": "/index.html" }
+    { "source": "/blog.html", "destination": "/api/blog" },
+    { "source": "/blog-(?<slug>[a-z0-9-]+)\\.html", "destination": "/api/blog?slug=$slug" }
   ]
 }
