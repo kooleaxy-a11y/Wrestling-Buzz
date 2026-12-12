@@ -4900,7 +4900,7 @@ function pmLaunchShort(){
 function pmSoon(root){
   var st = PM.status, w = el("section","pmsoon");
   w.appendChild(el("p","pmpres","WRESTLING BUZZ PRESENTS"));
-  w.appendChild(el("h2","","PROMOTER MODE"));
+  var ttl = el("h2","","PROMOTER MODE"); pmTapToggle(ttl); w.appendChild(ttl);
   w.appendChild(el("p","pmtag","YOUR COMPANY. YOUR SUPERSTARS. YOUR RULES."));
   var cd = el("div","pmcd"), box = {};
   [["d","DAYS"],["h","HOURS"],["m","MINUTES"],["s","SECONDS"]].forEach(function(u){ var c = el("div",""); box[u[0]] = el("b","","--"); c.appendChild(box[u[0]]); c.appendChild(el("span","",u[1])); cd.appendChild(c); });
@@ -5309,6 +5309,17 @@ function pmAsPlayer(){
     return sessionStorage.getItem("pmAsPlayer")==="1";
   }catch(e){ return false; }
 }
+/* Admin-only: tap the PROMOTER MODE title 5 times to flip between admin view and the player (Coming Soon) view. */
+function pmTapToggle(node){
+  var n = 0, t = 0;
+  node.addEventListener("click", function(){
+    var now = Date.now(); n = (now - t > 3000) ? 1 : n + 1; t = now;
+    if(n < 5) return; n = 0;
+    if(!PM.status || !PM.status.admin_preview || PM.status.open) return;
+    try{ if(pmAsPlayer()) sessionStorage.removeItem("pmAsPlayer"); else sessionStorage.setItem("pmAsPlayer","1"); }catch(e){ return; }
+    renderPromoter();
+  });
+}
 function renderPromoter(){
   var root = $("pm-root"); if(!root) return;
   root.innerHTML = "";
@@ -5337,7 +5348,7 @@ function renderPromoter(){
   if(p.sub!=="invite") PM.refInfo = null;
   var head = el("div","pmhead");
   var l = el("div","");
-  l.appendChild(el("p","pmeyebrow","PROMOTER MODE"));
+  var eb = el("p","pmeyebrow","PROMOTER MODE"); pmTapToggle(eb); l.appendChild(eb);
   l.appendChild(el("h2","pmname", st.promotion.name));
   l.appendChild(el("p","pmslogan","PLAY \u2022 QUIZ \u2022 BE PART OF IT."));
   head.appendChild(l);
