@@ -4796,7 +4796,7 @@ function pmErrText(code){
     not_signed_in:"Please log in to use Promoter Mode.", bad_name:"Choose a promotion name between 3 and 30 characters.", bad_request:"Something went wrong. Please try again.",
     no_promotion:"Create your promotion first.", unavailable:"This superstar isn't available right now.", already_signed:"You already have this superstar under contract.",
     roster_full:"Your roster is full. The limit is 20 superstars. Release someone to make space.", insufficient_funds:"You don't have enough BUZZ CASH for this.",
-    not_found:"That contract couldn't be found.", promoter_locked:"Promoter Mode opens on December 21, 2026.", starters_claimed:"You already chose your starters.", bad_starters:"Choose exactly 5 available superstars.", already_ran:"This week's show has already been run.", bad_card:"That card isn't valid. Use 1 to 3 matches with superstars under contract, each used once.", bad_title:"Choose a title name of 3 to 30 characters that you haven't used.", title_limit:"You can have up to 4 titles.", rivalry_limit:"You can have up to 5 active rivalries.", bad_rivalry:"Pick two different superstars who don't already have a rivalry.", bad_story:"Keep the storyline to 140 characters.", already_claimed:"You already claimed today's bonus. Come back tomorrow.", not_expiring:"A contract can only be renewed in its last 7 days.", setup:"Promoter Mode isn't set up on the server yet. An admin needs to run supabase-promoter.sql."
+    not_found:"That contract couldn't be found.", promoter_locked:"Promoter Mode hasn't opened yet.", starters_claimed:"You already chose your starters.", bad_starters:"Choose exactly 5 available superstars.", already_ran:"This week's show has already been run.", bad_card:"That card isn't valid. Use 1 to 3 matches with superstars under contract, each used once.", bad_title:"Choose a title name of 3 to 30 characters that you haven't used.", title_limit:"You can have up to 4 titles.", rivalry_limit:"You can have up to 5 active rivalries.", bad_rivalry:"Pick two different superstars who don't already have a rivalry.", bad_story:"Keep the storyline to 140 characters.", already_claimed:"You already claimed today's bonus. Come back tomorrow.", not_expiring:"A contract can only be renewed in its last 7 days.", setup:"Promoter Mode isn't set up on the server yet. An admin needs to run supabase-promoter.sql."
   };
   m.two_legends = "Only one Legend can be in a match. Put a Legend against a normal superstar."; m.not_owned = "You don't own this Legend yet. Unlock it in BUZZ LEGENDS first."; m.no_legend = "That Legend isn't available."; m.injured = "One of your superstars is injured. Heal them in My Roster or choose someone else."; m.not_injured = "That superstar isn't injured."; m.ppv_closed = "The PPV isn't open right now."; m.bad_code = "That referral code isn't valid."; m.own_code = "You can't use your own code."; m.already_redeemed = "You've already used a referral code."; return m[code] || "Something went wrong. Please try again.";
 }
@@ -4891,6 +4891,9 @@ function pmTick(box){
   }
   go(); PMT.timer = setInterval(go,1000);
 }
+function pmLaunchLabel(){
+  try{ return new Date(PM.status.at).toLocaleDateString("en-US",{timeZone:"Africa/Lagos",month:"long",day:"numeric",year:"numeric"}); }catch(e){ return ""; }
+}
 function pmSoon(root){
   var st = PM.status, w = el("section","pmsoon");
   w.appendChild(el("p","pmpres","WRESTLING BUZZ PRESENTS"));
@@ -4899,7 +4902,7 @@ function pmSoon(root){
   var cd = el("div","pmcd"), box = {};
   [["d","DAYS"],["h","HOURS"],["m","MINUTES"],["s","SECONDS"]].forEach(function(u){ var c = el("div",""); box[u[0]] = el("b","","--"); c.appendChild(box[u[0]]); c.appendChild(el("span","",u[1])); cd.appendChild(c); });
   cd.setAttribute("role","timer"); w.appendChild(cd);
-  w.appendChild(el("p","pmdate","COMING DECEMBER 21, 2026"));
+  w.appendChild(el("p","pmdate","COMING "+pmLaunchLabel().toUpperCase()));
   w.appendChild(el("p","pmcopy","Build your own wrestling empire. Sign superstars, manage your roster, book matches, create rivalries and become the greatest wrestling promoter. Opens 12:00 AM West Africa Time."));
   var msg = el("p","pmmsg",""), row = el("div","row"), nb;
   if(!readSession()){ nb = el("a","btn","LOG IN TO GET NOTIFIED"); nb.href = "#career"; }
@@ -5302,7 +5305,7 @@ function renderPromoter(){
   if(!PM.status){ root.appendChild(el("p","pmloading","Loading...")); pmStatus().then(renderPromoter).catch(function(){ root.innerHTML = ""; root.appendChild(pmMessage("Couldn't load Promoter Mode", pmErrText("setup"))); }); return; }
   if(PM.status.open) pmCelebrateOnce();
   else if(!PM.status.admin_preview){ pmSoon(root); return; }
-  else root.appendChild(el("div","unlock bdg","Admin preview: everyone else still sees the Coming Soon page until December 21, 2026."));
+  else root.appendChild(el("div","unlock bdg","Admin preview: everyone else still sees the Coming Soon page until "+pmLaunchLabel()+"."));
   if(!readSession()){
     var g = el("div","panel pmgate");
     g.appendChild(el("h2","","Become a Promoter"));
