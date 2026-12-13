@@ -508,7 +508,7 @@ function stepDrive(s, dt){
 }
 function refreshCarBtn(s){
   var d = D(s), b = document.getElementById("fw-carbtn"); if(b) b.style.display = d.car ? "block" : "none";
-  if(s.car && !s.car.driving && s.car.id !== d.car){ removeOwnCar(s); netCar(s, {op:"remove"}); }
+  if(s.car && !s.car.driving && !s.car.rental && s.car.id !== d.car){ removeOwnCar(s); netCar(s, {op:"remove"}); }
 }
 
 /* ---------- multiplayer (Phase 2) ---------- */
@@ -1345,6 +1345,7 @@ if(typeof _pm==="function") window.renderPromoter = function(){ _pm.apply(this, 
   var b = h("div"); b.id = "pm-fw-link"; b.style.cssText = "padding:12px;border-radius:10px;margin:10px 0;background:#0c2a14;border:1px solid #1f8a3b;font-size:14px"; b.appendChild(h("b","","WRESTLING BUZZ FREE WORLD: ")); b.appendChild(document.createTextNode("walk around Buzz City with your manager. "));
   var a = h("a","","Enter Free World"); a.href = "#freeworld"; a.style.cssText = "display:inline-block;margin-top:6px;padding:9px 16px;border-radius:10px;background:#E01B32;color:#fff;font-weight:800;text-decoration:none"; b.appendChild(a); r.insertBefore(b, r.firstChild); };
 window.FWHost = {panel:panel, closePanel:closePanel, miniView:miniView, rpc:dbRpc, setCash:setCash, signedIn:signedIn, where:showWhere, clearRemotes:clearRemotes, addRemote:addRemote,
+  makeCar:function(s, id, x, z, rot){ makeOwnCar(s, id, x, z, rot); }, dropCar:function(s){ removeOwnCar(s); }, cars:function(){ return CARS; },
   netLive:function(s){ return !!(s.net && s.net.live && s.net.room); }, zoneSend:function(s, msg){ try{ s.net.room.send("zone", msg); }catch(e){} }};
 window.FreeWorld = {version:VERSION, enter:enter, exit:exit};
 if((location.hash||"")==="#freeworld") enter();
