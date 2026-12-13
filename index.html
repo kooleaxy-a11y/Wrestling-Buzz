@@ -6164,15 +6164,38 @@ route();
     return s;
   }
   function mdToHtml(md) {
-    var lines = String(md || "").replace(/\r/g, "").split("\n"), out = [], para = [], list = null;
+    var lines = String(md || "").replace(/\r/g, "").split("\n"), out = [], para = [], list = null, tbl = null, faq = null, steps = false;
     function flushP() { if (para.length) { out.push("<p>" + inline(para.join(" ")) + "</p>"); para = []; } }
-    function flushL() { if (list) { out.push("<" + list.t + ">" + list.items.map(function (i) { return "<li>" + inline(i) + "</li>"; }).join("") + "</" + list.t + ">"); list = null; } }
+    function flushL() { if (list) { out.push("<" + list.t + (list.c ? ' class="' + list.c + '"' : "") + ">" + list.items.map(function (i) { return "<li>" + inline(i) + "</li>"; }).join("") + "</" + list.t + ">"); list = null; } }
+    function flushT() {
+      if (!tbl) return;
+      var r = tbl, h = r.shift();
+      out.push('<div class="tablewrap"><table><thead><tr>' + h.map(function (c) { return "<th>" + inline(c) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+        r.map(function (row) { return "<tr>" + row.map(function (c) { return "<td>" + inline(c) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>");
+      tbl = null;
+    }
+    function flushF() {
+      if (!faq) return;
+      out.push('<div class="faq">' + faq.map(function (q) { return "<details><summary>" + inline(q[0]) + "</summary><p>" + inline(q[1]) + "</p></details>"; }).join("") + "</div>");
+      faq = null;
+    }
+    function flushAll() { flushP(); flushL(); flushT(); flushF(); }
     lines.forEach(function (raw) {
       var ln = raw.trim(), m;
-      if (!ln) { flushP(); flushL(); return; }
+      if (!ln) { flushAll(); return; }
+      if (/^\|/.test(ln)) {
+        flushP(); flushL(); flushF();
+        var cells = ln.replace(/^\|/, "").replace(/\|$/, "").split("|").map(function (c) { return c.trim(); });
+        if (cells.every(function (c) { return /^:?-{2,}:?$/.test(c); })) return;
+        (tbl = tbl || []).push(cells); return;
+      }
+      flushT();
+      if ((m = /^!faq\s+(.+)$/.exec(ln))) { flushP(); flushL(); var q = m[1].split("|"); (faq = faq || []).push([q.shift().trim(), q.join("|").trim()]); return; }
+      flushF();
       if ((m = /^(#{2,3})\s+(.+)$/.exec(ln))) { flushP(); flushL(); var n = m[1].length; out.push("<h" + n + ">" + inline(m[2]) + "</h" + n + ">"); return; }
+      if (/^!steps\s*$/.test(ln)) { flushP(); flushL(); steps = true; return; }
       if ((m = /^[-*]\s+(.+)$/.exec(ln))) { flushP(); if (!list || list.t !== "ul") { flushL(); list = { t: "ul", items: [] }; } list.items.push(m[1]); return; }
-      if ((m = /^\d+[.)]\s+(.+)$/.exec(ln))) { flushP(); if (!list || list.t !== "ol") { flushL(); list = { t: "ol", items: [] }; } list.items.push(m[1]); return; }
+      if ((m = /^\d+[.)]\s+(.+)$/.exec(ln))) { flushP(); if (!list || list.t !== "ol") { flushL(); list = { t: "ol", items: [], c: steps ? "steps" : "" }; steps = false; } list.items.push(m[1]); return; }
       if ((m = /^!note\s+(.+)$/.exec(ln))) { flushP(); flushL(); out.push('<p class="note">' + inline(m[1]) + "</p>"); return; }
       if ((m = /^!(tip|key|warn)\s+(.+)$/.exec(ln))) {
         flushP(); flushL(); var parts = m[2].split("|"), t = parts.shift().trim(), body = parts.join("|").trim();
@@ -6185,7 +6208,7 @@ route();
       }
       flushL(); para.push(ln);
     });
-    flushP(); flushL();
+    flushAll();
     return out.join("");
   }
   window.WBBlogMd = mdToHtml;
@@ -6212,7 +6235,7 @@ route();
     '<div><label class="f" for="bl-sum">Short summary (shown on the card and in Google)</label><textarea id="bl-sum" rows="2" maxlength="300"></textarea></div>' +
     '<div><label class="f" for="bl-lead">Intro paragraph (top of the article)</label><textarea id="bl-lead" rows="3" maxlength="500"></textarea></div>' +
     '<div><label class="f" for="bl-body">Article</label><textarea id="bl-body" rows="16" style="font-family:monospace"></textarea>' +
-    '<details style="margin-top:6px"><summary class="hint" style="cursor:pointer">How to format</summary><pre class="hint" style="white-space:pre-wrap;margin:6px 0">## Big heading\n### Smaller heading\nJust type normal paragraphs. Leave a blank line between them.\n- Bullet point\n1. Numbered step\n**bold text**  and  [link text](/#promoter)\n!note A highlighted note\n!tip Pro tip | The tip text\n!warn Careful | The warning text\n!key Remember | The key point\n!cta Start now | Short line | Open Promoter Mode > /#promoter | Play the quiz > /#quiz</pre></details></div>' +
+    '<details style="margin-top:6px"><summary class="hint" style="cursor:pointer">How to format</summary><pre class="hint" style="white-space:pre-wrap;margin:6px 0">## Big heading\n### Smaller heading\nJust type normal paragraphs. Leave a blank line between them.\n- Bullet point\n1. Numbered step\n**bold text**  and  [link text](/#promoter)\n!note A highlighted note\n!tip Pro tip | The tip text\n!warn Careful | The warning text\n!key Remember | The key point\n!cta Start now | Short line | Open Promoter Mode > /#promoter | Play the quiz > /#quiz\n!steps (above a numbered list = big step cards)\n| Name | Price | (table: first row is the header)\n!faq Question | Answer</pre></details></div>' +
     '<label class="chk"><input type="checkbox" id="bl-pub"> Published (visible to everyone)</label>' +
     '<label class="chk"><input type="checkbox" id="bl-feat"> Show as the big featured card on the Blog page</label>' +
     '<div><label class="f" for="bl-path">"Read in this order" position (1, 2, 3... leave empty to skip)</label><input id="bl-path" type="number" min="1" max="50" inputmode="numeric"></div>' +
