@@ -432,15 +432,21 @@ function outerCity(c){
     if(palm){ var s = 0.9 + R()*0.35; bAdd(solid, x, 2.7*s, z, 0.5, 5.4*s, 0.5, 0x7a5a3a); for(var f = 0; f < 5; f++){ var a = f/5*6.283 + R(); bAdd(solid, x + Math.cos(a)*1.4*s, 5.5*s, z + Math.sin(a)*1.4*s, 3.2*s, 0.14, 0.9*s, f%2 ? 0x2e8b3a : 0x3aa04a, -a); } }
     else { var t = 0.9 + R()*0.5; bAdd(solid, x, 1.4*t, z, 0.5, 2.8*t, 0.5, 0x5a4030); bAdd(solid, x, 3.9*t, z, 3.2*t, 2.8*t, 3.2*t, crown[(R()*crown.length)|0]); } }
   function lamp(x, z){ nLamp++; W.posts.push({kind:"lamp", x:x, z:z, r:0.35}); bAdd(solid, x, 2.6, z, 0.25, 5.2, 0.25, 0x3a3f4a); bAdd(lampB, x, 5.4, z, 0.8, 0.3, 0.8, null); }
+  var BL = [], nPlace = 0;
   for(i = 0; i < XS.length - 1; i++) for(j = 0; j < ZS.length - 1; j++){
     var xa = XS[i], xb = XS[i+1], za = ZS[j], zb = ZS[j+1];
     if(xa >= -118 && xb <= 118 && za >= -118 && zb <= 118) continue;
-    var bx0 = xa + 9, bx1 = xb - 9, bz0 = za + 9, bz1 = zb - 9, bw = bx1 - bx0, bd = bz1 - bz0; if(bw < 14 || bd < 14) continue;
-    var cxm = (bx0+bx1)/2, czm = (bz0+bz1)/2, park = R() < 0.14;
-    bAdd(solid, cxm, 0.07, czm, bw + 6, 0.14, bd + 6, park ? parkC : slabC);
+    var bx0 = xa + 9, bx1 = xb - 9, bz0 = za + 9, bz1 = zb - 9; if(bx1 - bx0 < 14 || bz1 - bz0 < 14) continue;
+    BL.push({bx0:bx0, bx1:bx1, bz0:bz0, bz1:bz1, bw:bx1 - bx0, bd:bz1 - bz0, place:null});
+  }
+  (PLACES[key] || []).forEach(function(pl){ var best = null, bs = 1e9; BL.forEach(function(b2){ if(b2.place || b2.bw < 32 || b2.bd < 32) return; var cx3 = (b2.bx0+b2.bx1)/2, cz3 = (b2.bz0+b2.bz1)/2; if(inAvoid(O, cx3, cz3, 16)) return; var d2 = Math.hypot(cx3 - pl.at[0], cz3 - pl.at[1]); if(d2 < bs){ bs = d2; best = b2; } }); if(best) best.place = pl; });
+  BL.forEach(function(blk){
+    var bx0 = blk.bx0, bx1 = blk.bx1, bz0 = blk.bz0, bz1 = blk.bz1, bw = blk.bw, bd = blk.bd;
+    var cxm = (bx0+bx1)/2, czm = (bz0+bz1)/2, park = !blk.place && R() < 0.14;
+    bAdd(solid, cxm, 0.07, czm, bw + 6, 0.14, bd + 6, park ? parkC : (blk.place ? (cfg.plaza || 0xd8d2c4) : slabC));
     nB++;
     var nx = Math.max(1, Math.floor(bw/17)), nz = Math.max(1, Math.floor(bd/17));
-    if(!park) for(var u = 0; u < nx; u++) for(var v = 0; v < nz; v++){
+    if(!park && !blk.place) for(var u = 0; u < nx; u++) for(var v = 0; v < nz; v++){
       if(R() < 0.12) continue; var cw = bw/nx, cd = bd/nz, wB = Math.max(9, cw - 3 - R()*4), dB = Math.max(9, cd - 3 - R()*4), px = bx0 + cw*(u+0.5), pz = bz0 + cd*(v+0.5);
       if(inAvoid(O, px, pz, Math.max(wB, dB)/2)) continue;
       var dist = Math.max(Math.abs(px), Math.abs(pz)), fz = Math.max(0.45, Math.min(1, 1 - (dist-118)/220)), hh = cfg.hMin*0.8 + R()*(cfg.hMax-cfg.hMin)*0.6*fz, col = cfg.pal[(R()*cfg.pal.length)|0];
@@ -453,12 +459,13 @@ function outerCity(c){
       if(cfg.neon && hh > 12 && R() < 0.6) bAdd(mark, px + wB/2 + 0.2, hh*0.5, pz + dB*0.2, 0.3, Math.min(8, hh*0.4), 0.8, [0xff3d8b,0x37e6ff,0xffe14a,0x8dff5a][(R()*4)|0]);
       W.boxes.push({id:"house", x:px, z:pz, w:wB, d:dB});
     }
+    if(blk.place){ var pl2 = blk.place; try{ PMOD[pl2.model](c, cxm, czm); nPlace++; c.places["trip_place_"+pl2.id] = pl2; W.spots.push({id:"trip_place_"+pl2.id, name:pl2.name.toUpperCase(), x:cxm, z:czm + 12, r:6, interact:true, label:pl2.verb}); }catch(e){ try{ console.warn("fw place", pl2.id, e); }catch(_){} } }
     if(park){ for(k = 0; k < 9; k++) tree(bx0 + 3 + R()*(bw-6), bz0 + 3 + R()*(bd-6)); bAdd(solid, cxm, 0.2, czm, Math.min(bw*0.5, 22), 0.1, Math.min(bd*0.5, 22), 0x8fb86a); }
     var stepT = palm ? 26 : 20, stepL = 34, t0;
     [[bx0-1.2, bz0, 0, 1, bd],[bx1+1.2, bz0, 0, 1, bd],[bx0, bz0-1.2, 1, 0, bw],[bx0, bz1+1.2, 1, 0, bw]].forEach(function(e){
       for(t0 = 9; t0 < e[4] - 9; t0 += stepT){ if(R() < 0.7) tree(e[0] + e[2]*t0, e[1] + e[3]*t0); }
       for(t0 = 16; t0 < e[4] - 12; t0 += stepL) lamp(e[0] + e[2]*t0 + (e[3] ? 0 : 0), e[1] + e[3]*t0); });
-  }
+  });
   /* city edge: hedges, sea walls, a sandy berm in Dubai */
   var edgeC = 0x2f7a44, seaC = 0xaab2bc, B = {w:O.xw, e:O.xe, n:O.zn, s:O.zs}, h = 1.5;
   function edge(x, z, w, d, col){ bAdd(solid, x, h/2, z, w, h, d, col); }
@@ -529,6 +536,144 @@ function dubaiMetro(c){
     tr.position.x = x; tr.rotation.y = dir > 0 ? 0 : Math.PI; });
 }
 
+/* ============================ places to visit in every country + a travel passport ============================ */
+var PLACES = {
+  lagos:[
+    {id:"lekki", name:"Lekki Conservation Centre", kind:"park", model:"canopy", at:[150,150], verb:"WALK THE CANOPY", facts:["A protected nature reserve right next to the city, home to monkeys, crocodiles, tortoises and many birds.","Its canopy walkway is one of the longest in Africa, about 400 metres of rope bridge above the trees.","Stay on the boardwalk and never feed the monkeys."]},
+    {id:"nike", name:"Nike Art Gallery", kind:"sight", model:"museum", at:[-150,150], verb:"VISIT THE GALLERY", facts:["Nike Art Gallery in Lekki was founded by the artist Nike Davies-Okundaye.","It is one of the largest galleries in West Africa, with thousands of artworks.","Look out for adire, a colourful Yoruba cloth-dyeing tradition."]},
+    {id:"tarkwa", name:"Tarkwa Bay Beach", kind:"beach", model:"beach", at:[35,211], verb:"RELAX ON THE BEACH", facts:["Tarkwa Bay is a sheltered beach on an island in Lagos harbour. You get there by boat.","It is popular for swimming, picnics and learning to surf.","Sea walls keep the water calm."]},
+    {id:"balogun", name:"Balogun Market", kind:"market", model:"market", at:[-94,94], verb:"BROWSE THE MARKET", facts:["Balogun is one of the busiest markets on Lagos Island.","It is famous for fabrics such as Ankara prints and Aso Oke.","Bargaining is part of the fun. Smile and start low!"]},
+    {id:"freedom", name:"Freedom Park", kind:"sight", model:"stage", at:[94,94], verb:"SEE THE STAGE", facts:["Freedom Park on Lagos Island was built on the site of an old colonial prison.","Today it hosts live music, poetry nights, art and food.","It is a favourite weekend spot for locals."]},
+    {id:"theatre", name:"National Theatre", kind:"sight", model:"dome", at:[-35,211], verb:"VISIT THE THEATRE", facts:["The National Theatre in Lagos opened in 1976.","Its shape looks like a giant military cap, one of the most recognisable buildings in Nigeria.","It has hosted film, music and stage shows for decades."]},
+    {id:"suya", name:"Suya Spot", kind:"food", model:"foodtruck", at:[35,150], verb:"ORDER FOOD", facts:["Suya is thin strips of beef grilled over fire and rolled in a spicy peanut mix called yaji.","Evenings are the best time: smoky grills line the streets."], menu:[["Suya","Grilled beef skewers with onions and tomatoes. Spicy!"],["Jollof rice","Smoky tomato rice, the pride of West Africa."],["Puff puff","Soft, sweet fried dough balls."],["Chin chin","Crunchy little fried pastry bites."]]}
+  ],
+  johannesburg:[
+    {id:"consthill", name:"Constitution Hill", kind:"sight", model:"hall", at:[-150,150], verb:"VISIT CONSTITUTION HILL", facts:["Constitution Hill is home to South Africa's Constitutional Court.","The site was once a fort and a prison. Today it tells the story of the country's road to democracy.","Some bricks from the old prison were reused to build the court."]},
+    {id:"apartheid", name:"Apartheid Museum", kind:"sight", model:"museum", at:[150,150], verb:"VISIT THE MUSEUM", facts:["The Apartheid Museum tells the story of apartheid and how South Africa moved towards freedom.","It is a serious, moving place and many visitors spend hours there.","It opened in 2001."]},
+    {id:"maboneng", name:"Maboneng Precinct", kind:"sight", model:"street", at:[-211,-35], verb:"WALK THE STREET", facts:["Maboneng means 'place of light' in Sesotho.","It is an arts district full of galleries, cafes and markets.","Look up: many walls are covered in huge murals."]},
+    {id:"vilakazi", name:"Vilakazi Street", kind:"sight", model:"street", at:[211,-35], verb:"WALK THE STREET", facts:["Vilakazi Street in Soweto was home to two Nobel Peace Prize winners: Nelson Mandela and Desmond Tutu.","It is lined with cafes, music and craft stalls.","Soweto's name comes from South Western Townships."]},
+    {id:"goldreef", name:"Gold Reef City", kind:"sight", model:"ferris", at:[94,211], verb:"VISIT THE THEME PARK", facts:["Gold Reef City is a theme park built around an old gold mine.","Johannesburg grew up after gold was found nearby in 1886.","You can even go underground to see how gold was mined."]},
+    {id:"neighbour", name:"Neighbourgoods Market", kind:"food", model:"market", at:[-35,-211], verb:"ORDER FOOD", facts:["A Saturday market in Braamfontein full of street food and local goods.","Many stalls serve food from all over South Africa."], menu:[["Boerewors roll","Grilled South African sausage in a soft roll."],["Bunny chow","Curry served inside a hollowed-out loaf of bread."],["Koeksister","A sticky, syrupy twisted doughnut."],["Biltong","Dried, seasoned meat. Chewy and tasty."]]},
+    {id:"zoolake", name:"Zoo Lake", kind:"park", model:"lake", at:[35,-150], verb:"RELAX AT THE LAKE", facts:["Zoo Lake is a park with a lake in northern Johannesburg.","Families come for picnics and to row boats on the water.","It is a calm green corner of a busy city."]}
+  ],
+  london:[
+    {id:"palace", name:"Buckingham Palace", kind:"sight", model:"palace", at:[-150,150], verb:"VISIT THE PALACE", facts:["Buckingham Palace is the King's London home and office.","The Changing of the Guard is a famous ceremony outside, with red coats and tall fur hats.","It has 775 rooms."]},
+    {id:"trafalgar", name:"Trafalgar Square", kind:"sight", model:"column", at:[94,150], verb:"SEE NELSON'S COLUMN", facts:["Nelson's Column in the middle stands about 52 metres tall.","Four giant bronze lions guard its base.","The square is a place for concerts, rallies and celebrations."]},
+    {id:"bmuseum", name:"British Museum", kind:"sight", model:"museum", at:[-35,150], verb:"VISIT THE MUSEUM", facts:["The British Museum opened in 1759 and is free to enter.","It holds the Rosetta Stone, the key that helped decode Egyptian hieroglyphs.","More than eight million objects belong to its collection."]},
+    {id:"hyde", name:"Hyde Park", kind:"park", model:"lake", at:[-211,-35], verb:"RELAX IN THE PARK", facts:["Hyde Park is one of the largest royal parks in London.","It has a lake called the Serpentine where you can swim or pedal a boat.","At Speakers' Corner anyone can stand up and share their views."]},
+    {id:"borough", name:"Borough Market", kind:"food", model:"market", at:[35,211], verb:"ORDER FOOD", facts:["Borough Market near London Bridge has sold food for centuries.","Stalls offer cheeses, pies, pastries and street food from around the world."], menu:[["Fish and chips","Crispy battered fish with thick chips and mushy peas."],["Sticky toffee pudding","Warm sponge with toffee sauce."],["Scotch egg","A boiled egg wrapped in sausage meat and breadcrumbs."],["Cream tea","Scones with jam and cream, plus a pot of tea."]]},
+    {id:"covent", name:"Covent Garden", kind:"sight", model:"square", at:[-35,-211], verb:"WATCH THE PERFORMERS", facts:["Covent Garden is known for its market hall and street performers.","Buskers there have to audition for a spot in the piazza.","Theatres and the Royal Opera House are close by."]},
+    {id:"wembley", name:"Wembley Stadium", kind:"sight", model:"arch", at:[-150,-211], verb:"VISIT THE STADIUM", facts:["Wembley Stadium is famous for its giant arch, about 133 metres high.","It can hold 90,000 people.","Wrestling fans: SummerSlam 1992 was held here, in front of more than 80,000 fans."]}
+  ],
+  dubai:[
+    {id:"fountain", name:"Dubai Fountain", kind:"sight", model:"fountain", at:[-35,-150], verb:"WATCH THE FOUNTAIN", facts:["The Dubai Fountain is one of the world's largest choreographed fountains, beside the Burj Khalifa.","Its jets shoot water very high in time to music.","Shows run in the evenings."]},
+    {id:"skidubai", name:"Ski Dubai", kind:"sight", model:"ski", at:[150,-35], verb:"VISIT THE SNOW SLOPE", facts:["Ski Dubai is an indoor ski slope inside the Mall of the Emirates.","Real snow is kept frozen while it is boiling hot outside.","You can even spot penguins there."]},
+    {id:"jumeirah", name:"Jumeirah Beach", kind:"beach", model:"beach", at:[94,-211], verb:"RELAX ON THE BEACH", facts:["Jumeirah Beach is a long, sandy stretch along the Gulf.","From some spots you can see the sail-shaped Burj Al Arab hotel.","Evening swims are popular when the sun is less hot."]},
+    {id:"goldsouk", name:"Gold Souk", kind:"market", model:"market", at:[-150,-35], verb:"BROWSE THE SOUK", facts:["The Gold Souk in Deira is a market with hundreds of jewellery shops.","Windows glitter with gold necklaces and bracelets.","Haggling is a normal part of shopping in a souk."]},
+    {id:"creek", name:"Dubai Creek", kind:"sight", model:"creek", at:[150,35], verb:"SEE THE CREEK", facts:["Dubai Creek is a natural saltwater inlet that divides the old city.","Traditional wooden boats called abras carry people across for a few dirhams.","Old Dubai grew up around this waterway as a trading port."]},
+    {id:"safari", name:"Desert Camp", kind:"park", model:"camp", at:[-94,-211], verb:"VISIT THE CAMP", facts:["Desert safaris take visitors into the dunes for sunset and stargazing.","Camels have wide padded feet that help them walk on sand.","Evenings often include Arabic coffee and dates."]},
+    {id:"shawarma", name:"Shawarma Stand", kind:"food", model:"foodtruck", at:[35,-211], verb:"ORDER FOOD", facts:["Shawarma is meat slow-roasted on a spit, sliced thin and wrapped in warm bread.","Street stands stay busy late into the night."], menu:[["Chicken shawarma","Roasted chicken in warm bread with garlic sauce."],["Falafel","Crispy chickpea balls with tahini."],["Luqaimat","Sweet dumplings drizzled with date syrup."],["Karak chai","Strong, creamy tea with cardamom."]]}
+  ],
+  new_york:[
+    {id:"timessq", name:"Times Square", kind:"sight", model:"square", at:[-211,-35], verb:"SEE THE LIGHTS", facts:["Times Square is called the Crossroads of the World for its giant glowing screens.","The New Year's Eve ball drop has been a tradition since 1907.","Millions of people walk through every year."]},
+    {id:"central", name:"Central Park", kind:"park", model:"lake", at:[-150,35], verb:"RELAX IN THE PARK", facts:["Central Park covers about 843 acres in the middle of Manhattan.","It has lakes, a zoo, a carousel and Bethesda Fountain.","It was designed by Frederick Law Olmsted and Calvert Vaux."]},
+    {id:"msg", name:"Madison Square Garden", kind:"sight", model:"dome", at:[94,-211], verb:"VISIT THE ARENA", facts:["Madison Square Garden is nicknamed The World's Most Famous Arena.","It hosts basketball, hockey, concerts and a lot of pro wrestling.","Wrestling fans call it the Mecca of the sport."]},
+    {id:"gct", name:"Grand Central Terminal", kind:"sight", model:"station", at:[-35,-150], verb:"VISIT THE STATION", facts:["Grand Central Terminal opened in 1913.","Look up at the main hall's ceiling, painted with the stars.","It has 44 platforms, more than any other railway station in the world."]},
+    {id:"slice", name:"Slice Shop", kind:"food", model:"foodtruck", at:[35,-211], verb:"ORDER FOOD", facts:["New York pizza is sold by the wide, foldable slice.","Street carts sell hot dogs, pretzels and more on almost every corner."], menu:[["Cheese slice","A wide, foldable New York slice."],["Hot dog","A classic street-cart dog with mustard."],["Bagel with cream cheese","Chewy and fresh."],["Soft pretzel","Warm and salty from a street cart."]]},
+    {id:"highline", name:"The High Line", kind:"park", model:"canopy", at:[-211,94], verb:"WALK THE HIGH LINE", facts:["The High Line is a park built on an old elevated freight railway.","It runs through Manhattan's west side with gardens, benches and art.","Walking it gives you a different view of the streets below."]},
+    {id:"rockefeller", name:"Rockefeller Center", kind:"sight", model:"tower", at:[-150,-35], verb:"VISIT THE CENTER", facts:["Rockefeller Center is famous for its giant Christmas tree each winter.","The ice rink below the tree opens for the season.","The Top of the Rock gives a great view of the city."]}
+  ],
+  tokyo:[
+    {id:"sensoji", name:"Senso-ji Temple", kind:"sight", model:"temple", at:[-150,150], verb:"VISIT THE TEMPLE", facts:["Senso-ji in Asakusa is Tokyo's oldest temple.","A giant red lantern hangs from Kaminarimon, the Thunder Gate.","Shake an omikuji box to read your fortune."]},
+    {id:"shibuya", name:"Shibuya Crossing", kind:"sight", model:"crossing", at:[150,150], verb:"CROSS THE CROSSING", facts:["Shibuya Crossing is one of the busiest pedestrian crossings in the world.","All the lights turn red at once and people cross in every direction.","Nearby stands a statue of Hachiko, a dog who waited faithfully for his owner."]},
+    {id:"meiji", name:"Meiji Shrine", kind:"sight", model:"shrine", at:[-211,-35], verb:"VISIT THE SHRINE", facts:["Meiji Shrine sits in a calm forest in the middle of Tokyo.","You walk under huge wooden torii gates to reach it.","Millions of people visit around New Year."]},
+    {id:"tsukiji", name:"Tsukiji Outer Market", kind:"food", model:"market", at:[-35,211], verb:"ORDER FOOD", facts:["Tsukiji Outer Market is a maze of food stalls near the old fish market.","Everything is fresh and made in front of you."], menu:[["Sushi","Fresh fish on pressed rice."],["Tamagoyaki","Sweet rolled omelette on a stick."],["Taiyaki","A fish-shaped cake filled with red bean."],["Ramen","Hot noodle soup with rich broth."]]},
+    {id:"akiba", name:"Akihabara", kind:"sight", model:"arcade", at:[211,-35], verb:"EXPLORE THE ARCADES", facts:["Akihabara is Tokyo's electric town for games, anime and electronics.","Arcades have floors full of claw machines and rhythm games.","Stores sell figures, trading cards and retro games."]},
+    {id:"kokugikan", name:"Ryogoku Kokugikan", kind:"sight", model:"hall", at:[150,-211], verb:"VISIT THE SUMO HALL", facts:["Ryogoku Kokugikan is Tokyo's sumo arena.","Grand sumo tournaments are held here three times a year.","The hall also hosts pro wrestling shows."]},
+    {id:"tokyodome", name:"Tokyo Dome", kind:"sight", model:"dome", at:[-94,-211], verb:"VISIT THE DOME", facts:["Tokyo Dome is nicknamed the Big Egg for its white roof.","Its roof is held up by air pressure.","New Japan Pro-Wrestling holds Wrestle Kingdom here every January."]}
+  ]
+};
+function pSolid(c, x, z, w, d){ c.W.boxes.push({id:"place", x:x, z:z, w:w, d:d}); }
+var PMOD = {
+  dome:function(c, x, z){ var g = c.g; cyl(g,15,16,8,28,M(0xcfd3da),x,4,z); cyl(g,15.6,15.6,1.1,28,MB(0xE01B32),x,6.2,z); dome(g,15,M(0xeceff3),x,8,z); c.W.cylinders.push({id:"place", x:x, z:z, r:16.5}); },
+  arch:function(c, x, z){ var g = c.g, k; cyl(g,15,16,6,24,M(0xdfe3e8),x,3,z); cyl(g,12,12,0.6,24,M(0x4f8a45),x,6.2,z); for(k = 0; k < 12; k++){ var u1 = -1 + k/6, u2 = -1 + (k+1)/6; bar(g,x+u1*17,30*(1-u1*u1)+4,z,x+u2*17,30*(1-u2*u2)+4,z,1.1,M(0xf4f4f4)); } c.W.cylinders.push({id:"place", x:x, z:z, r:16.5}); },
+  museum:function(c, x, z){ var g = c.g, k; box(g,32,2,18,M(0xd8d2c4),x,1,z); box(g,28,9,14,M(0xe6dfcf),x,6.5,z-1); for(k = 0; k < 8; k++) cyl(g,0.8,0.9,9,10,M(0xf1ece0),x-12.2+k*3.5,6.5,z+7.6); cone(g,17,5,4,M(0xcfc6b2),x,13.2,z-1,0.785).scale.z = 0.55; pSolid(c, x, z, 32, 18); },
+  palace:function(c, x, z){ var g = c.g, k; box(g,34,11,12,M(0xdcd2bc),x,5.5,z-2); [-1,1].forEach(function(sd){ box(g,7,14,9,M(0xcfc5ad),x+sd*14,7,z-2); cone(g,5,4,4,M(0x4a5568),x+sd*14,16,z-2,0.785); }); box(g,5,3,0.3,MB(0xd7262e),x,13.2,z+4.1); for(k = -7; k <= 7; k++) box(g,0.2,2.6,0.2,M(0x15151a),x+k*2.2,1.3,z+8); pSolid(c, x, z-1, 34, 12); },
+  temple:function(c, x, z){ var g = c.g, red = M(0xd9362e); box(g,18,6,12,red,x,3,z-3); cone(g,14,5,4,M(0x3a3f4a),x,8.5,z-3,0.785).scale.z = 0.8; [-6,6].forEach(function(o){ cyl(g,0.7,0.8,7,10,red,x+o,3.5,z+7); }); box(g,16,1.1,1.6,red,x,7.5,z+7); box(g,18,0.5,2.2,M(0x15151a),x,8.4,z+7); blob(g,1.5,MB(0xe02020),x,4.6,z+7,1.4); pSolid(c, x, z-3, 18, 12); },
+  shrine:function(c, x, z){ var g = c.g, k, red = M(0xd9362e); [-3.5,3.5].forEach(function(o){ cyl(g,0.45,0.5,8,10,red,x+o,4,z+6); }); box(g,10,0.7,0.9,red,x,7.6,z+6); box(g,11.4,0.5,1.2,M(0x15151a),x,8.4,z+6); box(g,10,4,8,M(0xb98c5a),x,2.2,z-4); cone(g,8,3,4,M(0x4a6a4a),x,5.7,z-4,0.785); for(k = 0; k < 8; k++){ var a = k/8*6.283; tree(c, x+Math.cos(a)*14, z-2+Math.sin(a)*12, 1.3, 0x3f7a3a); } pSolid(c, x, z-4, 10, 8); },
+  column:function(c, x, z){ var g = c.g; box(g,8,2,8,M(0xcfc6b2),x,1,z); box(g,2.4,30,2.4,M(0xb7ad9b),x,17,z); box(g,3.4,1.2,3.4,M(0xa89e8b),x,32.4,z); [[-4.4,-4.4],[4.4,-4.4],[-4.4,4.4],[4.4,4.4]].forEach(function(p){ box(g,2.4,1.4,3.4,M(0x6b5a3a),x+p[0],1.7,z+p[1]); }); cyl(g,10,10,0.7,20,M(0x4fc3f7),x,0.5,z+13); c.W.cylinders.push({id:"place", x:x, z:z, r:5}); },
+  square:function(c, x, z){ var g = c.g, k, cols = [0xff3d8b,0x37e6ff,0xffe14a,0x8dff5a,0xe02020]; [[-12,-8],[12,-8],[-12,8],[12,8]].forEach(function(p, i){ box(g,9,20+i*4,9,M(0x3b4654),x+p[0],10+i*2,z+p[1]); for(k = 0; k < 4; k++) box(g,7.6,3,0.3,MB(cols[(i+k)%5]),x+p[0],5+k*4.2,z+p[1]+(p[1] < 0 ? 4.7 : -4.7)); c.W.boxes.push({id:"place", x:x+p[0], z:z+p[1], w:9, d:9}); }); box(g,10,0.5,6,M(0xd7262e),x,0.5,z+11); },
+  fountain:function(c, x, z){ var g = c.g, jets = [], k; cyl(g,15,15.6,1.1,30,M(0xb9c3cf),x,0.6,z); cyl(g,14,14,0.2,30,MB(0x4fc3f7),x,1.2,z); for(k = 0; k < 9; k++){ var a = k/9*6.283, r = k ? 9 : 0; jets.push(cyl(g,0.3,0.45,1,6,MB(0xdff6ff),x+Math.cos(a)*r,2,z+Math.sin(a)*r)); } c.anim.ticks.push(function(dt, t){ jets.forEach(function(j, i){ var hh = 4 + 6*(0.5 + 0.5*Math.sin(t*1.7 + i*0.9)); j.scale.y = hh; j.position.y = 1.2 + hh/2; }); }); c.W.cylinders.push({id:"place", x:x, z:z, r:15.6}); },
+  beach:function(c, x, z){ var g = c.g, k; box(g,36,0.3,32,M(0xf0dca0),x,0.2,z); box(g,36,0.2,12,MB(0x2f9ac4),x,0.32,z-10); for(k = 0; k < 5; k++){ var ux = x - 13 + k*6.5, uz = z + 4 + (k%2)*5; cyl(g,0.08,0.08,3,5,M(0xf4f4f4),ux,1.7,uz); var um = cone(g,2.2,0.9,10,M([0xe8318a,0xf2c14e,0x37a7e6,0xe36f47,0x2fa84f][k]),ux,3.3,uz); } palm(c, x-16, z+10, 1.0); palm(c, x+16, z+8, 1.1); },
+  park:function(c, x, z){ var g = c.g, k; box(g,36,0.2,34,M(0x6fa85a),x,0.2,z); for(k = 0; k < 9; k++) tree(c, x-14+(k%3)*14, z-13+Math.floor(k/3)*13, 1.2, 0x4f8a45); },
+  lake:function(c, x, z){ var g = c.g, k; box(g,36,0.2,34,M(0x6fa85a),x,0.2,z); cyl(g,11,11,0.15,24,MB(0x4f9fc4),x,0.34,z-2); for(k = 0; k < 8; k++){ var a = k/8*6.283; tree(c, x+Math.cos(a)*15, z-2+Math.sin(a)*14, 1.2, 0x4f8a45); } box(g,4,0.4,1.6,M(0x8a6a44),x+6,0.5,z+11); },
+  canopy:function(c, x, z){ var g = c.g, k; box(g,36,0.2,34,M(0x5f9a4f),x,0.2,z); for(k = 0; k < 8; k++){ tree(c, x-15+(k%4)*10, z-12+Math.floor(k/4)*24, 1.5, 0x3f7a3a); } box(g,32,0.4,2.4,M(0x8a6a44),x,5,z); for(k = -3; k <= 3; k++){ cyl(g,0.2,0.2,5,6,M(0x5a4030),x+k*5,2.5,z-1.1); cyl(g,0.2,0.2,5,6,M(0x5a4030),x+k*5,2.5,z+1.1); } box(g,32,0.1,0.1,M(0xe0c050),x,6,z-1.2); box(g,32,0.1,0.1,M(0xe0c050),x,6,z+1.2); },
+  market:function(c, x, z){ var k, cols = [0xe8318a,0xf2c14e,0x37a7e6,0xe36f47,0x2fa84f,0x9c6fd0]; for(k = 0; k < 8; k++) stall(c, x-14+(k%4)*9.3, z-6+Math.floor(k/4)*12, cols[k%6]); box(c.g,34,0.15,26,M(0xc9b48a),x,0.2,z); },
+  foodtruck:function(c, x, z){ var g = c.g, k; box(g,7,3.2,3.2,M(0xf2c14e),x,2.1,z-2); box(g,2.4,2,3.1,M(0xf2c14e),x+4,1.6,z-2); box(g,5,0.9,0.1,MB(0xfff6c8),x-0.5,2.6,z-0.35); box(g,5.6,0.3,1.3,M(0xe02020),x-0.5,3.9,z+0.2); [-2.6,2.6].forEach(function(o){ cyl(g,0.7,0.7,0.5,10,M(0x15151a),x+o,0.7,z-0.3).rotation.x = Math.PI/2; }); for(k = 0; k < 3; k++){ cyl(g,1.1,1.1,0.12,10,M(0xf4f4f4),x-6+k*5,1.6,z+6); cyl(g,0.12,0.12,1.5,6,M(0x3a3f4a),x-6+k*5,0.8,z+6); } for(k = 0; k < 8; k++) blob(g,0.28,MB(k%2 ? 0xffd27a : 0xff8a5a),x-8+k*2.3,6,z+3,1); pSolid(c, x+0.5, z-2, 10, 3.4); },
+  ferris:function(c, x, z){ var g = c.g, k, rr = 14, r = new T.Mesh(new T.TorusGeometry(rr,0.4,6,30), M(0xf2f2f4)); r.position.set(x,rr+3,z); g.add(r); for(k = 0; k < 14; k++){ var a = k/14*6.283, py = rr+3+Math.sin(a)*rr, pz = z+Math.cos(a)*rr; bar(g,x,rr+3,z,x,py,pz,0.12,M(0xdfe3e8)); box(g,1.6,1.4,1.6,M([0xe02020,0x2f6fdb,0xf2c14e,0x2fa84f][k%4]),x,py-0.8,pz); } box(g,2,rr+3,2,M(0xb7bcc4),x-1,(rr+3)/2,z-2); box(g,2,rr+3,2,M(0xb7bcc4),x-1,(rr+3)/2,z+2); pSolid(c, x, z, 8, 8); },
+  ski:function(c, x, z){ var g = c.g, sl = box(g,34,3,14,M(0xf4f6fa),x,7,z-4); sl.rotation.z = -0.35; box(g,34,9,14,M(0xcfd6e0),x,4.5,z-4).position.y = 3; box(g,30,0.4,10,MB(0xbfe6ff),x,1.2,z+8); for(var k = 0; k < 4; k++) box(g,0.6,1.4,0.6,M(0x15151a),x-6+k*4,1.2,z+8.4); pSolid(c, x, z-4, 34, 14); },
+  creek:function(c, x, z){ var g = c.g, k; box(g,38,0.1,12,MB(0x2f9ac4),x,0.3,z+6); for(k = 0; k < 4; k++){ box(g,4.6,0.9,1.6,M(0x8a6a44),x-12+k*8,0.6,z+4+(k%2)*3); box(g,1.2,1.6,1.2,M(0xe0c050),x-12+k*8-1,1.2,z+4+(k%2)*3); } for(k = 0; k < 4; k++){ box(g,7,7,6,M(0xe0c88c),x-13+k*9,3.5,z-9); box(g,1.8,4,1.8,M(0xcdb072),x-13+k*9+2,8.5,z-9); } pSolid(c, x, z-9, 36, 6); },
+  camp:function(c, x, z){ var g = c.g, k; box(g,36,0.2,34,M(0xe6cf94),x,0.15,z); for(k = 0; k < 4; k++) cone(g,3,3.2,6,M([0xb5532a,0xe8d9b5,0x2f6a4a,0xc99a3a][k]),x-12+k*8,1.7,z-8,0.5); cyl(g,0.6,0.8,0.4,8,M(0x3a3a3a),x,0.4,z+4); blob(g,0.6,MB(0xff8a2a),x,1.1,z+4,1.6); box(g,2.6,1.4,0.8,M(0xb98c5a),x+10,1.5,z+8); box(g,0.5,2,0.5,M(0xb98c5a),x+11.3,2.8,z+8); for(k = 0; k < 2; k++) blob(g,5+k*2,M(0xd6bb7d),x-14+k*26,0.5,z+13,0.3); },
+  arcade:function(c, x, z){ var g = c.g, k, cols = [0xff3d8b,0x37e6ff,0xffe14a,0x8dff5a]; for(k = 0; k < 4; k++){ box(g,7,14+k*3,10,M(0x2b2f3a),x-13+k*8.7,(14+k*3)/2,z-4); box(g,6,3,0.3,MB(cols[k]),x-13+k*8.7,9,z+1.2); box(g,0.3,7,2,MB(cols[(k+2)%4]),x-9.8+k*8.7,6,z+1.4); c.W.boxes.push({id:"place", x:x-13+k*8.7, z:z-4, w:7, d:10}); } },
+  crossing:function(c, x, z){ var g = c.g, k; for(k = -4; k <= 4; k++){ box(g,22,0.1,1,MB(0xf4f4f4),x,0.25,z+k*2); box(g,1,0.1,22,MB(0xf4f4f4),x+k*2.4,0.26,z); } box(g,3,2.6,2,M(0x8c98a5),x-15,1.3,z+12); box(g,1,1.4,0.7,M(0x7a6a5f),x-15,3.4,z+12); [[-15,-14],[15,-14],[-15,14],[15,14]].forEach(function(p, i){ box(g,6,16+i*3,6,M(0x2b2f3a),x+p[0]*1.1,(16+i*3)/2,z+p[1]*1.15); box(g,5,5,0.3,MB([0xff3d8b,0x37e6ff,0xffe14a,0x8dff5a][i]),x+p[0]*1.1,9,z+p[1]*1.15+(p[1] < 0 ? 3.2 : -3.2)); c.W.boxes.push({id:"place", x:x+p[0]*1.1, z:z+p[1]*1.15, w:6, d:6}); }); },
+  station:function(c, x, z){ var g = c.g, k; box(g,34,16,16,M(0xd8d2c4),x,8,z-2); for(k = 0; k < 5; k++) box(g,3,9,0.5,MB(0x9fd8ff),x-12+k*6,7,z+6.3); box(g,34,1.4,18,M(0xb7ad9b),x,16.7,z-2); box(g,3.6,3.6,0.4,MB(0xfff6c8),x,19,z+6.5); pSolid(c, x, z-2, 34, 16); },
+  tower:function(c, x, z){ var g = c.g; box(g,16,22,16,M(0xb8b0a0),x,11,z); box(g,12,16,12,M(0xc4bcac),x,30,z); box(g,8,12,8,M(0xd0c8b8),x,44,z); cone(g,3,5,4,M(0x7a8794),x,52,z,0.785); cyl(g,6,6,0.5,16,MB(0xdff6ff),x,0.4,z+14); cyl(g,0.15,0.15,10,5,M(0x3a3f4a),x+8,5,z+12); cone(g,3,7,8,M(0x2f7a44),x+8,6,z+12); pSolid(c, x, z, 16, 16); },
+  hall:function(c, x, z){ var g = c.g; box(g,28,8,22,M(0xd8d2c4),x,4,z); cone(g,22,8,4,M(0x3f6a52),x,12,z,0.785).scale.z = 0.8; box(g,6,3,0.3,MB(0xf4f4f4),x,6,z+11.2); [-12,12].forEach(function(o){ cyl(g,0.1,0.1,8,5,M(0x3a3f4a),x+o,4,z+14); box(g,2.4,1.4,0.1,MB(0xd7262e),x+o+1.2,7.4,z+14); }); pSolid(c, x, z, 28, 22); },
+  stage:function(c, x, z){ var g = c.g, k; box(g,22,1.4,10,M(0x8a6a44),x,0.9,z-8); box(g,22,9,0.6,M(0x2b2f3a),x,5,z-13); box(g,24,0.8,12,M(0xe8318a),x,9.6,z-8); for(k = 0; k < 5; k++){ box(g,16,0.6,1,M(0xd7d1c2),x,0.6,z+k*2.6); } for(k = -3; k <= 3; k++){ cyl(g,0.12,0.12,6,5,M(0x3a3f4a),x+k*5,3,z+8); } for(k = 0; k < 14; k++) blob(g,0.26,MB(k%2 ? 0xffd27a : 0xff8ac8),x-15+k*2.3,6.2,z+8,1); pSolid(c, x, z-8, 22, 10); },
+  street:function(c, x, z){ var g = c.g, k, cols = [0xe36f47,0x3a86c8,0xf2c14e,0x4fb286,0xd94f70,0x9c6fd0]; for(k = 0; k < 6; k++){ box(g,7,6+(k%3)*2,8,M(cols[k]),x-17+k*7.2,(6+(k%3)*2)/2,z-8); box(g,5,0.6,0.1,MB(0xf4f4f4),x-17+k*7.2,3.6,z-3.9); c.W.boxes.push({id:"place", x:x-17+k*7.2, z:z-8, w:7, d:8}); } box(g,30,0.15,6,M(0x30323a),x,0.15,z+3); [-1,1].forEach(function(sd){ blob(g,1.6,M(0x4f8a45),x+sd*11,2.6,z+6,0.9); }); }
+};
+/* ---- passport: stamps live on this phone only ---- */
+function passGet(){ try{ return JSON.parse(localStorage.getItem("wb_fw_passport") || "{}") || {}; }catch(e){ return {}; } }
+function passStamp(city, id){ var p = passGet(); p[city] = p[city] || {}; var fresh = !p[city][id]; p[city][id] = 1; try{ localStorage.setItem("wb_fw_passport", JSON.stringify(p)); }catch(e){} return fresh; }
+function passCount(city){ var p = passGet()[city] || {}, list = PLACES[city] || [], n = 0; list.forEach(function(q){ if(p[q.id]) n++; }); return n; }
+function placePanel(root, key, p){
+  var old = document.getElementById("fw-trip-panel"); if(old) old.remove();
+  var pn = h("div","fwpanel fwsoc"); pn.id = "fw-trip-panel"; var b = h("div","fwbox"); pn.appendChild(b); b.appendChild(h("h3","",p.name));
+  var idx = 0, fact = h("p","",p.facts[0]); fact.style.cssText = "font-size:16px;line-height:1.45;margin:10px 0"; b.appendChild(fact);
+  var note = h("p","",""); note.style.cssText = "font-size:14px;margin:6px 0;color:#EDBA3E;min-height:20px"; b.appendChild(note);
+  var row = h("div"); row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap";
+  function btn(label, cls, fn){ var e = h("button","fwbtn"+(cls ? " "+cls : ""),label); e.type = "button"; e.addEventListener("click", fn); row.appendChild(e); return e; }
+  function stamp(msg){ var fresh = passStamp(key, p.id), n = passCount(key), tot = (PLACES[key] || []).length; note.textContent = (msg ? msg+"  " : "")+(fresh ? "New stamp! " : "")+"Passport: "+n+"/"+tot+" in "+away.city.cfg.name.toUpperCase()+(n === tot ? "  \u2605 EXPLORER!" : ""); }
+  btn("Tell me more","",function(){ idx++; fact.textContent = p.facts[idx % p.facts.length]; });
+  if(p.menu) p.menu.forEach(function(m){ btn("Try "+m[0],"red",function(){ stamp("You tried "+m[0]+": "+m[1]); }); });
+  else if(p.kind === "beach" || p.kind === "park") btn("Relax here","red",function(){ stamp("Ahh. A perfect little break."); });
+  else btn("Take a photo","red",function(){ var fl = h("div"); fl.style.cssText = "position:absolute;inset:0;background:#fff;opacity:.85;pointer-events:none;transition:opacity .5s;z-index:60"; root.appendChild(fl); setTimeout(function(){ fl.style.opacity = 0; }, 30); setTimeout(function(){ fl.remove(); }, 600); stamp("Click! Great shot."); });
+  btn("Close","",function(){ pn.remove(); }); b.appendChild(row); root.appendChild(pn);
+  var n0 = passCount(key), tot0 = (PLACES[key] || []).length; note.textContent = "Passport: "+n0+"/"+tot0+" in "+away.city.cfg.name.toUpperCase();
+}
+function passportPanel(root, key){
+  var old = document.getElementById("fw-trip-panel"); if(old) old.remove(); var st = passGet()[key] || {};
+  var pn = h("div","fwpanel fwsoc"); pn.id = "fw-trip-panel"; var b = h("div","fwbox"); pn.appendChild(b); b.appendChild(h("h3","","MY PASSPORT: "+away.city.cfg.name.toUpperCase()));
+  (PLACES[key] || []).forEach(function(q){ var r = h("p","",(st[q.id] ? "\u2705 " : "\u2b1c ")+q.name); r.style.cssText = "margin:4px 0;font-size:16px"; b.appendChild(r); });
+  var t = h("p","","Visit every place to become an Explorer. Find them on the map!"); t.style.cssText = "margin:10px 0;font-size:14px;opacity:.8"; b.appendChild(t);
+  var c = h("button","fwbtn","Close"); c.type = "button"; c.addEventListener("click", function(){ pn.remove(); }); b.appendChild(c); root.appendChild(pn);
+}
+/* ---- car rental: rent a car at the airport side office, 10 minutes, one at a time ---- */
+var rental = null, RENT_MS = 600000, RENT_IDS = ["car_pup","car_rookie","car_van","car_suv","car_main"];
+function rentHud(txt){ var e = document.getElementById("fw-rent-hud"); if(!txt){ if(e) e.remove(); return; } if(!e){ e = h("div"); e.id = "fw-rent-hud"; e.style.cssText = "position:absolute;left:50%;top:64px;transform:translateX(-50%);background:rgba(14,18,28,.82);color:#EDBA3E;padding:6px 14px;border-radius:99px;font:700 14px system-ui,sans-serif;z-index:25;pointer-events:none"; (S && S.root || document.body).appendChild(e); } e.textContent = txt; }
+function endRental(msg){ if(!rental) return; try{ if(window.FWHost && window.FWHost.dropCar) window.FWHost.dropCar(rental.s); }catch(e){} rental = null; rentHud(null); if(msg) where(msg); }
+function rentTick(){ if(!rental) return; var left = rental.until - Date.now(); if(left <= 0){ endRental("RENTAL ENDED. THE CAR WAS RETURNED"); return; } var m = Math.floor(left/60000), s2 = Math.floor(left/1000) % 60; rentHud("RENTAL "+m+":"+(s2 < 10 ? "0" : "")+s2); }
+function rentalPanel(root){
+  var H = window.FWHost, old = document.getElementById("fw-trip-panel"); if(old) old.remove();
+  var pn = h("div","fwpanel fwsoc"); pn.id = "fw-trip-panel"; var b = h("div","fwbox"); pn.appendChild(b); b.appendChild(h("h3","","CAR RENTAL"));
+  var row = h("div"); row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px";
+  function close(){ pn.remove(); }
+  if(!H || !H.makeCar){ b.appendChild(h("p","","Rentals are not available right now.")); }
+  else if(rental){ var p1 = h("p","","You already have a rental car. Bring it back here when you are done."); p1.style.cssText = "font-size:16px;line-height:1.45"; b.appendChild(p1); var rb = h("button","fwbtn red","Return the car"); rb.type = "button"; rb.addEventListener("click", function(){ endRental("CAR RETURNED. THANK YOU!"); close(); }); row.appendChild(rb); }
+  else {
+    var p2 = h("p","","Rent a car for 10 minutes and drive around "+away.city.cfg.name+". Please drive safely and watch for people!"); p2.style.cssText = "font-size:16px;line-height:1.45;margin-bottom:8px"; b.appendChild(p2);
+    (H.cars ? H.cars() : []).filter(function(cd){ return RENT_IDS.indexOf(cd.id) >= 0; }).forEach(function(cd){ var cb = h("button","fwbtn",cd.name+"  ("+cd.type+")"); cb.type = "button"; cb.style.cssText = "width:100%;text-align:left;margin:3px 0";
+      cb.addEventListener("click", function(){ var sp = away.city.rentSpawn || {x:60, z:24, rot:0}; try{ H.makeCar(S, cd.id, sp.x, sp.z, sp.rot); if(S.car){ S.car.rental = true; } rental = {until:Date.now() + RENT_MS, s:S}; rentTick(); where("YOUR RENTAL IS READY. GET IN!"); }catch(e){ where("COULD NOT RENT A CAR"); } close(); }); b.appendChild(cb); });
+  }
+  var c = h("button","fwbtn","Close"); c.type = "button"; c.addEventListener("click", close); row.appendChild(c); b.appendChild(row); root.appendChild(pn);
+}
+function rentOffice(c){
+  var g = c.g, W = c.W, x = 52, z = 16; box(g,14,7,8,M(0xe9edf2),x,3.5,z); box(g,15,0.6,9,M(0x3a3f4a),x,7.3,z); box(g,10,3,0.2,MB(0x9fd8ff),x,3.4,z+4.1); box(g,3,4.4,0.3,M(0x15151a),x+4.2,2.2,z+4.15);
+  sign(g,"CAR RENTAL","DRIVE AROUND TOWN",11,3,x,9.4,z+4.4,0,"#1d3b8a"); W.boxes.push({id:"building", x:x, z:z, w:14, d:8});
+  veh({g:g, R:c.R, W:{boxes:[]}}, (c.cfg.facts ? "sedan" : "sedan"), x-8, z+8.5); veh({g:g, R:c.R, W:{boxes:[]}}, "suv", x-8, z+12.5);
+  W.spots.push({id:"trip_rental", name:"CAR RENTAL", x:x, z:z+8.2, r:5, interact:true, label:"RENT A CAR"}); c.rentSpawn = {x:62, z:26, rot:0};
+}
+
 /* ============================ build one city ============================ */
 function genCity(key, quality){
   var cfg = CITIES[key], R = rng(key.split("").reduce(function(a, ch){ return a*31 + ch.charCodeAt(0); }, 7)), g = new T.Group();
@@ -537,7 +682,7 @@ function genCity(key, quality){
   var F = FLAV[key] || {}, SG = cfg.signs || {info:["TOURIST INFO","CITY GUIDE","#101014"], market:["LOCAL MARKET","FOOD AND CULTURE","#7a0b19"], airport:[cfg.name.toUpperCase()+" AIRPORT","FLY HOME ANYTIME","#101014"]};
   var ground = new T.Mesh(new T.PlaneGeometry(1300,1300), M(cfg.ground)); ground.rotation.x = -Math.PI/2; g.add(ground);
   /* roads */
-  var LINES = [-70,0,70], END = 118, road = M(cfg.road), side = M(0xc9ccd3), C0 = {g:g, R:R, W:W, key:key, cfg:cfg, LINES:LINES, anim:anim, blds:[], cache:{}, nSign:0, low:quality === "low"};
+  var LINES = [-70,0,70], END = 118, road = M(cfg.road), side = M(0xc9ccd3), C0 = {g:g, R:R, W:W, key:key, cfg:cfg, LINES:LINES, anim:anim, blds:[], cache:{}, nSign:0, places:{}, low:quality === "low"};
   function seg(ax, az, bx, bz, w){ W.segs.push({ax:ax, az:az, bx:bx, bz:bz, w:w}); var dx = bx-ax, dz = bz-az, len = Math.sqrt(dx*dx+dz*dz), r = box(g,len,0.1,w,road,(ax+bx)/2,0.05,(az+bz)/2); r.rotation.y = -Math.atan2(dz,dx); }
   LINES.forEach(function(L){ seg(-END, L, END, L, 12); seg(L, -END, L, END, 12);
     box(g,236,0.12,0.25,MB(0xEDBA3E),0,0.08,L); box(g,0.25,0.12,236,MB(0xEDBA3E),L,0.08,0);
@@ -585,6 +730,7 @@ function genCity(key, quality){
   function car(x, z, col, big){ var w = big ? 8.6 : 4.4; W.boxes.push({id:"car", x:x, z:z, w:w, d:2.2}); var c = new T.Group(); box(c,w,big?2.4:0.8,2,M(col),0,big?1.6:0.75,0); if(!big) box(c,2.2,0.75,1.8,M(0x1d2a38),-0.2,1.5,0); else box(c,w-0.4,0.8,2.05,M(0x1d2a38),0,2.0,0);
     [[0.3,0.45,1],[0.3,0.45,-1],[-0.3,0.45,1],[-0.3,0.45,-1]].forEach(function(p){ var wl = cyl(c,0.45,0.45,0.35,10,M(0x15151a),p[0]*(w/2.6),p[1],p[2]); wl.rotation.x = Math.PI/2; }); c.position.set(x,0.1,z); g.add(c); }
   var VS = F.veh || ["sedan","sedan","sedan","sedan"], LANES = [[-26,3.6],[26,3.6],[-26,-3.6],[30,-3.6],[-48,-3.6],[48,3.6],[-35,73.6],[38,66.4]];
+  try{ rentOffice(C0); }catch(e){ try{ console.warn("fw rental", e); }catch(_){} }
   var wide = false; try{ wide = outerCity(C0); }catch(e){ wide = false; try{ console.warn("fw wide map", e); }catch(_){} }
   if(F.props) F.props(C0); if(F.extras) F.extras(C0);
   /* moving traffic: cars circle the ring roads and the new outer roads, keep to their lane, queue behind each other and stop for people in the road */
@@ -600,7 +746,7 @@ function genCity(key, quality){
     anim.npcs.push(o);
   }
   (C0.outerWalk || []).forEach(function(w){ var npc = person(R, NS.skins || skins, NS.shirts || shirts, NS); g.add(npc.g); anim.npcs.push({m:npc, v:0.9 + R()*0.9, ph:R()*6, type:"line", axis:w.axis, off:w.off, lo:w.lo, hi:w.hi, t:w.lo + R()*(w.hi - w.lo), dir:R() < 0.5 ? 1 : -1}); });
-  return {group:g, world:W, anim:anim, cfg:cfg};
+  return {group:g, world:W, anim:anim, cfg:cfg, places:C0.places, rentSpawn:C0.rentSpawn};
 }
 function label(text, g, x, y, z){ var m = new T.Object3D(); m.position.set(x,y,z); g.add(m); return m; }
 function person(R, skins, shirts, st){
@@ -647,10 +793,10 @@ function arrive(key){
   S.p.x = city.world.spawn.x; S.p.z = city.world.spawn.z; S.p.rot = Math.PI; S.p.vx = 0; S.p.vz = 0; S.camPos.set(S.p.x, 6, S.p.z+10); S.spotId = null;
   where(city.cfg.hello || ("WELCOME TO "+city.cfg.name.toUpperCase()));
   var last = performance.now(); (function loop(now){ if(!away) return; tickId = requestAnimationFrame(loop);
-    if(!S.alive){ reset(); return; } var dt = Math.min(0.05, (now-last)/1000); last = now; away.t += dt; animate(away.city.anim, dt, away.t, S.tod ? S.tod.night : 0); })(last);
+    if(!S.alive){ reset(); return; } var dt = Math.min(0.05, (now-last)/1000); last = now; away.t += dt; animate(away.city.anim, dt, away.t, S.tod ? S.tod.night : 0); rentTick(); })(last);
 }
 function goHome(){
-  if(!away) return; var a = away; cancelAnimationFrame(tickId); away = null;
+  if(!away) return; endRental(); var a = away; cancelAnimationFrame(tickId); away = null;
   if(S && S.alive){
     lightObjs(S).forEach(function(o){ a.scene.add(o); }); a.scene.add(S.me); applyWorld(a.world); S.scene = a.scene; S.net = a.net; if(!S.car) S.car = a.car;
     S.p.x = a.p.x; S.p.z = a.p.z; S.p.rot = a.p.rot; S.p.vx = 0; S.p.vz = 0; S.camPos.set(S.p.x, 6, S.p.z+10); S.spotId = null; if(S.net) S.net.lastSent = null;
@@ -1080,7 +1226,9 @@ function infoPanel(root, title, lines, idx, extra){
 function interact(sp, s){
   if(!away || !trip) return; var cfg = away.city.cfg, F = cfg.facts, root = s.root;
   if(sp.id === "trip_landmark") infoPanel(root, cfg.land.name, F.land, {i:0});
-  else if(sp.id === "trip_info") infoPanel(root, "TOURIST INFO", F.info, {i:0});
+  else if(sp.id === "trip_info") infoPanel(root, "TOURIST INFO", F.info, {i:0}, {label:"My passport", fn:function(){ passportPanel(root, away.key); }});
+  else if(sp.id === "trip_rental") rentalPanel(root);
+  else if(sp.id.indexOf("trip_place_") === 0 && away.city.places[sp.id]) placePanel(root, away.key, away.city.places[sp.id]);
   else if(sp.id === "trip_market") infoPanel(root, "LOCAL MARKET", F.market, {i:0});
   else if(sp.id === "trip_airport"){
     var lines = ["Your ticket: "+trip.line1+(trip.ref ? "  |  Ref "+trip.ref : ""), "Your return flight is already included. Ready to go home to Buzz City?"];
