@@ -305,6 +305,56 @@ var FLAV = {
   }
 };
 
+/* ---------- moving traffic ---------- */
+function makeLoop(H, ccw, r){
+  var c = [[H,-H],[-H,-H],[-H,H],[H,H]]; if(!ccw) c = c.reverse();
+  var pts = [], n = c.length, i, k;
+  for(i = 0; i < n; i++){
+    var p0 = c[(i+n-1)%n], p1 = c[i], p2 = c[(i+1)%n], a = [Math.sign(p1[0]-p0[0]), Math.sign(p1[1]-p0[1])], b = [Math.sign(p2[0]-p1[0]), Math.sign(p2[1]-p1[1])];
+    var st0 = [p1[0]-a[0]*r, p1[1]-a[1]*r], en = [p1[0]+b[0]*r, p1[1]+b[1]*r];
+    for(k = 0; k <= 6; k++){ var u = k/6, v = 1-u; pts.push([v*v*st0[0] + 2*u*v*p1[0] + u*u*en[0], v*v*st0[1] + 2*u*v*p1[1] + u*u*en[1]]); }
+  }
+  var cum = [0], len = 0; for(i = 1; i <= pts.length; i++){ var A = pts[i-1], B = pts[i % pts.length]; len += Math.hypot(B[0]-A[0], B[1]-A[1]); cum.push(len); }
+  return {pts:pts, cum:cum, len:len};
+}
+function loopAt(lp, s){
+  s = ((s % lp.len) + lp.len) % lp.len; var lo = 0, hi = lp.cum.length - 1, m;
+  while(hi - lo > 1){ m = (lo+hi) >> 1; if(lp.cum[m] <= s) lo = m; else hi = m; }
+  var A = lp.pts[lo], B = lp.pts[(lo+1) % lp.pts.length], seg = lp.cum[lo+1] - lp.cum[lo] || 1, u = (s - lp.cum[lo])/seg, dx = B[0]-A[0], dz = B[1]-A[1];
+  return {x:A[0]+dx*u, z:A[1]+dz*u, rot:Math.atan2(-dz, dx), hx:dx/(Math.hypot(dx,dz)||1), hz:dz/(Math.hypot(dx,dz)||1)};
+}
+function traffic(c, kinds, density){
+  var key = c.key, rh = !(key === "london" || key === "johannesburg" || key === "tokyo"), R = c.R, g = c.g, cars = [], vi = 0;
+  var loops = [[67, !rh, 3], [73, rh, 3], [115.5, !rh, 4], [120.5, rh, 4]].map(function(d){ return {lp:makeLoop(d[0], d[1], 5.5), n:Math.max(1, Math.round(d[2]*density))}; });
+  var headMat = new T.MeshBasicMaterial({color:0xfff2c0}), tailMat = new T.MeshBasicMaterial({color:0xd01820});
+  loops.forEach(function(L){
+    for(var i = 0; i < L.n; i++){
+      var kind = kinds[(vi++) % kinds.length], grp = new T.Group();
+      veh({g:grp, R:R, W:{boxes:[]}}, kind, 0, 0);
+      var bb = new T.Box3().setFromObject(grp), len = Math.max(3.2, bb.max.x - bb.min.x);
+      [-0.7,0.7].forEach(function(zz){ box(grp,0.14,0.28,0.4,headMat,len/2,0.95,zz); box(grp,0.14,0.28,0.4,tailMat,-len/2,0.95,zz); });
+      g.add(grp);
+      var vmax = (kind === "bus2" ? 6 : kind === "kei" ? 6.5 : 7 + R()*2.5);
+      cars.push({g:grp, lp:L.lp, s:(i + 0.15 + R()*0.5)*L.lp.len/L.n, v:vmax*0.6, vmax:vmax, len:len});
+    }
+  });
+  function place(o){ var p = loopAt(o.lp, o.s); o.g.position.set(p.x, 0.1, p.z); o.g.rotation.y = p.rot; return p; }
+  cars.forEach(place);
+  c.anim.ticks.push(function(dt){
+    var px = 1e9, pz = 1e9; try{ if(S && S.p){ px = S.p.x; pz = S.p.z; } }catch(e){}
+    cars.forEach(function(o){
+      var here = loopAt(o.lp, o.s), gap = 1e9, L = o.lp.len;
+      cars.forEach(function(q){ if(q === o || q.lp !== o.lp) return; var d = ((q.s - o.s) % L + L) % L - (o.len + q.len)/2 - 1.6; if(d < gap) gap = d; });
+      var dx = px - here.x, dz = pz - here.z, along = dx*here.hx + dz*here.hz, side = Math.abs(-dx*here.hz + dz*here.hx);
+      if(along > 0 && along < 18 && side < 2.6) gap = Math.min(gap, along - o.len/2 - 1.3);
+      var vt = Math.min(o.vmax, Math.sqrt(Math.max(0, 2*7*(gap - 1))));
+      var ahead = loopAt(o.lp, o.s + 7), turn = Math.abs(Math.atan2(Math.sin(ahead.rot - here.rot), Math.cos(ahead.rot - here.rot))); if(turn > 0.15) vt = Math.min(vt, 3.5);
+      o.v += Math.max(-(gap < 4 ? 30 : 11)*dt, Math.min(4*dt, vt - o.v)); if(o.v < 0) o.v = 0;
+      o.s += o.v*dt; place(o);
+    });
+  });
+  return true;
+}
 /* ============================ build one city ============================ */
 function genCity(key, quality){
   var cfg = CITIES[key], R = rng(key.split("").reduce(function(a, ch){ return a*31 + ch.charCodeAt(0); }, 7)), g = new T.Group();
@@ -361,7 +411,10 @@ function genCity(key, quality){
   function car(x, z, col, big){ var w = big ? 8.6 : 4.4; W.boxes.push({id:"car", x:x, z:z, w:w, d:2.2}); var c = new T.Group(); box(c,w,big?2.4:0.8,2,M(col),0,big?1.6:0.75,0); if(!big) box(c,2.2,0.75,1.8,M(0x1d2a38),-0.2,1.5,0); else box(c,w-0.4,0.8,2.05,M(0x1d2a38),0,2.0,0);
     [[0.3,0.45,1],[0.3,0.45,-1],[-0.3,0.45,1],[-0.3,0.45,-1]].forEach(function(p){ var wl = cyl(c,0.45,0.45,0.35,10,M(0x15151a),p[0]*(w/2.6),p[1],p[2]); wl.rotation.x = Math.PI/2; }); c.position.set(x,0.1,z); g.add(c); }
   var VS = F.veh || ["sedan","sedan","sedan","sedan"], LANES = [[-26,3.6],[26,3.6],[-26,-3.6],[30,-3.6],[-48,-3.6],[48,3.6],[-35,73.6],[38,66.4]];
-  VS.forEach(function(kd, vi){ var p = LANES[vi]; if(p) veh(C0, kd, p[0], p[1]); });
+  /* moving traffic: cars circle the two ring roads, keep to their lane, queue behind each other and stop for people in the road */
+  var trafficOK = false;
+  try{ trafficOK = traffic(C0, VS, quality === "low" ? 0.5 : 1); }catch(e){ trafficOK = false; try{ console.warn("fw traffic", e); }catch(_){} }
+  if(!trafficOK) VS.forEach(function(kd, vi){ var p = LANES[vi]; if(p) veh(C0, kd, p[0], p[1]); });
   if(F.props) F.props(C0); if(F.extras) F.extras(C0);
   /* people walking about */
   var NS = cfg.npc || {}, npcN = quality === "low" ? 10 : 22, skins = [0xf1c9a5,0xe0ac82,0xc68642,0x8d5524,0x5c3a21], shirts = cfg.pal.concat([0xE01B32,0xf2f2f2,0x2f6fdb,0x222222]), i2;
