@@ -69,6 +69,7 @@ function carMesh(color){
 function buildCity(scene){
   SIGN_MATS = []; WIN_N = 0;
   var W = C.WORLD, g = new T.Group(); scene.add(g);
+  var RK = null, FR = window.FWReal; try{ if(FR){ FR.init(T, {low:gfx() === "low"}); RK = FR.kitFor(g); } }catch(e){ RK = null; try{ console.warn("fw-realistic", e); }catch(x){} }   /* realistic buildings (fw-realistic.js); falls back to the old boxes if it is missing */
   var ground = new T.Mesh(new T.PlaneGeometry(2600,2600), M(0x4cae6c)); ground.rotation.x = -Math.PI/2; g.add(ground);
   var road = M(0x2b2d33), side = M(0xc9ccd3);
   box(g,342,0.1,12,road,0,0.05,0); box(g,12,0.1,342,road,0,0.05,0);   /* the two main roads, out to the outer highway */
@@ -107,15 +108,24 @@ function buildCity(scene){
   W.parking.forEach(function(b){ var sn = Math.sin(b.rot), cs = Math.cos(b.rot); function L(lx, lz, sx, sz){ bl.push([b.x + lx*cs + lz*sn, 0.115, b.z - lx*sn + lz*cs, sx, 1, sz, b.rot]); } L(1.5,0,0.12,5.4); L(-1.5,0,0.12,5.4); L(0,2.7,3.1,0.12); L(0,-2.7,3.1,0.12); });
   instanced(g, new T.BoxGeometry(1,0.02,1), MB(0xffffff), bl);
   /* houses (drawn in bulk: a few instanced meshes however many houses there are) */
+  if(RK){
+    var hcn = [[0xe8d9b8,0xb5483a],[0xc9d6e3,0x5a6a8a],[0xe3c9c9,0x7a3a3a],[0xd6e3c9,0x4a6a4a]];
+    W.boxes.filter(function(b){ return b.id === "house"; }).forEach(function(b, i){ var c = hcn[i%4], brick = (i%2) === 1;
+      RK.house({x:b.x, z:b.z, w:b.w, d:b.d, face:b.z < 0 ? 1 : -1, style:brick ? "brick" : "stucco", tint:brick ? FR.mix(c[0], 0xffffff, 0.55) : c[0], roofTint:c[1], roofKind:(i%4) === 0 || (i%4) === 2 ? "tile" : "slate", seed:i*53 + 11}); });
+  } else {
   var hc = [[0xe8d9b8,0xb5483a],[0xc9d6e3,0x5a6a8a],[0xe3c9c9,0x7a3a3a],[0xd6e3c9,0x4a6a4a]], hbody = [], hroofA = [], hroofB = [], hdoor = [], hwinL = [], hwinD = [];
   W.boxes.filter(function(b){ return b.id === "house"; }).forEach(function(b, i){ var c = hc[i%4], f = b.z < 0 ? 1 : -1;
     hbody.push([b.x,2.5,b.z,1,1,1,0,c[0]]); hroofA.push([b.x,5.4,b.z,1,1,1,0,c[1]]); hroofB.push([b.x,6.6,b.z,1,1,1,0,c[1]]); hdoor.push([b.x,1.4,b.z + f*b.d/2]);
     [-1,1].forEach(function(sd){ ((WIN_N++ % 5) < 3 ? hwinL : hwinD).push([b.x + sd*3.4,2.8,b.z + f*b.d/2]); }); });
   WIN(); instanced(g, new T.BoxGeometry(12,5,10), M(0xffffff), hbody); instanced(g, new T.BoxGeometry(13,0.8,11), M(0xffffff), hroofA); instanced(g, new T.BoxGeometry(9.5,1.6,8.5), M(0xffffff), hroofB);
   instanced(g, new T.BoxGeometry(1.6,2.8,0.3), M(0x5a3a1f), hdoor); instanced(g, new T.BoxGeometry(1.8,1.6,0.3), WIN_LIT, hwinL); instanced(g, new T.BoxGeometry(1.8,1.6,0.3), WIN_DIM, hwinD);
+  }
   /* buildings */
   function building(o){
     var f = o.face, fz = o.z + f*o.d/2, bg = new T.Group(); g.add(bg);
+    if(RK){ var rt = RK.tower({x:o.x, z:o.z, w:o.w, d:o.d, h:o.h, style:o.style || "concrete", tint:FR.mix(o.color, 0xffffff, o.tintMix == null ? 0.4 : o.tintMix), face:f, ground:o.ground || "shop", awning:o.accent, trim:o.trim, seed:Math.round(o.x*3 + o.z)});
+      [-6,6].forEach(function(px){ box(bg,0.35,2.4,0.35,M(0x2b2d33),o.x+px,rt.top + 1.0,fz+f*0.7); });
+      sign(bg,o.sign,o.sub,16,3.6,o.x,rt.top+2.6,fz+f*0.8,f<0?Math.PI:0,o.signBg); return bg; }
     box(bg,o.w,o.h,o.d,M(o.color),o.x,o.h/2,o.z); box(bg,o.w+1,0.7,o.d+1,M(o.roof),o.x,o.h+0.35,o.z);
     box(bg,4.4,5.2,0.5,M(0x15151a),o.x,2.6,fz+f*0.1); box(bg,3.6,0.25,0.6,MB(0xEDBA3E),o.x,5.35,fz+f*0.2);
     [-1,1].forEach(function(s){ box(bg,5.5,3,0.3,WIN(),o.x+s*8,4.2,fz+f*0.1); box(bg,5.5,3,0.3,WIN(),o.x+s*8,4.2+(o.h>8?4:0),fz+f*0.1); });
@@ -123,18 +133,18 @@ function buildCity(scene){
     sign(bg,o.sign,o.sub,16,3.6,o.x,o.h+2.4,fz+f*0.8,f<0?Math.PI:0,o.signBg);
     return bg;
   }
-  building({x:-42,z:-24,w:26,d:18,h:8,face:1,color:0xd9363e,roof:0x7a0b19,accent:0xf2f2f2,sign:"BUZZ MOTORS",sub:"CARS FOR MANAGERS",signBg:"#7a0b19"});
-  building({x:42,z:-24,w:26,d:18,h:8,face:1,color:0xeeeef4,roof:0x9a9aa8,accent:0xE01B32,sign:"BUZZ FASHION",sub:"LOOK LIKE A CHAMPION",signBg:"#101014"});
-  building({x:-42,z:26,w:26,d:18,h:9,face:-1,color:0x2c2f3a,roof:0x15151a,accent:0xE01B32,sign:"BUZZ TRAINING",sub:"CENTRE",signBg:"#101014"});
+  building({x:-42,z:-24,w:26,d:18,h:8,face:1,color:0xd9363e,roof:0x7a0b19,accent:0xf2f2f2,sign:"BUZZ MOTORS",sub:"CARS FOR MANAGERS",signBg:"#7a0b19",style:"concrete",tintMix:0.3});
+  building({x:42,z:-24,w:26,d:18,h:8,face:1,color:0xeeeef4,roof:0x9a9aa8,accent:0xE01B32,sign:"BUZZ FASHION",sub:"LOOK LIKE A CHAMPION",signBg:"#101014",style:"office",tintMix:0.1});
+  building({x:-42,z:26,w:26,d:18,h:9,face:-1,color:0x2c2f3a,roof:0x15151a,accent:0xE01B32,sign:"BUZZ TRAINING",sub:"CENTRE",signBg:"#101014",style:"office",tintMix:0.45});
   /* Phase 9: Buzz Bank, ATMs, the airport (terminal, control tower, runway and parked jets) */
-  building({x:72,z:-20,w:22,d:14,h:9,face:1,color:0x262a35,roof:0x101014,accent:0xEDBA3E,sign:"BUZZ BANK",sub:"SAFE  |  SMART  |  SECURE",signBg:"#101014"});
-  [-9,-5.5,5.5,9].forEach(function(dx){ box(g,1.1,8,1.1,M(0xd8d2c4),72+dx,4,-12.6); });   /* columns */
+  building({x:72,z:-20,w:22,d:14,h:9,face:1,color:0x262a35,roof:0x101014,accent:0xEDBA3E,sign:"BUZZ BANK",sub:"SAFE  |  SMART  |  SECURE",signBg:"#101014",style:"stone",tintMix:0.75,ground:"none"});
+  if(RK) RK.portico({x:72, z0:-13, w:15, h:6.6, face:1, y:0, tint:0xd8d2c4, n:5}); else [-9,-5.5,5.5,9].forEach(function(dx){ box(g,1.1,8,1.1,M(0xd8d2c4),72+dx,4,-12.6); });   /* columns */
   W.boxes.filter(function(b){ return b.id === "atm"; }).forEach(function(b){
     box(g,1.4,2.2,1.1,M(0x2b2d33),b.x,1.1,b.z); box(g,1.0,0.7,0.12,MB(0x3fbf7f),b.x,1.6,b.z+0.58); box(g,1.3,0.3,0.12,MB(0xE01B32),b.x,2.35,b.z+0.58);
     var al = label("ATM", 2.2); al.position.set(b.x,3.2,b.z); g.add(al); });
-  building({x:40,z:-148.5,w:40,d:14,h:10,face:1,color:0xe6e9ef,roof:0x3a4150,accent:0x2f6fdb,sign:"BUZZ AIRPORT",sub:"FLY FIRST CLASS",signBg:"#101014"});
-  box(g,30,3,0.3,WIN(),40,6,-141.2); box(g,34,0.5,3,M(0x3a4150),40,8.2,-142.6);   /* glass front and canopy */
-  var atc = new T.Group(); g.add(atc); cyl(atc,1.6,2.2,16,14,M(0xd8d2c4),76,8,-148); cyl(atc,3.6,2.6,3.2,14,M(0x1d2a38),76,17.6,-148); cyl(atc,3.9,3.9,0.5,14,M(0xE01B32),76,19.4,-148);
+  building({x:40,z:-148.5,w:40,d:14,h:10,face:1,color:0xe6e9ef,roof:0x3a4150,accent:0x2f6fdb,sign:"BUZZ AIRPORT",sub:"FLY FIRST CLASS",signBg:"#101014",style:"glass",tintMix:0.8,ground:"door"});
+  if(!RK) box(g,30,3,0.3,WIN(),40,6,-141.2); box(g,34,0.5,3,M(0x3a4150),40,8.2,-142.6);   /* glass front and canopy */
+  var atc = new T.Group(); g.add(atc); if(RK){ RK.round({x:76, z:-148, rt:1.6, rb:2.2, h:14.4, seg:14, style:"concrete", tint:0xe6e2d6, tw:6}); RK.B("glass").cyl(76,14.4,-148,3.8,2.7,3.6,14,[0.42,0.56,0.68],{}); } else { cyl(atc,1.6,2.2,16,14,M(0xd8d2c4),76,8,-148); cyl(atc,3.6,2.6,3.2,14,M(0x1d2a38),76,17.6,-148); } cyl(atc,3.9,3.9,0.5,14,M(0xE01B32),76,19.4,-148);
   var tl = label("CONTROL TOWER", 6); tl.position.set(76,22,-148); g.add(tl);
   /* Phase 12: a proper airfield north of the outer highway: apron, taxiway, runway with markings and lights, hangars, fuel farm and ground crew */
   (function(){
@@ -151,7 +161,7 @@ function buildCity(scene){
     arr = []; for(x = -175; x <= 175; x += 14){ arr.push([x,0.2,-222.6],[x,0.2,-241.4]); } instanced(g, new T.BoxGeometry(0.4,0.3,0.4), MB(0xffffff), arr);          /* runway edge lights */
     arr = []; for(x = -165; x <= 165; x += 15){ arr.push([x,0.2,-203.6],[x,0.2,-216.4]); } instanced(g, new T.BoxGeometry(0.35,0.3,0.35), MB(0x3a7bff), arr);          /* taxiway lights */
     function hangar(hx, dir, name){
-      box(g,36,8,28,M(0xb7bcc4),hx,4,-190); var rf = new T.Mesh(new T.CylinderGeometry(14,14,36,24,1,false,0,Math.PI), M(0x9aa1ab)); rf.scale.set(0.45,1,1); rf.rotation.z = Math.PI/2; rf.position.set(hx,8,-190); g.add(rf);
+      if(RK) RK.B("w:metal").box(hx,0,-190,36,8,28,[0.92,0.94,0.97],{top:false, th:8}); else box(g,36,8,28,M(0xb7bcc4),hx,4,-190); var rf = new T.Mesh(new T.CylinderGeometry(14,14,36,24,1,false,0,Math.PI), M(0x9aa1ab)); rf.scale.set(0.45,1,1); rf.rotation.z = Math.PI/2; rf.position.set(hx,8,-190); g.add(rf);
       box(g,0.4,7.2,20,dk,hx+dir*18.1,3.8,-190); box(g,0.45,0.5,20,yel,hx+dir*18.1,7.7,-190); box(g,0.45,7.2,0.3,yel,hx+dir*18.1,3.8,-190);
       sign(g,name,"AIRCRAFT MAINTENANCE",14,3.4,hx+dir*18.4,10.6,-190,dir*Math.PI/2,"#101014");
     }
@@ -170,19 +180,19 @@ function buildCity(scene){
     var jl = label("PRIVATE JET APRON", 7); jl.position.set(-20,17,-189); g.add(jl);
   })();
   /* headquarters: your plot, fenced, with a starter building and construction cones */
-  var hq = new T.Group(); g.add(hq); box(hq,16,6,10,M(0xe0b43a),42,3,29); box(hq,17,0.6,11,M(0x7a5a10),42,6.3,29); box(hq,3.6,4.4,0.5,M(0x15151a),42,2.2,23.9);
-  [-1,1].forEach(function(s){ box(hq,4.5,2.6,0.3,WIN(),42+s*5.2,3.6,23.9); });
+  var hq = new T.Group(); g.add(hq); if(RK) RK.tower({x:42, z:29, w:16, d:10, h:7.2, style:"stucco", tint:0xeed9a0, face:-1, ground:"door", trim:0xc9a24a, seed:5}); else { box(hq,16,6,10,M(0xe0b43a),42,3,29); box(hq,17,0.6,11,M(0x7a5a10),42,6.3,29); box(hq,3.6,4.4,0.5,M(0x15151a),42,2.2,23.9); }
+  if(!RK) [-1,1].forEach(function(s){ box(hq,4.5,2.6,0.3,WIN(),42+s*5.2,3.6,23.9); });
   sign(hq,"MY HQ","LEVEL 1  |  YOUR COMPANY",12,3,42,8.6,23.6,Math.PI,"#7a5a10");
   var fm = M(0x8a8a95); [[42,17.2,26,0.4],[42,34.8,26,0.4]].forEach(function(p){ box(hq,p[2],1.2,p[3],fm,p[0],0.7,p[1]); }); [[29.2,26,0.4,18],[54.8,26,0.4,18]].forEach(function(p){ box(hq,p[2],1.2,p[3],fm,p[0],0.7,p[1]); });
   [[32,19],[52,19],[32,33],[52,33]].forEach(function(p){ cyl(hq,0.1,0.55,1.3,8,M(0xff7a1a),p[0],0.75,p[1]); });
   /* arena */
-  var ar = new T.Group(); g.add(ar); box(ar,44,12,30,M(0x1b1b22),0,6,-66); var dome = cyl(ar,20,22,5,28,M(0x2a2a34),0,14.5,-66); dome.scale.z = 0.72;
+  var ar = new T.Group(); g.add(ar); if(RK){ RK.B("w:concrete").box(0,0,-66,44,12,30,[0.45,0.46,0.5],{top:false, th:12}); RK.B("r:membrane").top(0,12,-66,44,30,[0.35,0.35,0.38],6); } else box(ar,44,12,30,M(0x1b1b22),0,6,-66); var dome = cyl(ar,20,22,5,28,M(0x2a2a34),0,14.5,-66); dome.scale.z = 0.72;
   box(ar,40,0.7,0.7,MB(0xE01B32),0,8,-50.6); box(ar,40,0.7,0.7,MB(0xEDBA3E),0,10,-50.6); box(ar,6,6,0.6,M(0x15151a),0,3,-50.7); box(ar,5,0.3,0.7,MB(0xEDBA3E),0,6.2,-50.6);
-  [-1,1].forEach(function(s){ [0,1,2].forEach(function(i){ box(ar,3,3,0.3,WIN(),s*(9+i*5.4),4.5,-50.6); }); });
+  if(!RK) [-1,1].forEach(function(s){ [0,1,2].forEach(function(i){ box(ar,3,3,0.3,WIN(),s*(9+i*5.4),4.5,-50.6); }); });
   sign(ar,"BUZZ ARENA","LIVE WRESTLING",24,5.6,0,18.5,-50.8,0,"#7a0b19");
   [-20,20].forEach(function(x){ cyl(ar,0.5,0.5,17,8,M(0xEDBA3E),x,8.5,-50.2); var b = new T.Mesh(new T.SphereGeometry(0.9,8,6), MB(0xfff3b0)); b.position.set(x,17.4,-50.2); ar.add(b); });
   /* landmark tower */
-  cyl(g,2.2,3.2,22,8,M(0xc9ccd3),68,11,-62); cyl(g,2.6,2.6,3,8,M(0xE01B32),68,23,-62); var gb = new T.Mesh(new T.SphereGeometry(2,10,8), MB(0xEDBA3E)); gb.position.set(68,26.5,-62); g.add(gb);
+  if(RK) RK.round({x:68, z:-62, rt:2.2, rb:3.2, h:21.6, seg:8, style:"glass", tint:0xe4ebf1, tw:6}); else cyl(g,2.2,3.2,22,8,M(0xc9ccd3),68,11,-62); cyl(g,2.6,2.6,3,8,M(0xE01B32),68,23,-62); var gb = new T.Mesh(new T.SphereGeometry(2,10,8), MB(0xEDBA3E)); gb.position.set(68,26.5,-62); g.add(gb);
   var tl = label("BUZZ TOWER", 6); tl.position.set(68,31,-62); g.add(tl);
   /* trees and street lights (same spots as the collision posts) */
   var trunkG = new T.CylinderGeometry(0.25,0.32,2.2,6), leafG = new T.ConeGeometry(1.7,3.4,7), greens = [0x2e9c55,0x39b062,0x278a4b];
@@ -196,6 +206,7 @@ function buildCity(scene){
   POOL_MAT = new T.MeshBasicMaterial({map:glowTex(), color:0xffd890, transparent:true, opacity:0, blending:T.AdditiveBlending, depthWrite:false}); var pg = new T.PlaneGeometry(10,10); pg.rotateX(-Math.PI/2); instanced(g, pg, POOL_MAT, lamps.map(function(p){ return [p.x,0.2,p.z]; }));
   /* border hedge */
   var hm = M(0x2a7a44), b = W.bounds, hw = b.maxX-b.minX+10; box(g,hw,2.2,1.2,hm,0,1.1,b.minZ-0.6); box(g,hw,2.2,1.2,hm,0,1.1,b.maxZ+0.6); var hd = b.maxZ-b.minZ+10, hc = (b.minZ+b.maxZ)/2; box(g,1.2,2.2,hd,hm,b.minX-0.6,1.1,hc); box(g,1.2,2.2,hd,hm,b.maxX+0.6,1.1,hc);
+  if(RK){ try{ FR.flush(g); }catch(e){ try{ console.warn("fw-realistic flush", e); }catch(x){} } }
   return g;
 }
 
@@ -280,7 +291,7 @@ function enter(){
   prog(10);
   var needs = [];
   if(!window.THREE) needs.push(loadScript("three.min.js")); if(!window.FWCore) needs.push(loadScript("fw-core.js"));
-  [["FWBusiness","fw-business.js"],["FWSound","fw-sound.js"],["FWHousing","fw-housing.js"],["FWPeople","fw-people.js"],["FWLife","fw-life.js"],["FWWeather","fw-weather.js"],["FWQuests","fw-quests.js"]].forEach(function(a){ if(!window[a[0]]) needs.push(loadScript(a[1]).catch(function(){})); });
+  [["FWReal","fw-realistic.js"],["FWBusiness","fw-business.js"],["FWSound","fw-sound.js"],["FWHousing","fw-housing.js"],["FWPeople","fw-people.js"],["FWLife","fw-life.js"],["FWWeather","fw-weather.js"],["FWQuests","fw-quests.js"]].forEach(function(a){ if(!window[a[0]]) needs.push(loadScript(a[1]).catch(function(){})); });
   Promise.all(needs).then(function(){ T = window.THREE; C = window.FWCore; if(!s.alive) return; prog(45,"Building Buzz City..."); return new Promise(function(r){ setTimeout(r, 30); }); })
   .then(function(){ if(!s.alive) return; start(s, prog, fail); })
   .catch(function(){ if(s.alive) fail("Could not load the 3D engine. Check your connection and try again."); });
@@ -446,6 +457,7 @@ function updateTod(s, dt){
   if(LAMP_MAT) LAMP_MAT.color.setHex(lerpHex(0x6a6a62, 0xfff3b0, p.lamps));
   if(POOL_MAT){ POOL_MAT.opacity = 0.6*p.lamps; POOL_MAT.visible = p.lamps > 0.02; }
   if(WIN_LIT){ WIN_LIT.color.setHex(lerpHex(0x9fd8ff, 0xffd27a, p.wins)); WIN_DIM.color.setHex(lerpHex(0x9fd8ff, 0x2a3350, p.wins)); }
+  try{ if(window.FWReal) window.FWReal.night(p.wins); }catch(e){}   /* lit windows of the realistic buildings */
   var sk = 0.78 + 0.22*p.lamps; SIGN_MATS.forEach(function(m){ m.color.setRGB(sk, sk, sk); });
   if(BEAM_MAT){ BEAM_MAT.opacity = 0.17*p.lamps; BEAM_MAT.visible = p.lamps > 0.05; }
   t.night = Math.max(p.lamps, p.stars);
