@@ -193,18 +193,26 @@ function sign(g, text, sub, w, hh, x, y, z, rotY){
   var m = new T.Mesh(new T.PlaneGeometry(w, hh), new T.MeshBasicMaterial({map:new T.CanvasTexture(c), side:T.DoubleSide})); m.position.set(x,y,z); m.rotation.y = rotY || 0; g.add(m); return m;
 }
 function buildTown(t){
-  var g = new T.Group(), W = C.WORLD, win = shared.win || (shared.win = new T.MeshBasicMaterial({color:0x9fd8ff})), R = rng(t.x*31 + t.z*17 + 5);
+  var g = new T.Group(), W = C.WORLD, win = shared.win || (shared.win = new T.MeshBasicMaterial({color:0x9fd8ff})), R = rng(t.x*31 + t.z*17 + 5), RKt = null, FRt = window.FWReal;
+  try{ if(FRt) RKt = FRt.kitFor(g); }catch(e){ RKt = null; }   /* realistic buildings (fw-realistic.js) */
   W.boxes.forEach(function(b){
     if(["shop","taxi","motel","outlet","house"].indexOf(b.id) < 0 || Math.abs(b.x-t.x) > 130 || Math.abs(b.z-t.z) > 130) return;
     var hh = b.id === "house" ? (b.h || 7) : b.id === "motel" ? 9 : b.id === "outlet" ? 8 : 6, col = b.color || 0xcccccc;
+    var top = hh;
+    if(RKt){ var sd = Math.round(b.x*3 + b.z);
+      if(b.id === "house"){ var hi = Math.abs(sd) % 4, hr = RKt.house({x:b.x, z:b.z, w:b.w, d:b.d, face:b.f || 1, style:hi % 2 ? "brick" : "stucco", tint:FRt.mix(0xffffff, col, hi % 2 ? 0.3 : 0.6), roofTint:[0xb5483a,0x5a6a8a,0x7a3a3a,0x4a6a4a][hi], roofKind:hi === 1 || hi === 3 ? "slate" : "tile", seed:sd}); top = hr.h; }
+      else { var rt = RKt.tower({x:b.x, z:b.z, w:b.w, d:b.d, h:hh, style:b.id === "motel" ? "brick" : "concrete", tint:FRt.mix(0xffffff, col, 0.4), face:b.f || 1, ground:b.id === "motel" ? "door" : "shop", seed:sd}); top = rt.top; }
+    } else {
     box(g, b.w, hh, b.d, M(col), b.x, hh/2, b.z); box(g, b.w+0.8, 0.6, b.d+0.8, M(0x3a3f4a), b.x, hh+0.3, b.z);
     var n = Math.floor(hh/4); for(var k = 0; k < n; k++) box(g, b.w+0.1, 1.2, b.d+0.1, win, b.x, 2.6+k*4, b.z);
     box(g, 3.6, 4.2, 0.4, M(0x15151a), b.x, 2.1, b.z + b.f*(b.d/2+0.05));
-    if(b.sign) sign(g, b.sign, b.sub, Math.min(b.w, 16), 3.2, b.x, hh+2.2, b.z + b.f*(b.d/2+0.3), b.f > 0 ? 0 : Math.PI);
+    }
+    if(b.sign) sign(g, b.sign, b.sub, Math.min(b.w, 16), 3.2, b.x, top+2.2, b.z + b.f*(b.d/2+0.3), b.f > 0 ? 0 : Math.PI);
   });
   sign(g, "WELCOME TO", t.name, 16, 4, t.x-60, 5, t.z+16, Math.PI/2);
   box(g, 0.4, 5, 0.4, M(0x4a4f5a), t.x-60, 2.5, t.z+8.5); box(g, 0.4, 5, 0.4, M(0x4a4f5a), t.x-60, 2.5, t.z+23.5);
   for(var l = -2; l <= 2; l++){ if(l === 0) continue; var lx = t.x + l*26, lz = t.z + 8.8, pole = new T.Mesh(new T.CylinderGeometry(0.12,0.18,5,6), M(0x3a3f4a)); pole.position.set(lx, 2.5, lz); g.add(pole); box(g, 0.7, 0.35, 0.7, B(0xfff3b0), lx, 5.2, lz); }
+  if(RKt){ try{ FRt.flush(g); }catch(e){} }
   return g;
 }
 function scan(s){
@@ -219,7 +227,7 @@ function scan(s){
     if(!has && d2 < 480*480){ var g = null; try{ g = buildTown(t); }catch(e){ try{ console.warn("town", e); }catch(x){} } if(g){ home.add(g); towns[t.id] = {g:g, scene:home}; } }
     else if(has && d2 > 640*640){ has.scene.remove(has.g); disposeGroup(has.g); delete towns[t.id]; } });
 }
-function disposeGroup(g){ g.traverse(function(o){ if(o.geometry) o.geometry.dispose(); if(o.material && o.material.map){ o.material.map.dispose(); o.material.dispose(); } }); }
+function disposeGroup(g){ g.traverse(function(o){ if(o.geometry) o.geometry.dispose(); if(o.material && o.material.userData && o.material.userData.keep) return; if(o.material && o.material.map){ o.material.map.dispose(); o.material.dispose(); } }); }
 function night(s){ var w = shared.win; if(w && s.tod) w.color.setHex(s.tod.night > 0.5 ? 0xffd27a : 0x9fd8ff); var lm = shared["b"+0xfff3b0]; }
 function start(s){
   S = s; T = window.THREE; C = window.FWCore; if(!T || !C) return; if(!s.stam) load(s);
