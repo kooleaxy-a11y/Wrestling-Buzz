@@ -69,6 +69,7 @@ function shopSign(g, biz, level, owner, y){
   x.fillStyle = "#d8cfbd"; x.font = "700 17px Barlow, sans-serif"; x.fillText(String(owner).slice(0, 20).toUpperCase(), 160, 96);
   var m = new T.Mesh(new T.PlaneGeometry(4.2, 1.47), new T.MeshBasicMaterial({map:new T.CanvasTexture(cv), side:T.DoubleSide})); m.position.set(0, y, 3.55); g.add(m);
 }
+function wallBox(g, w, h, d, tint, mat, y){ var K = null; try{ K = window.FWReal ? window.FWReal.kitFor(g) : null; }catch(e){} if(K){ K.B("w:concrete").box(0, 0, 0, w, h, d, tint, {top:false, tw:w, th:h}); K.B("r:membrane").top(0, h, 0, w, d, [0.3,0.3,0.33], 6); return null; } return bx(g, w, h, d, mat, 0, y, 0); }
 function shopModel(biz, level, owner){
   var g = new T.Group(), k;
   bx(g, 11, 0.1, 10, L(0x6d6d76), 0, 0.02, 0.5);
@@ -84,15 +85,15 @@ function shopModel(biz, level, owner){
     for(k = 0; k < 10; k++) bx(g, 0.55, 0.7, 0.06, L([0xE01B32, 0xffffff, 0x15151a, 0xEDBA3E, 0x2f6fdb][k%5]), -2.7 + (k%5)*1.35, 1.3 + Math.floor(k/5)*0.9, -2.8);
     bx(g, 0.9, 0.06, 0.5, L(0xEDBA3E), 2.3, 1.15, -0.6); cy(g, 0.3, 0.3, 0.1, 10, L(0xEDBA3E), 2.5, 1.12, -0.5);
   } else if(biz === "gym"){
-    bx(g, 7.6, 4.6, 6, L(0x1f2937), 0, 2.3, 0); bx(g, 7.8, 0.5, 6.2, L(0xE01B32), 0, 4.65, 0); bx(g, 5.4, 2.4, 0.12, GM(0x9fd8ff, 0.85), -0.6, 1.8, 3.02); bx(g, 1.4, 2.6, 0.15, L(0xf2f2f2), 2.6, 1.3, 3.03);
+    wallBox(g, 7.6, 4.6, 6, [0.42,0.47,0.58], L(0x1f2937), 2.3); bx(g, 7.8, 0.5, 6.2, L(0xE01B32), 0, 4.65, 0); bx(g, 5.4, 2.4, 0.12, GM(0x9fd8ff, 0.85), -0.6, 1.8, 3.02); bx(g, 1.4, 2.6, 0.15, L(0xf2f2f2), 2.6, 1.3, 3.03);
     for(k = 0; k < 3; k++) bx(g, 0.9, 1.1, 0.4, L(0x15151a), -2.4 + k*1.6, 0.9, 2.3);
     cy(g, 0.07, 0.07, 3, 8, L(0xcfd2d8), 0, 5.6, 0).rotation.z = Math.PI/2; sph(g, 0.55, L(0x15151a), -1.6, 5.6, 0); sph(g, 0.55, L(0x15151a), 1.6, 5.6, 0); sph(g, 0.4, L(0xE01B32), -2.1, 5.6, 0); sph(g, 0.4, L(0xE01B32), 2.1, 5.6, 0);
   } else if(biz === "arcade"){
-    bx(g, 7.6, 4, 6.4, L(0x241044), 0, 2, 0); bx(g, 7.8, 0.12, 6.6, BM(0xff2bd6), 0, 4.05, 0); bx(g, 7.8, 0.12, 6.6, BM(0x2bd6ff), 0, 0.15, 0); bx(g, 0.12, 3.8, 0.12, BM(0xff2bd6), -3.85, 2, 3.2); bx(g, 0.12, 3.8, 0.12, BM(0x2bd6ff), 3.85, 2, 3.2);
+    wallBox(g, 7.6, 4, 6.4, [0.4,0.28,0.62], L(0x241044), 2); bx(g, 7.8, 0.12, 6.6, BM(0xff2bd6), 0, 4.05, 0); bx(g, 7.8, 0.12, 6.6, BM(0x2bd6ff), 0, 0.15, 0); bx(g, 0.12, 3.8, 0.12, BM(0xff2bd6), -3.85, 2, 3.2); bx(g, 0.12, 3.8, 0.12, BM(0x2bd6ff), 3.85, 2, 3.2);
     bx(g, 5, 2.2, 0.12, GM(0xb78cff, 0.8), -0.5, 1.6, 3.22); bx(g, 1.3, 2.6, 0.15, L(0xf2f2f2), 2.8, 1.3, 3.23);
     cy(g, 0.12, 0.12, 1.6, 8, L(0xcfd2d8), 0, 4.9, 0); sph(g, 0.5, L(0xE01B32), 0, 5.8, 0);
   } else if(biz === "club"){
-    bx(g, 7.6, 4.6, 6.4, L(0x0b0b10), 0, 2.3, 0); bx(g, 7.8, 0.14, 6.6, BM(0xff1e3c), 0, 4.65, 0); bx(g, 0.14, 3.2, 0.14, BM(0xff1e3c), -1.5, 1.7, 3.25); bx(g, 0.14, 3.2, 0.14, BM(0xff1e3c), 1.5, 1.7, 3.25); bx(g, 3.2, 0.14, 0.14, BM(0xff1e3c), 0, 3.3, 3.25);
+    wallBox(g, 7.6, 4.6, 6.4, [0.24,0.24,0.3], L(0x0b0b10), 2.3); bx(g, 7.8, 0.14, 6.6, BM(0xff1e3c), 0, 4.65, 0); bx(g, 0.14, 3.2, 0.14, BM(0xff1e3c), -1.5, 1.7, 3.25); bx(g, 0.14, 3.2, 0.14, BM(0xff1e3c), 1.5, 1.7, 3.25); bx(g, 3.2, 0.14, 0.14, BM(0xff1e3c), 0, 3.3, 3.25);
     bx(g, 2.6, 3, 0.12, L(0x15151a), 0, 1.5, 3.22); plane2(g, 3, 4.5, 0x7a0b19, 0, 0.05, 5.6);
     [-1.9, 1.9].forEach(function(px){ cy(g, 0.07, 0.07, 1, 6, L(0xEDBA3E), px, 0.5, 4.2); sph(g, 0.13, L(0xEDBA3E), px, 1.05, 4.2); }); bx(g, 3.6, 0.06, 0.06, L(0xE01B32), 0, 0.85, 4.2);
     [-2.2, 2.2].forEach(function(px, i){ var cn = new T.Mesh(new T.ConeGeometry(0.9, 6, 10, 1, true), GM(0xffffff, 0.14)); cn.position.set(px, 7.5, 0); cn.rotation.z = i ? -0.4 : 0.4; g.add(cn); });
@@ -107,6 +108,7 @@ function shopModel(biz, level, owner){
   if(level >= 4) bx(g, 4.2, 0.07, 0.07, BM(0x2bd6ff), 0, top - 0.25 - 1.6, 3.62);
   if(level >= 5){ var star = bx(g, 0.7, 0.7, 0.12, BM(0xffd23f), 0, top + 2.2, 3.5); star.rotation.z = Math.PI/4; bx(g, 0.7, 0.7, 0.12, BM(0xffd23f), 0, top + 2.2, 3.5); }
   shopSign(g, biz, level, owner, top + 0.9);
+  try{ if(window.FWReal) window.FWReal.flush(g); }catch(e){}
   return g;
 }
 function plane2(g, w, d, c, x, y, z){ var o = new T.Mesh(new T.PlaneGeometry(w, d), L(c)); o.rotation.x = -Math.PI/2; o.position.set(x, y, z); g.add(o); return o; }
