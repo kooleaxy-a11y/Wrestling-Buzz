@@ -60,6 +60,7 @@ function tree(g, x, z, s){ s = s || 1; cyl(g, 0.2*s, 0.3*s, 2.4*s, 5, M(0x6b4a2b
 function lounger(g, x, z, r, col){ var o = new T.Group(); box(o, 0.8, 0.25, 2, M(col || 0xf4f4f4), 0, 0.4, 0); box(o, 0.8, 0.7, 0.12, M(col || 0xf4f4f4), 0, 0.7, -0.95).rotation.x = -0.5; o.position.set(x, 0, z); o.rotation.y = r || 0; g.add(o); }
 function facade(){
   if(mats.facade) return mats.facade;
+  if(window.FWReal){ try{ var bm = window.FWReal.mat("w:glass"), tm = bm.map.clone(); tm.needsUpdate = true; tm.wrapS = tm.wrapT = T.RepeatWrapping; tm.repeat.set(1, 3); var rm = new T.MeshLambertMaterial({map:tm}); rm.userData.keep = true; return mats.facade = rm; }catch(e){} }
   var t = canvasTex(64, 64, function(x, w, hh){ x.fillStyle = "#16202c"; x.fillRect(0, 0, w, hh); for(var i = 0; i < 4; i++) for(var j = 0; j < 4; j++){ x.fillStyle = (i*7 + j*13) % 5 === 0 ? "#ffe9a8" : "#7fc4ee"; x.fillRect(i*16 + 2, j*16 + 3, 12, 10); } });
   t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(4, 12); t.magFilter = T.NearestFilter; var m = new T.MeshLambertMaterial({map:t}); m.userData.keep = true; return mats.facade = m;
 }
