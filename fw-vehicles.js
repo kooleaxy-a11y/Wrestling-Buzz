@@ -7,6 +7,7 @@
 (function(){
 "use strict";
 var T = null, mats = {};
+var CAR_SCALE = 1.35;   /* how much bigger every car is drawn (and driven) than its real-world size. 1 = true size. Change this one number to taste. */
 function P(c){ var k = "p"+c; return mats[k] || (mats[k] = new T.MeshPhongMaterial({color:c, shininess:85, specular:0x555555})); }
 function D(c){ var k = "d"+c; return mats[k] || (mats[k] = new T.MeshLambertMaterial({color:c})); }
 function B(c){ var k = "b"+c; return mats[k] || (mats[k] = new T.MeshBasicMaterial({color:c})); }
@@ -113,6 +114,7 @@ function car(Tm, c, H){
   }
   /* headlight beam used when driving at night (same as before) */
   if(H && H.beam){ var bm = new T.Mesh(new T.ConeGeometry(1.5, 8, 12, 1, true), H.beam()); bm.rotation.z = Math.PI/2; bm.position.set(L2 + 3.8, w + c.bodyH/2 - 0.1 + 0.1, 0); bm.visible = false; g.add(bm); g.userData.beam = bm; }
+  if(!(H && H.noScale)) g.scale.setScalar(CAR_SCALE);
   return g;
 }
 
@@ -195,5 +197,5 @@ function preview(id, w, h){
   var x = cv.getContext("2d"); x.scale(d, d); var gr = x.createLinearGradient(0,0,0,h); gr.addColorStop(0,"#1a2740"); gr.addColorStop(1,"#0c1220"); x.fillStyle = gr; x.fillRect(0,0,w,h);
   x.fillStyle = "#2a2f3a"; x.fillRect(0,h*0.84,w,h); x.save(); x.translate(w/2, h*0.5); draw2D(x, id, Math.min(w*0.82, h*3.2), true); x.restore(); return cv;
 }
-window.FWVehicles = {car:car, plane3d:plane3d, draw2D:draw2D, preview:preview, spec:function(id){ return SPEC[id] || null; }};
+window.FWVehicles = {scale:CAR_SCALE, car:car, plane3d:plane3d, draw2D:draw2D, preview:preview, spec:function(id){ return SPEC[id] || null; }};
 })();
