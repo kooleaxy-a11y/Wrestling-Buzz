@@ -31,8 +31,8 @@ var WORLD = {
     {id:"house", x:-45, z:-118, w:12, d:10}, {id:"house", x:-85, z:-118, w:12, d:10}, {id:"house", x:45, z:-118, w:12, d:10}, {id:"house", x:85, z:-118, w:12, d:10},
     {id:"house", x:-45, z:118, w:12, d:10}, {id:"house", x:-85, z:118, w:12, d:10}, {id:"house", x:45, z:118, w:12, d:10}, {id:"house", x:85, z:118, w:12, d:10},
     /* parked cars */
-    {id:"car", x:27, z:-13, w:4.4, d:2.2}, {id:"car", x:32.5, z:-13, w:4.4, d:2.2}, {id:"car", x:38, z:-13, w:4.4, d:2.2},
-    {id:"car", x:-27, z:13, w:4.4, d:2.2}, {id:"car", x:-32.5, z:13, w:4.4, d:2.2}, {id:"car", x:-38, z:13, w:4.4, d:2.2}
+    {id:"car", x:25, z:-13, w:6, d:2.8}, {id:"car", x:33, z:-13, w:6, d:2.8}, {id:"car", x:41, z:-13, w:6, d:2.8},
+    {id:"car", x:-25, z:13, w:6, d:2.8}, {id:"car", x:-33, z:13, w:6, d:2.8}, {id:"car", x:-41, z:13, w:6, d:2.8}
   ],
   cylinders: [
     {id:"fountain", x:0, z:0, r:8},
@@ -226,7 +226,8 @@ var CAR_STATS = {   /* speed and handling are 1 to 5 stars, len and wid in metre
   car_gtv8:{speed:5,handling:5,len:4.7,wid:2.0}, car_hyper:{speed:5,handling:5,len:4.6,wid:2.05}, car_turbo:{speed:5,handling:4,len:4.5,wid:1.95}, car_evscout:{speed:3,handling:4,len:4.4,wid:1.95},
   car_ev9:{speed:3,handling:2,len:5.1,wid:2.05}, car_evnova:{speed:4,handling:4,len:4.7,wid:1.98}, car_evpick:{speed:3,handling:3,len:4.4,wid:1.9}, car_evsedan:{speed:4,handling:4,len:4.7,wid:1.92}
 };
-function carSpec(id){ var c = CAR_STATS[id]; if(!c) return null; return {id:id, max:12+c.speed*3.4, accel:6+c.speed*1.4, brake:20, rev:7, turn:1.1+c.handling*0.22, len:c.len, wid:c.wid, r:c.wid/2+0.05}; }
+function CS(){ try{ return (typeof window !== "undefined" && window.FWVehicles && window.FWVehicles.scale) || 1; }catch(e){ return 1; } }
+function carSpec(id){ var c = CAR_STATS[id]; if(!c) return null; return {id:id, max:12+c.speed*3.4, accel:6+c.speed*1.4, brake:20, rev:7, turn:1.1+c.handling*0.22, len:c.len*CS(), wid:c.wid*CS(), r:c.wid*CS()/2+0.05}; }
 function createCar(x, z, rot){ return {x:x, z:z, rot:rot||0, vx:0, vz:0, speed:0, steer:0, hit:false}; }
 function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
 function angDiff(a,b){ var d = b-a; while(d>Math.PI) d-=2*Math.PI; while(d<-Math.PI) d+=2*Math.PI; return d; }
