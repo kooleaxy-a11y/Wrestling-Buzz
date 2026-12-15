@@ -100,7 +100,7 @@ function buildCity(scene){
     box(g, b.w, 0.35, b.d, M(0x8a5a2b), b.x, 0.6, b.z); box(g, long?0.3:b.w, 0.9, long?b.d:0.3, M(0x6e4520), b.x+(long?(b.x<0?-0.5:0.5):0), 1.1, b.z+(long?0:(b.z<0?-0.5:0.5)));
     box(g, long?1:b.w, 0.4, long?b.d:1, M(0x333333), b.x, 0.2, b.z); });
   /* parked cars + lots */
-  box(g,18,0.06,6.5,M(0x3a3d45),32,0.12,-13); box(g,18,0.06,6.5,M(0x3a3d45),-32,0.12,13);
+  box(g,24,0.06,7.5,M(0x3a3d45),33,0.12,-13); box(g,24,0.06,7.5,M(0x3a3d45),-33,0.12,13);
   var cc = [0xE01B32,0xf2f2f2,0x2f6fdb,0xEDBA3E,0x222222,0x27ae60]; W.boxes.filter(function(b){ return b.id==="car"; }).forEach(function(b,i){ var c = null, show = ["car_gt","car_main","car_suv","car_rookie","car_heavy","car_pup"][i%6], def = null; CARS.forEach(function(d){ if(d.id === show) def = d; }); if(!def) def = CARS[i % CARS.length];
     try{ if(window.FWVehicles) c = window.FWVehicles.car(T, def, {low:gfx()==="low"}); }catch(e){ c = null; } if(!c) c = carMesh(cc[i%cc.length]); c.rotation.y = b.z > 0 ? Math.PI : 0; c.position.set(b.x,0.12,b.z); g.add(c); });
   /* painted parking bays */
@@ -356,8 +356,8 @@ function frame(s, now){
   updateRemotes(s, dt); netSend(s, now);
   /* follow camera (swings in behind the car when driving) */
   if(s.faceCam && !drv){ if(P.speed > 0.8 || s.paused) faceCam(s, false); else if(!s.drag) s.yaw += C.angDiff(s.yaw, P.rot) * (1 - Math.exp(-dt*5)); }
-  var tx = P.x, ty = drv ? 1.7 : (s.faceCam ? 2.35 : 2.2), tz = P.z;
-  if(drv){ var cst = s.car.st, sp2 = Math.abs(cst.speed); if(!s.drag && sp2 > 1){ s.yaw += C.angDiff(s.yaw, cst.rot + Math.PI) * (1 - Math.exp(-dt*2.6)); } s.dist = 9 + Math.min(4, sp2*0.12); tx += Math.sin(cst.rot)*2.5; tz += Math.cos(cst.rot)*2.5;
+  var tx = P.x, ty = drv ? 2.2 : (s.faceCam ? 2.35 : 2.2), tz = P.z;
+  if(drv){ var cst = s.car.st, sp2 = Math.abs(cst.speed); if(!s.drag && sp2 > 1){ s.yaw += C.angDiff(s.yaw, cst.rot + Math.PI) * (1 - Math.exp(-dt*2.6)); } s.dist = (9 + Math.min(4, sp2*0.12))*1.25; tx += Math.sin(cst.rot)*2.5; tz += Math.cos(cst.rot)*2.5;
     var fov = 58 + Math.min(1, sp2/s.car.spec.max)*12; if(Math.abs(s.cam.fov - fov) > 0.15){ s.cam.fov += (fov - s.cam.fov)*Math.min(1, dt*4); s.cam.updateProjectionMatrix(); } }
   var cp = Math.cos(s.pitch), want = new T.Vector3(tx + Math.sin(s.yaw)*cp*s.dist, ty + Math.sin(s.pitch)*s.dist, tz + Math.cos(s.yaw)*cp*s.dist);
   s.camPos.lerp(want, 1 - Math.exp(-dt*(drv ? 7 : 9))); s.cam.position.copy(s.camPos); s.cam.lookAt(tx, ty, tz);
@@ -798,7 +798,7 @@ function motorsPanel(s){
     b.appendChild(h("p","", dbReady(s) ? "Cars you buy stay on your account. Tap Car in Buzz City to drive." : (d.err === "login" ? "Log in to buy cars." : "Prices are loading. Close and reopen the shop in a moment.")));
     closeBtn(s, b);
     function show(){ var c = CARS[i], own = dbReady(s) && d.owned[c.id], pc = price(s, c.id);
-      mv.set(carModel(c), Math.max(8, c.len*1.7), 3.2, 0.9); nm.textContent = c.name+"  ("+(i+1)+"/"+CARS.length+")"; tp.textContent = c.type;
+      mv.set(carModel(c), Math.max(8, c.len*1.7*(window.FWVehicles && window.FWVehicles.scale || 1)), 3.2, 0.9); nm.textContent = c.name+"  ("+(i+1)+"/"+CARS.length+")"; tp.textContent = c.type;
       pr.textContent = own ? "Owned \u2713" : (pc != null ? money(pc) : "\u2013"); sp.textContent = "Speed     "+stars(c.speed); hd.textContent = "Handling  "+stars(c.handling);
       use.style.display = own && d.car !== c.id ? "block" : "none"; st.textContent = own && d.car === c.id ? "Your active car" : ""; umsg.textContent = ""; flow.reset(); }
     show();
@@ -862,7 +862,7 @@ function garagePanel(s){
     var use = h("button","fwbtn red","Use this car"); use.type = "button"; b.appendChild(use); b.appendChild(msg);
     use.addEventListener("click", function(){ dbRpc("fw_set_car", {p_car:cars[i].id}).then(function(me){ dbApply(s, me); show(); }).catch(function(e){ msg.textContent = errMsg(e); }); });
     b.appendChild(h("p","","Tap Car in Buzz City to drive your active car.")); closeBtn(s, b);
-    function show(){ var c = cars[i]; mv.set(carModel(c), Math.max(8, c.len*1.7), 3.2, 0.9); nm.textContent = c.name+"  ("+(i+1)+"/"+cars.length+")"; st.textContent = d.car === c.id ? "Your active car" : ""; use.style.display = d.car === c.id ? "none" : "block"; msg.textContent = ""; }
+    function show(){ var c = cars[i]; mv.set(carModel(c), Math.max(8, c.len*1.7*(window.FWVehicles && window.FWVehicles.scale || 1)), 3.2, 0.9); nm.textContent = c.name+"  ("+(i+1)+"/"+cars.length+")"; st.textContent = d.car === c.id ? "Your active car" : ""; use.style.display = d.car === c.id ? "none" : "block"; msg.textContent = ""; }
     show();
   });
 }
