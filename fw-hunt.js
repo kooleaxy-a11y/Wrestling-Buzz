@@ -90,7 +90,7 @@ function openVault(){
       else if(r.status === "taken"){ taken = true; msg.style.color = "#ffd76a"; msg.textContent = "Too late. Another champion opened the vault first and took the 1,000,000 BUZZ CASH."; }
       else if(r.status === "locked"){ msg.style.color = "#ff9a8a"; msg.textContent = "The wheel is jammed. Too many tries. Come back in an hour and think harder."; }
       else { msg.style.color = "#ff9a8a"; msg.textContent = "The vault stays shut." + (r.attempts_left != null ? " Tries left this hour: " + r.attempts_left + "." : ""); inp.select(); }
-    }).catch(function(e){ busy = false; go.disabled = false; msg.style.color = "#ff9a8a"; var m = (e && e.message) || ""; msg.textContent = m === "not_signed_in" ? "Log in to Wrestling Buzz first." : "The vault is not ready yet. Try again in a moment."; try{ console.warn("fw-hunt", m); }catch(x){} });
+    }).catch(function(e){ busy = false; go.disabled = false; msg.style.color = "#ff9a8a"; var m = (e && e.message) || ""; msg.textContent = m === "not_signed_in" ? "Log in to Wrestling Buzz first." : "The vault is not ready yet. Try again in a moment." + (m ? "  [" + String(m).slice(0, 120) + "]" : ""); try{ console.warn("fw-hunt", m); }catch(x){} });
   };
   setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 120);
 }
