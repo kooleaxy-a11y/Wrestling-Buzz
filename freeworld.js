@@ -291,7 +291,7 @@ function enter(){
   prog(10);
   var needs = [];
   if(!window.THREE) needs.push(loadScript("three.min.js")); if(!window.FWCore) needs.push(loadScript("fw-core.js"));
-  [["FWReal","fw-realistic.js"],["FWBusiness","fw-business.js"],["FWSound","fw-sound.js"],["FWHousing","fw-housing.js"],["FWPeople","fw-people.js"],["FWLife","fw-life.js"],["FWWeather","fw-weather.js"],["FWQuests","fw-quests.js"],["FWHunt","fw-hunt.js"]].forEach(function(a){ if(!window[a[0]]) needs.push(loadScript(a[1]).catch(function(){})); });
+  [["FWReal","fw-realistic.js"],["FWBusiness","fw-business.js"],["FWSound","fw-sound.js"],["FWHousing","fw-housing.js"],["FWPeople","fw-people.js"],["FWLife","fw-life.js"],["FWWeather","fw-weather.js"],["FWQuests","fw-quests.js"],["FWHunt","fw-hunt.js"],["FWHunt2","fw-hunt2.js"]].forEach(function(a){ if(!window[a[0]]) needs.push(loadScript(a[1]).catch(function(){})); });
   Promise.all(needs).then(function(){ T = window.THREE; C = window.FWCore; if(!s.alive) return; prog(45,"Building Buzz City..."); return new Promise(function(r){ setTimeout(r, 30); }); })
   .then(function(){ if(!s.alive) return; start(s, prog, fail); })
   .catch(function(){ if(s.alive) fail("Could not load the 3D engine. Check your connection and try again."); });
@@ -302,6 +302,7 @@ function exit(){
   try{ if(window.FWSound) window.FWSound.stop(); }catch(e){}
   try{ if(window.FWBusiness) window.FWBusiness.stop(); }catch(e){}
   try{ if(window.FWHunt) window.FWHunt.stop(); }catch(e){}
+  try{ if(window.FWHunt2) window.FWHunt2.stop(); }catch(e){}
   try{ if(window.FWQuests) window.FWQuests.stop(); if(window.FWLife) window.FWLife.stop(); if(window.FWWeather) window.FWWeather.stop(); }catch(e){}
   if(!A) return; var s = A; A = null; s.alive = false; cancelAnimationFrame(s.raf); try{ endWatch(s); }catch(e){}
   netClose(s); window.removeEventListener("resize", s.onResize); window.removeEventListener("keydown", s.onKD); window.removeEventListener("keyup", s.onKU);
@@ -375,6 +376,7 @@ function extras(s, dt){
   try{ if(window.FWLife) window.FWLife.frame(s, dt); }catch(e){ if(!s.lifeErr){ s.lifeErr = true; console.warn("fw-life", e); } }
   try{ if(window.FWBusiness) window.FWBusiness.frame(s, dt); }catch(e){}
   try{ if(window.FWHunt) window.FWHunt.frame(s, dt); }catch(e){}
+  try{ if(window.FWHunt2) window.FWHunt2.frame(s, dt); }catch(e){}
   try{ if(window.FWSound) window.FWSound.frame(s, dt); }catch(e){ if(!s.sndErr){ s.sndErr = true; console.warn("fw-sound", e); } }
   try{ if(window.FWHousing) window.FWHousing.frame(s, dt); }catch(e){ if(!s.houseErr){ s.houseErr = true; console.warn("fw-housing", e); } }
   try{ if(window.FWQuests) window.FWQuests.frame(s, dt); }catch(e){ if(!s.questErr){ s.questErr = true; console.warn("fw-quests", e); } }
@@ -386,6 +388,7 @@ function startExtras(s, city, q){
   try{ if(window.FWSound) window.FWSound.start(s); }catch(e){ console.warn("fw-sound", e); }
   try{ if(window.FWBusiness) window.FWBusiness.start(s, window.FWHost); }catch(e){ console.warn("fw-business", e); }
   try{ if(window.FWHunt) window.FWHunt.start(s, window.FWHost); }catch(e){ console.warn("fw-hunt", e); }
+  try{ if(window.FWHunt2) window.FWHunt2.start(s, window.FWHost); }catch(e){ console.warn("fw-hunt2", e); }
   try{ if(window.FWWeather) window.FWWeather.start(s, {say:function(t){ showWhere(s, t); }}); }catch(e){ console.warn("fw-weather", e); }
   try{ if(window.FWQuests) window.FWQuests.start(s, {panel:panel, closePanel:closePanel, applyOutfit:function(){ setLook(s, s.look || {}); }}); }catch(e){ console.warn("fw-quests", e); }
 }
