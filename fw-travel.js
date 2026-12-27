@@ -720,6 +720,7 @@ function genCity(key, quality){
   }
   /* the four central blocks: landmark, airport, tourist info, market */
   var land = cfg.land, lr = LAND[land.id](g, -35, -35, key); W.cylinders.push({id:"landmark", x:-35, z:-35, r:lr});
+  try{ if(window.FWHunt3) window.FWHunt3.city(g, key, lr); }catch(e){}   /* hunt 3: a note near the landmark in Lagos, Tokyo and London */
   var pad = new T.Mesh(new T.CircleGeometry(lr+4, 24), M(cfg.plaza)); pad.rotation.x = -Math.PI/2; pad.position.set(-35,0.2,-35); g.add(pad);
   var lb = label(land.name, g, -35, 8.5 + (land.id === "clock" ? 0 : 0), -35); lb.visible = false;
   addBuilding(35,-35,22,14,11,cfg.pal[0],"building",1,true); sign(g,SG.info[0],SG.info[1],14,3.5,35,12.8,-27.6,0,SG.info[2]);
@@ -1269,5 +1270,5 @@ function flyHome(){
   cinematic({jet:t.jet, livery:t.livery, line1:t.line1, label:t.label, fromCode:codeOf(t.key, t.dest), toCode:"BUZ", from:t.dest.toUpperCase(), to:"BUZZ CITY"}, function(){ goHome(); trip = null; });
 }
 if(window.__FWT_DEBUG) window.__FWT_T = {genCity:genCity, CITIES:CITIES, setT:function(t){ T = t; }, applyWorld:applyWorld, setC:function(c){ C = c; }};
-window.FWTravel = {zone:function(){ return away ? away.city.cfg.tz : null; }, start:start, flyHome:flyHome, interact:interact, reset:reset, abroad:function(){ return !!away; }};
+window.FWTravel = {zone:function(){ return away ? away.city.cfg.tz : null; }, start:start, flyHome:flyHome, interact:interact, reset:reset, abroad:function(){ return !!away; }, key:function(){ return away ? away.key : null; }};
 })();
