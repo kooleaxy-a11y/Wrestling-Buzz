@@ -16,3 +16,6 @@
 .twz-smackdown{border-top-color:#2F7BFF}
 .twz-art{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--ring);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:44px;color:var(--steel)}
 .twz-big{max-width:300px;margin:0 auto 12px}
+.twz-vs{font-family:var(--display);color:var(--gold);padding:0 6px}
+.twz-poster{width:100%;border-radius:10px;margin-bottom:12px}
+.twz-item a{color:var(--rope)}
