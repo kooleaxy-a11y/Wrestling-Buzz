@@ -1,0 +1,8 @@
+.twz-head{font-family:var(--display);font-weight:400;letter-spacing:.04em;font-size:clamp(34px,10vw,56px);line-height:1.05;margin:18px 0 6px}
+.twz-head b{color:var(--crimson);font-weight:400}
+.twz-sub{color:var(--steel)}
+.twz-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.twz-row input,.twz-row select{flex:1 1 180px;min-width:0;background:var(--ring);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+#v-twz .btn{font-size:18px;padding:10px 20px}
+.twz-item{border-top:1px solid var(--line);padding:12px 0;overflow-wrap:anywhere}
+.twz-item small{display:block;color:var(--steel)}
