@@ -11,6 +11,43 @@ window.TWZAdmin = function(root, me, ui){
       .catch(function(e){ item(p, ui.say(e)); });
   }
   function when(t){ return new Date(t).toLocaleString(); }
+  function reason(){ return window.prompt("Reason (recorded in the audit log):"); }
+  function act(fn, body){ pmRpc(fn, body).then(ui.reload).catch(function(e){ window.alert(ui.say(e)); }); }
+  function button(p, text, fn){ var b = el("button","btn ghost",text); b.type = "button"; b.onclick = fn; p.appendChild(b); }
+
+  var queue = section("Pictures waiting for approval");
+  load(queue, "twz_art_queue", function(q){
+    var d = item(queue, q.ring_name), pic = ui.art(q.path, q.ring_name); pic.className += " twz-big"; d.appendChild(pic);
+    var btns = el("div","twz-row"); d.appendChild(btns);
+    [["Approve",true],["Reject",false]].forEach(function(o){
+      var b = el("button","btn ghost",o[0]); b.type = "button"; btns.appendChild(b);
+      b.onclick = function(){
+        var why = o[1] ? "" : window.prompt("Why are you rejecting it?"); if(why===null) return;
+        act("twz_review_art",{p_id:q.id, p_path:q.path, p_approve:o[1], p_reason:why});
+      };
+    });
+  });
+
+  if(boss){
+    var stars = section("Superstars");
+    load(stars, "twz_all_superstars", function(s){
+      var d = item(stars, s.ring_name, s.style+" · "+s.alignment+(s.status==="retired"?" · RETIRED":""));
+      var row = el("div","twz-row"), brand = el("select"); row.appendChild(brand); d.appendChild(row);
+      brand.setAttribute("aria-label","Brand for "+s.ring_name);
+      [["","No brand"],["raw","RAW"],["smackdown","SmackDown"]].forEach(function(o){ var x = el("option",null,o[1]); x.value = o[0]; brand.appendChild(x); });
+      brand.value = s.brand||"";
+      brand.onchange = function(){ var why = reason(); if(why===null){ brand.value = s.brand||""; return; } act("twz_set_brand",{p_id:s.id, p_brand:brand.value, p_reason:why}); };
+      button(row, "Edit", function(){
+        if(d.querySelector("form")) return;
+        var form = el("form","twz-row"), f = ui.fields(form, s), why = el("input"), save = el("button","btn","Save changes");
+        why.placeholder = "Reason"; why.required = true; form.appendChild(why); form.appendChild(save); d.appendChild(form);
+        form.onsubmit = function(ev){ ev.preventDefault(); var v = f.values(); v.p_id = s.id; v.p_reason = why.value; act("twz_edit_superstar", v); };
+      });
+      button(row, s.status==="retired"?"Restore":"Retire", function(){
+        var why = reason(); if(why!==null) act("twz_set_superstar_status",{p_id:s.id, p_status:s.status==="retired"?"active":"retired", p_reason:why});
+      });
+    });
+  }
 
   var members = section("Members (latest 200)");
   load(members, "twz_members_list", function(m){
