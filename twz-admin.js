@@ -1,6 +1,7 @@
 /* TWZ staff dashboard. The database re-checks the caller's role on every request. */
 window.TWZAdmin = function(root, me, ui){
   var boss = me.role==="owner" || me.role==="admin";
+  var manager = boss || me.role==="show_manager", mod = boss || me.role==="moderator";
   ui.header("Admin dashboard");
   var back = el("a","btn ghost","Back to TWZ"); back.href = "#twz"; root.appendChild(back);
 
@@ -15,18 +16,23 @@ window.TWZAdmin = function(root, me, ui){
   function act(fn, body){ pmRpc(fn, body).then(ui.reload).catch(function(e){ window.alert(ui.say(e)); }); }
   function button(p, text, fn){ var b = el("button","btn ghost",text); b.type = "button"; b.onclick = fn; p.appendChild(b); }
 
-  var queue = section("Pictures waiting for approval");
-  load(queue, "twz_art_queue", function(q){
-    var d = item(queue, q.ring_name), pic = ui.art(q.path, q.ring_name); pic.className += " twz-big"; d.appendChild(pic);
-    var btns = el("div","twz-row"); d.appendChild(btns);
-    [["Approve",true],["Reject",false]].forEach(function(o){
-      var b = el("button","btn ghost",o[0]); b.type = "button"; btns.appendChild(b);
-      b.onclick = function(){
-        var why = o[1] ? "" : window.prompt("Why are you rejecting it?"); if(why===null) return;
-        act("twz_review_art",{p_id:q.id, p_path:q.path, p_approve:o[1], p_reason:why});
-      };
+  if(manager) shows();
+  if(mod) pictures();
+
+  function pictures(){
+    var queue = section("Pictures waiting for approval");
+    load(queue, "twz_art_queue", function(q){
+      var d = item(queue, q.ring_name), pic = ui.art(q.path, q.ring_name); pic.className += " twz-big"; d.appendChild(pic);
+      var btns = el("div","twz-row"); d.appendChild(btns);
+      [["Approve",true],["Reject",false]].forEach(function(o){
+        var b = el("button","btn ghost",o[0]); b.type = "button"; btns.appendChild(b);
+        b.onclick = function(){
+          var why = o[1] ? "" : window.prompt("Why are you rejecting it?"); if(why===null) return;
+          act("twz_review_art",{p_id:q.id, p_path:q.path, p_approve:o[1], p_reason:why});
+        };
+      });
     });
-  });
+  }
 
   if(boss){
     var stars = section("Superstars");
@@ -49,6 +55,7 @@ window.TWZAdmin = function(root, me, ui){
     });
   }
 
+  if(!mod) return;
   var members = section("Members (latest 200)");
   load(members, "twz_members_list", function(m){
     var d = item(members, m.email, "Joined "+when(m.joined_at)+(m.role?" · "+m.role:"")+(m.suspended?" · SUSPENDED":""));
@@ -81,4 +88,77 @@ window.TWZAdmin = function(root, me, ui){
   load(log, "twz_audit_list", function(a){
     item(log, a.action.replace(/_/g," "), when(a.created_at)+" · "+(a.actor_email||"setup")+(a.detail.reason?" · "+a.detail.reason:""));
   });
+
+  /* shows and match cards */
+  function shows(){
+    var box = section("Shows");
+    button(box, "New show", function(){ if(!box.querySelector("form[data-new]")) showForm(box, null).setAttribute("data-new",""); });
+    Promise.all([pmRpc("twz_show_list"), pmRpc("twz_roster")]).then(function(r){
+      if(!r[0].length) item(box,"No shows yet.");
+      r[0].forEach(function(x){ showItem(box, x, r[1]); });
+    }).catch(function(e){ item(box, ui.say(e)); });
+  }
+
+  function choice(options, label){
+    var x = el("select"); x.setAttribute("aria-label", label);
+    options.forEach(function(o){ var n = el("option",null,o[1]); n.value = o[0]; x.appendChild(n); });
+    return x;
+  }
+  function pairs(map){ return Object.keys(map).map(function(k){ return [k, map[k]]; }); }
+  /* Lagos is always UTC+1 */
+  function toLagos(t){ return new Date(new Date(t).getTime()+3600e3).toISOString().slice(0,16); }
+
+  function showForm(parent, x){
+    var form = el("form","twz-row");
+    function add(label, node){ form.appendChild(el("label",null,label)); node.setAttribute("aria-label",label); form.appendChild(node); return node; }
+    var kind = add("Show type", choice(pairs(ui.kinds), "Show type")), title = add("Title", el("input")), date = add("Date and time (Lagos)", el("input")),
+        news = add("Announcement", el("textarea")), poster = add("Poster (optional)", el("input")), save = el("button","btn", x?"Save show":"Save draft"), msg = el("p","msg");
+    title.maxLength = 80; title.required = true; date.type = "datetime-local"; date.required = true; news.maxLength = 1000; poster.type = "file"; poster.accept = "image/*";
+    var path = x ? x.poster_path : null;
+    if(x){ kind.value = x.kind; title.value = x.title; date.value = toLagos(x.starts_at); news.value = x.announcement; }
+    form.appendChild(save); form.appendChild(msg); parent.appendChild(form);
+    form.onsubmit = function(ev){
+      ev.preventDefault(); save.disabled = true; msg.textContent = "Saving...";
+      var pic = poster.files[0] ? ui.upload(poster.files[0]) : Promise.resolve(path);
+      pic.then(function(p){ return pmRpc("twz_save_show",{p_id:x?x.id:null, p_kind:kind.value, p_title:title.value, p_starts:date.value+":00+01:00", p_announcement:news.value, p_poster:p}); })
+        .then(ui.reload).catch(function(e){ save.disabled = false; msg.textContent = ui.say(e); });
+    };
+    return form;
+  }
+
+  function matchForm(parent, x, roster){
+    var pool = roster.filter(function(s){ return s.brand && (x.kind==="special" || s.brand===x.kind); });
+    var form = el("form","twz-row"), type = choice(pairs(ui.types), "Match type"), picks = el("div","twz-row"), note = el("input"), save = el("button","btn","Add match");
+    var need = {singles:2, tag:4, triple_threat:3, fatal_4way:4, royal_rumble:3, elimination_chamber:6};
+    picks.style.flexBasis = "100%"; note.placeholder = "Note (optional)"; note.maxLength = 200;
+    function pick(){
+      var s = choice([["","Choose superstar"]].concat(pool.map(function(w){ return [w.id, w.ring_name]; })), "Competitor "+(picks.querySelectorAll("select").length+1));
+      picks.appendChild(s);
+    }
+    function reset(){
+      picks.textContent = "";
+      for(var i=0;i<need[type.value];i++) pick();
+      if(type.value==="tag") picks.appendChild(el("p","twz-sub","The first two are one team, the last two the other."));
+      if(type.value==="royal_rumble") button(picks, "Add entrant", function(){ if(picks.querySelectorAll("select").length<30) pick(); });
+    }
+    type.onchange = reset; reset();
+    [type, picks, note, save].forEach(function(n){ form.appendChild(n); }); parent.appendChild(form);
+    form.onsubmit = function(ev){
+      ev.preventDefault();
+      var ids = [].map.call(picks.querySelectorAll("select"), function(s){ return s.value; }).filter(Boolean);
+      act("twz_add_match",{p_show:x.id, p_type:type.value, p_stars:ids, p_note:note.value});
+    };
+  }
+
+  function showItem(box, x, roster){
+    var d = item(box, x.title, ui.kinds[x.kind]+" · "+ui.when(x.starts_at)+" · "+(x.status==="draft"?"DRAFT":"Published"));
+    x.matches.forEach(function(m){
+      button(ui.matchRow(d, m), "Remove match", function(){ if(window.confirm("Remove this match?")) act("twz_remove_match",{p_id:m.id}); });
+    });
+    var row = el("div","twz-row"); d.appendChild(row);
+    button(row, x.status==="draft"?"Publish":"Unpublish", function(){ act("twz_publish_show",{p_id:x.id, p_publish:x.status==="draft"}); });
+    button(row, "Edit show", function(){ if(!d.querySelector("form[data-edit]")) showForm(d, x).setAttribute("data-edit",""); });
+    button(row, "Book a match", function(){ if(!d.querySelector("form[data-match]")){ matchForm(d, x, roster); d.lastChild.setAttribute("data-match",""); } });
+    if(x.status==="draft") button(row, "Delete draft", function(){ if(window.confirm("Delete this draft?")) act("twz_delete_show",{p_id:x.id}); });
+  }
 };
