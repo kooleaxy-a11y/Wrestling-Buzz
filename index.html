@@ -1247,6 +1247,9 @@ body[data-view="home"] .title p{max-width:38ch}
 <!-- ===================== STORY MODE (filled in by story.js) ===================== -->
 <section id="v-story" class="view" aria-label="Story Mode"></section>
 
+<!-- ===================== TWZ (filled in by twz.js) ===================== -->
+<section id="v-twz" class="view" aria-label="TWZ The Wrestling Zone"></section>
+
 <!-- ===================== ADMIN ===================== -->
 <section id="v-admin" class="view" aria-label="Admin area">
   <div id="a-login" class="panel">
@@ -2415,18 +2418,19 @@ try{
    ROUTER
    ===================================================================== */
 var adminOpen = false;
-var VIEWS = ["home","quiz","promoter","story","predict","career","ranks","chat","trending","contact","app","admin"];
+var VIEWS = ["home","quiz","promoter","story","predict","career","ranks","chat","trending","contact","app","admin","twz"];
 function route(){
   var h = (location.hash||"#home").replace("#","");
   if(h.indexOf("news-")===0) h = "trending";
   if(h.indexOf("promoter")===0) h = "promoter";
   if(h.indexOf("story")===0) h = "story";
+  if(h.indexOf("twz")===0) h = "twz";
   if(VIEWS.indexOf(h)<0) h="home";
   VIEWS.forEach(function(n){ $("v-"+n).classList.toggle("on", n===h); });
   document.querySelectorAll("[data-nav]").forEach(function(a){
     if(a.getAttribute("data-nav")===h) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current");
   });
-  var names = {home:"Wrestling Buzz", quiz:"WWE Quiz", promoter:"Promoter Mode", predict:"Predict", career:"Your career", ranks:"Leaderboard", chat:"Locker Room", trending:"Trending", contact:"Message us", app:"Get the app", story:"Story Mode", admin:"Admin"};
+  var names = {twz:"TWZ", home:"Wrestling Buzz", quiz:"WWE Quiz", promoter:"Promoter Mode", predict:"Predict", career:"Your career", ranks:"Leaderboard", chat:"Locker Room", trending:"Trending", contact:"Message us", app:"Get the app", story:"Story Mode", admin:"Admin"};
   document.title = names[h] + " | Wrestling Buzz";
   adminOpen = (h==="admin");
   if(h!=="quiz"){ stopTimer(); stopWatch(); }
@@ -2441,11 +2445,23 @@ function route(){
   if(h==="trending") renderNews();
   if(h==="app") renderAppPage();
   if(h==="story" && window.WBStory) window.WBStory.show();
+  if(h==="twz") showTwz();
   clearInterval(predTimer); predTimer = 0;
   if(h==="predict"){ renderPredict(); predTimer = setInterval(tickPredict, 1000); }
   if(h==="quiz" && !$("q-setup").hidden) renderStrip();
   announceUnlocks();
   window.scrollTo(0,0);
+}
+/* TWZ files are only downloaded when someone opens it */
+var twzLoading = false;
+function showTwz(){
+  if(window.TWZ){ window.TWZ.show(); return; }
+  if(twzLoading) return;
+  twzLoading = true;
+  var css = document.createElement("link"); css.rel = "stylesheet"; css.href = "twz.css?v=1"; document.head.appendChild(css);
+  var js = document.createElement("script"); js.src = "twz.js?v=1";
+  js.onerror = function(){ twzLoading = false; js.remove(); $("v-twz").textContent = "TWZ could not load. Check your connection and try again."; };
+  document.head.appendChild(js);
 }
 window.addEventListener("hashchange", route);
 
@@ -4095,7 +4111,7 @@ $("qc-all").addEventListener("change", renderAudit);
    No names, emails or phone numbers are stored.
    ===================================================================== */
 var statsTimer = 0, lastPing = 0, lastPingPage = "";
-var PAGE_LABELS = {home:"Home", quiz:"Quiz", promoter:"Promoter", predict:"Predict", career:"Career", ranks:"Leaderboard", chat:"Chat", trending:"Trending", contact:"Message us", admin:"Admin"};
+var PAGE_LABELS = {twz:"TWZ", home:"Home", quiz:"Quiz", promoter:"Promoter", predict:"Predict", career:"Career", ranks:"Leaderboard", chat:"Chat", trending:"Trending", contact:"Message us", admin:"Admin"};
 
 function statsConfigured(){ return !!(SUPABASE_URL && SUPABASE_KEY); }
 function currentView(){
@@ -4103,6 +4119,7 @@ function currentView(){
   if(h.indexOf("news-")===0) h = "trending";
   if(h.indexOf("promoter")===0) h = "promoter";
   if(h.indexOf("story")===0) h = "story";
+  if(h.indexOf("twz")===0) h = "twz";
   return VIEWS.indexOf(h)<0 ? "home" : h;
 }
 function pingStats(force){
@@ -6121,7 +6138,7 @@ route();
   }
   function sync(){
     var h=(location.hash||"#home").replace("#","");
-    if(h.indexOf("news-")===0) h="trending"; if(h.indexOf("promoter")===0) h="promoter"; if(h.indexOf("story")===0) h="story";
+    if(h.indexOf("news-")===0) h="trending"; if(h.indexOf("promoter")===0) h="promoter"; if(h.indexOf("story")===0) h="story"; if(h.indexOf("twz")===0) h="twz";
     if(typeof VIEWS!=="undefined" && VIEWS.indexOf(h)<0) h="home";
     document.body.setAttribute("data-view",h);
     more.classList.toggle("on",["trending","chat","predict","career","app","contact","vip","legends"].indexOf(h)>=0);
