@@ -4,6 +4,10 @@
   var run = 0; /* ignores replies that arrive after the visitor has moved on */
   var STYLES = ["Powerhouse","High Flyer","Technician","Brawler","Submission","All-Rounder"];
   var BRANDS = {raw:"RAW", smackdown:"SmackDown"};
+  var KINDS = {raw:"RAW", smackdown:"SmackDown", special:"Special event"};
+  var TYPES = {singles:"Singles Match", tag:"Tag Team Match", triple_threat:"Triple Threat", fatal_4way:"Fatal 4-Way", royal_rumble:"Royal Rumble", elimination_chamber:"Elimination Chamber"};
+  function when(t){ return new Date(t).toLocaleString("en-GB",{timeZone:"Africa/Lagos", weekday:"short", day:"numeric", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit"})+" (Lagos)"; }
+  function upcoming(s){ return Date.now() < new Date(s.starts_at).getTime() + 6*3600e3; } /* stays "upcoming" for 6 hours after it starts */
   var ERR = {not_signed_in:"Sign in first.", email_not_confirmed:"Confirm your email address first, then try again.",
     twz_not_open:"TWZ is not open yet.", not_allowed:"You do not have permission for that.", owner_only:"Only the Owner can do that.",
     reason_required:"Give a reason (at least 3 characters).", no_confirmed_account:"No confirmed account has that email.",
@@ -12,7 +16,10 @@
     name_taken:"That ring name is taken.", bad_moves:"Add 1 to 3 signature moves (2 to 40 characters each).",
     bad_details:"Check the details. Ring name: 3 to 30 letters or numbers. Gimmick: 10 to 500 characters.",
     bad_picture:"That picture could not be used. Try another.", picture_changed:"That picture has changed. Reload and check it again.",
-    no_superstar:"Superstar not found.", bad_upload:"The picture did not upload. You may have reached the upload limit."};
+    no_superstar:"Superstar not found.", raw_monday:"RAW must be on a Monday.", smackdown_friday:"SmackDown must be on a Friday.",
+    not_eligible:"A booked superstar is not on this brand, has no brand, or is unavailable.", bad_match:"Pick the right number of different superstars for this match type.",
+    bad_show:"Check the title (3 to 80 characters), date and announcement.", drafts_only:"Only drafts can be deleted. Unpublish it first.",
+    remove_matches_first:"Remove the matches before changing the show type.", no_show:"Show not found.", no_match:"Match not found.", bad_upload:"The picture did not upload. You may have reached the upload limit."};
 
   function say(e){
     var m = String((e && (e.code==="bad_upload" ? e.code : e.message)) || "");
@@ -97,7 +104,63 @@
         pmRpc("twz_join").then(show).catch(function(e){ b.disabled = false; msg.textContent = say(e); }); };
     } else if(!me.suspended) link(row,"#twz-me","My Superstar");
     link(row,"#twz-roster","Roster","ghost");
-    if(me.role && me.role !== "show_manager") link(row,"#twz-admin","Admin dashboard","ghost");
+    link(row,"#twz-shows","Shows","ghost");
+    if(me.role) link(row,"#twz-admin","Admin dashboard","ghost");
+    var mine = run, next = panel(); next.appendChild(el("h2",null,"Next shows"));
+    pmRpc("twz_show_list").then(function(list){
+      if(mine!==run) return;
+      var soonest = list.filter(function(x){ return x.status==="published" && upcoming(x); }).reverse().slice(0,3);
+      if(!soonest.length) next.appendChild(el("p",null,"No shows announced yet."));
+      soonest.forEach(function(x){ showLink(next, x); });
+    }).catch(function(e){ if(mine===run) next.appendChild(el("p",null,say(e))); });
+  }
+
+  function showLink(parent, x){
+    var d = el("div","twz-item"), a = el("a",null,x.title); a.href = "#twz-show-"+x.id;
+    d.appendChild(a); d.appendChild(el("small",null,KINDS[x.kind]+" · "+when(x.starts_at))); parent.appendChild(d);
+  }
+
+  function shows(mine){
+    header("Shows and events"); back();
+    var wait = panel(); wait.textContent = "Loading...";
+    pmRpc("twz_show_list").then(function(list){
+      if(mine!==run) return;
+      wait.remove();
+      var pub = list.filter(function(x){ return x.status==="published"; });
+      [["Coming up", pub.filter(upcoming).reverse()], ["Previous shows", pub.filter(function(x){ return !upcoming(x); })]].forEach(function(g){
+        var p = panel(); p.appendChild(el("h2",null,g[0]));
+        if(!g[1].length) p.appendChild(el("p",null,"Nothing here yet."));
+        g[1].forEach(function(x){ showLink(p, x); });
+      });
+    }).catch(function(e){ if(mine===run) wait.textContent = say(e); });
+  }
+
+  function matchRow(parent, m){
+    var d = el("div","twz-item"); d.appendChild(el("small",null,TYPES[m.type]+(m.note?" · "+m.note:"")));
+    var stars = m.stars || [];
+    stars.forEach(function(w, i){
+      if(i) d.appendChild(el("span","twz-vs", w.side===stars[i-1].side ? "&" : "vs"));
+      var a = el("a",null,w.ring_name); a.href = "#twz-star-"+w.id; d.appendChild(a);
+    });
+    parent.appendChild(d);
+    return d;
+  }
+
+  function showPage(mine, id){
+    header("Match card"); link(back(),"#twz-shows","All shows","ghost");
+    var p = panel(); p.textContent = "Loading...";
+    pmRpc("twz_show_list").then(function(list){
+      if(mine!==run) return;
+      var x = list.filter(function(s){ return s.id===id; })[0];
+      if(!x){ p.textContent = ERR.no_show; return; }
+      p.textContent = ""; p.className = "card twz-"+x.kind;
+      if(x.poster_path){ var i = art(x.poster_path, x.title); i.className = "twz-poster"; p.appendChild(i); }
+      p.appendChild(el("h2",null,x.title)); p.appendChild(el("p","twz-sub",KINDS[x.kind]+" · "+when(x.starts_at)+(x.status==="draft"?" · DRAFT":"")));
+      if(x.announcement) p.appendChild(el("p",null,x.announcement));
+      if(!x.matches.length) p.appendChild(el("p",null,"The match card has not been announced yet."));
+      x.matches.forEach(function(m){ matchRow(p, m); });
+      if(x.matches.length) p.appendChild(el("p","twz-sub","Voting and results are not open yet."));
+    }).catch(function(e){ if(mine===run) p.textContent = say(e); });
   }
 
   function roster(mine){
@@ -180,7 +243,7 @@
 
   function admin(me){
     var mine = run;
-    if(window.TWZAdmin) return window.TWZAdmin(root, me, {header:header, panel:panel, say:say, reload:show, art:art, fields:fields});
+    if(window.TWZAdmin) return window.TWZAdmin(root, me, {header:header, panel:panel, say:say, reload:show, art:art, fields:fields, upload:upload, matchRow:matchRow, when:when, kinds:KINDS, types:TYPES});
     var s = document.createElement("script"); s.src = "twz-admin.js?v=1";
     s.onload = function(){ if(mine===run) admin(me); };
     s.onerror = function(){ s.remove(); if(mine===run) soon("The dashboard could not load. Check your connection.", false); };
@@ -195,7 +258,9 @@
       if(mine!==run) return;
       if(!me.role && !me.launched) return soon("It is not open yet. Check back soon.", false);
       var h = (location.hash||"").slice(1);
-      if(h==="twz-admin" && me.role && me.role!=="show_manager") return admin(me);
+      if(h==="twz-admin" && me.role) return admin(me);
+      if(h==="twz-shows") return shows(mine);
+      if(h.indexOf("twz-show-")===0) return showPage(mine, h.slice(9));
       if(h==="twz-roster") return roster(mine);
       if(h.indexOf("twz-star-")===0) return profile(mine, h.slice(9));
       if(h==="twz-me") return myStar(mine, me);
