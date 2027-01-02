@@ -84,3 +84,42 @@
 .twz-help summary{cursor:pointer;font-weight:700;padding:13px 0}
 .twz-help[open]{border-color:var(--gold)}
 .twz-help .twz-list{margin:0 0 14px}
+
+/* ---- show-time animation ---- */
+#v-twz{overflow-x:clip}
+.twz-hero:before{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:38%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.14),transparent);transform:translateX(-140%) skewX(-18deg);animation:twz-sweep 4.5s ease-in-out infinite}
+@keyframes twz-sweep{55%,100%{transform:translateX(380%) skewX(-18deg)}}
+.twz-hero>*{position:relative}
+.twz-hero .twz-spark{position:absolute;bottom:-6px;width:4px;height:4px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px 2px rgba(237,186,62,.8);opacity:0;pointer-events:none;animation:twz-spark linear infinite}
+@keyframes twz-spark{10%{opacity:1}100%{transform:translateY(-190px) translateX(14px) scale(.3);opacity:0}}
+.twz-fx .twz-main .twz-logo{animation:twz-slam .75s cubic-bezier(.2,.9,.3,1) backwards,twz-glow 2.6s .75s ease-in-out infinite alternate}
+@keyframes twz-slam{0%{transform:scale(3);opacity:0}55%{transform:scale(.9);opacity:1}72%{transform:scale(1.08) translateX(-5px)}86%{transform:scale(.98) translateX(4px)}}
+.twz-fx .twz-main b{animation:twz-rise .5s .55s ease-out backwards}
+.twz-fx .card{animation:twz-rise .55s ease-out backwards}
+@keyframes twz-rise{from{opacity:0;transform:translateY(28px)}}
+.twz-fx .twz-tile{animation:twz-left .5s cubic-bezier(.2,.9,.3,1.2) backwards}
+.twz-fx .twz-tile:nth-child(even){animation-name:twz-right}
+.twz-fx .twz-tile:nth-child(2){animation-delay:.08s}.twz-fx .twz-tile:nth-child(3){animation-delay:.16s}.twz-fx .twz-tile:nth-child(4){animation-delay:.24s}
+.twz-fx .twz-tile:nth-child(5){animation-delay:.32s}.twz-fx .twz-tile:nth-child(6){animation-delay:.4s}.twz-fx .twz-tile:nth-child(7){animation-delay:.48s}
+@keyframes twz-left{from{opacity:0;transform:translateX(-60px)}}
+@keyframes twz-right{from{opacity:0;transform:translateX(60px)}}
+.twz-hot,.twz-guide,.twz-plate,.twz-title-match{position:relative;overflow:hidden}
+.twz-fx .twz-hot:after,.twz-fx .twz-guide:after,.twz-fx .twz-plate:after,.twz-fx .twz-title-match:after{content:"";position:absolute;top:0;bottom:0;left:0;width:30%;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,240,200,.35),transparent);transform:translateX(-160%) skewX(-20deg);animation:twz-shine 3.6s ease-in-out infinite}
+@keyframes twz-shine{45%,100%{transform:translateX(480%) skewX(-20deg)}}
+.twz-fx .twz-plate:nth-child(2):after{animation-delay:.35s}.twz-fx .twz-plate:nth-child(3):after{animation-delay:.7s}.twz-fx .twz-plate:nth-child(4):after{animation-delay:1.05s}.twz-fx .twz-plate:nth-child(5):after{animation-delay:1.4s}
+.twz-fx .twz-tile.twz-hot{animation:twz-left .5s backwards,twz-beat 1.8s .8s ease-in-out infinite}
+@keyframes twz-beat{50%{box-shadow:0 0 26px 4px rgba(224,27,50,.75)}}
+.twz-fx .twz-belt-art{animation:twz-float 3s ease-in-out infinite alternate}
+@keyframes twz-float{to{transform:translateY(-6px) scale(1.03)}}
+.twz-fx .twz-faceoff a:first-of-type{animation:twz-left .6s .2s cubic-bezier(.2,.9,.3,1.4) backwards}
+.twz-fx .twz-faceoff a:last-of-type{animation:twz-right .6s .2s cubic-bezier(.2,.9,.3,1.4) backwards}
+.twz-fx .twz-faceoff .twz-vs{display:inline-block;animation:twz-vs 1.3s .8s ease-in-out infinite}
+@keyframes twz-vs{50%{transform:scale(1.25);box-shadow:0 0 16px var(--gold)}}
+.twz-fx .twz-bar i{animation:twz-fill 1.1s ease-out backwards}
+@keyframes twz-fill{from{width:0}}
+.twz-fx .card h2:before{animation:twz-blink 1.6s ease-in-out infinite}
+@keyframes twz-blink{50%{opacity:.25}}
+.twz-fx .twz-star{animation:twz-rise .5s ease-out backwards}
+.twz-fx .twz-star:nth-child(2){animation-delay:.08s}.twz-fx .twz-star:nth-child(3){animation-delay:.16s}.twz-fx .twz-star:nth-child(4){animation-delay:.24s}
+@media (prefers-reduced-motion:reduce){#v-twz *,#v-twz *:before,#v-twz *:after{animation:none!important}.twz-spark{display:none}}
