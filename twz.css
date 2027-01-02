@@ -19,3 +19,6 @@
 .twz-vs{font-family:var(--display);color:var(--gold);padding:0 6px}
 .twz-poster{width:100%;border-radius:10px;margin-bottom:12px}
 .twz-item a{color:var(--rope)}
+.twz-win{font-weight:700;color:var(--gold)}
+.twz-bar{height:8px;background:var(--ring);border-radius:4px;overflow:hidden;margin:2px 0 8px}
+.twz-bar i{display:block;height:100%;background:var(--crimson)}
