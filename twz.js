@@ -462,15 +462,46 @@
       }).catch(closed);
   }
 
+  /* what players see until the drop */
+  function countdown(d){
+    header("Something big is coming.");
+    var p = panel(); p.classList.add("twz-soon"); p.appendChild(el("h2",null,"TWZ drops in"));
+    var row = el("div","twz-clock"); p.appendChild(row);
+    p.appendChild(el("p",null,"The Wrestling Zone opens "+TWZDrop.when(d)+" (Lagos). Create your superstar, vote and fight for gold."));
+    var go = el("div","twz-row"); p.appendChild(go); link(go,"#twz-how","How to play");
+    if(!readSession()) link(go,"#career","Sign in","ghost");
+    var wa = el("a","btn wa","Tell your friends"); wa.target = "_blank"; wa.rel = "noopener";
+    wa.href = "https://wa.me/?text="+encodeURIComponent("TWZ, The Wrestling Zone, drops "+TWZDrop.when(d)+". Get ready: "+location.origin+location.pathname+"#twz");
+    go.appendChild(wa);
+    var mine = run; TWZDrop.clock(row, d, function(){ if(mine===run) show(); });
+  }
+
+  function withDrop(done){
+    if(window.TWZDrop) return done();
+    var s = document.createElement("script"); s.src = "twz-drop.js?v=1"; s.onload = done; s.onerror = done; document.head.appendChild(s);
+    if(!document.querySelector('link[href^="twz-drop.css"]')){ var l = document.createElement("link"); l.rel = "stylesheet"; l.href = "twz-drop.css?v=1"; document.head.appendChild(l); }
+  }
+
   function show(){
     var mine = ++run;
     root.classList.toggle("twz-fx", location.hash!=="#twz-admin");   /* the dashboard stays still */
     if(location.hash==="#twz-how") return howTo();
-    if(!readSession()) return signedOut(mine);
     header("Loading...");
+    withDrop(function(){
+      (window.TWZDrop ? TWZDrop.get() : Promise.resolve(null)).then(function(d){
+        if(mine!==run) return;
+        var waiting = window.TWZDrop && TWZDrop.counting(d);
+        if(!readSession()) return waiting ? countdown(d) : signedOut(mine);
+        open(mine, waiting ? d : null);
+      });
+    });
+  }
+
+  function open(mine, d){
     pmRpc("twz_me").then(function(me){
       if(mine!==run) return;
       viewer = me;
+      if(!me.role && !me.launched && d) return countdown(d);
       if(!me.role && !me.launched) return soon("It is not open yet. Check back soon.", false);
       var h = (location.hash||"").slice(1);
       if(h==="twz-admin" && me.role) return admin(me);
