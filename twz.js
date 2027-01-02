@@ -19,7 +19,9 @@
     no_superstar:"Superstar not found.", raw_monday:"RAW must be on a Monday.", smackdown_friday:"SmackDown must be on a Friday.",
     not_eligible:"A booked superstar is not on this brand, has no brand, or is unavailable.", bad_match:"Pick the right number of different superstars for this match type.",
     bad_show:"Check the title (3 to 80 characters), date and announcement.", drafts_only:"Only drafts can be deleted. Unpublish it first.",
-    remove_matches_first:"Remove the matches before changing the show type.", no_show:"Show not found.", no_match:"Match not found.", bad_upload:"The picture did not upload. You may have reached the upload limit."};
+    remove_matches_first:"Remove the matches before changing the show type.", no_show:"Show not found.", no_match:"Match not found.", account_too_new:"Your account must be 24 hours old before you can vote.",
+    voting_closed:"Voting has closed.", own_match:"You cannot vote in your own match.", already_voted:"You have already voted in this match.",
+    voting_started:"Voting has started, so this can no longer be changed.", deadline_passed:"The voting deadline must be in the future.", bad_upload:"The picture did not upload. You may have reached the upload limit."};
 
   function say(e){
     var m = String((e && (e.code==="bad_upload" ? e.code : e.message)) || "");
@@ -103,6 +105,7 @@
       b.onclick = function(){ b.disabled = true;
         pmRpc("twz_join").then(show).catch(function(e){ b.disabled = false; msg.textContent = say(e); }); };
     } else if(!me.suspended) link(row,"#twz-me","My Superstar");
+    link(row,"#twz-matches","Match Centre","ghost");
     link(row,"#twz-roster","Roster","ghost");
     link(row,"#twz-shows","Shows","ghost");
     if(me.role) link(row,"#twz-admin","Admin dashboard","ghost");
@@ -135,15 +138,68 @@
     }).catch(function(e){ if(mine===run) wait.textContent = say(e); });
   }
 
-  function matchRow(parent, m){
+  function sideName(m, side){ return m.stars.filter(function(w){ return w.side===side; }).map(function(w){ return w.ring_name; }).join(" & "); }
+
+  /* vote=true shows voting buttons and results; the dashboard passes nothing and gets the card plus status */
+  function matchRow(parent, m, vote){
     var d = el("div","twz-item"); d.appendChild(el("small",null,TYPES[m.type]+(m.note?" · "+m.note:"")));
     var stars = m.stars || [];
     stars.forEach(function(w, i){
       if(i) d.appendChild(el("span","twz-vs", w.side===stars[i-1].side ? "&" : "vs"));
       var a = el("a",null,w.ring_name); a.href = "#twz-star-"+w.id; d.appendChild(a);
     });
+    var sides = stars.map(function(w){ return w.side; }).filter(function(x,i,all){ return all.indexOf(x)===i; });
+    if(m.open) d.appendChild(el("small",null,"Voting closes "+when(m.closes_at)));
+    if(m.result==="win") d.appendChild(el("p","twz-win","Winner: "+sideName(m, m.winner_side)));
+    if(m.result==="no_contest") d.appendChild(el("p","twz-win","No contest (a tie, or fewer than 5 votes)"));
+    if(m.result==="void") d.appendChild(el("p","twz-win","Voided"));
+    if(m.tally){
+      var total = sides.reduce(function(n,x){ return n+(m.tally[x]||0); }, 0);
+      sides.forEach(function(x){
+        var pct = total ? Math.round(100*(m.tally[x]||0)/total) : 0, bar = el("div","twz-bar"), fill = el("i");
+        d.appendChild(el("small",null,sideName(m,x)+": "+pct+"%")); fill.style.width = pct+"%"; bar.appendChild(fill); d.appendChild(bar);
+      });
+      d.appendChild(el("small",null,total+(total===1?" vote":" votes")));
+    }
+    (m.corrections||[]).forEach(function(c){ d.appendChild(el("small",null,(c.action==="void"?"Voided":"Re-run")+" by staff, "+when(c.at)+": "+c.reason)); });
+    if(vote && m.open){
+      if(m.my_vote) d.appendChild(el("p",null,"You voted for "+sideName(m, m.my_vote)+". Results show when voting closes."));
+      else if(m.mine) d.appendChild(el("p",null,"This is your match, so you cannot vote in it."));
+      else {
+        var row = el("div","twz-row"), msg = el("p","msg");
+        sides.forEach(function(x){
+          var b = el("button","btn ghost","Vote: "+sideName(m,x)); b.type = "button"; row.appendChild(b);
+          b.onclick = function(){
+            if(!window.confirm("Vote for "+sideName(m,x)+"? You cannot change it.")) return;
+            var all = row.querySelectorAll("button"); all.forEach(function(n){ n.disabled = true; });
+            pmRpc("twz_vote",{p_match:m.id, p_side:x}).then(show)
+              .catch(function(e){ msg.textContent = say(e); all.forEach(function(n){ n.disabled = false; }); });
+          };
+        });
+        d.appendChild(row); d.appendChild(msg);
+      }
+    }
     parent.appendChild(d);
     return d;
+  }
+
+  function matchCentre(mine){
+    header("Match Centre"); back();
+    var wait = panel(); wait.textContent = "Loading...";
+    pmRpc("twz_show_list").then(function(list){
+      if(mine!==run) return;
+      wait.remove();
+      var open = [], done = [];
+      list.filter(function(x){ return x.status==="published"; }).forEach(function(x){
+        x.matches.forEach(function(m){ if(m.open) open.push([x,m]); else if(m.result) done.push([x,m]); });
+      });
+      open.sort(function(a,b){ return new Date(a[1].closes_at)-new Date(b[1].closes_at); });
+      [["Open for voting", open, "No matches are open for voting."], ["Latest results", done.slice(0,10), "No results yet."]].forEach(function(g){
+        var p = panel(); p.appendChild(el("h2",null,g[0]));
+        if(!g[1].length) p.appendChild(el("p",null,g[2]));
+        g[1].forEach(function(pair){ showLink(p, pair[0]); matchRow(p, pair[1], true); });
+      });
+    }).catch(function(e){ if(mine===run) wait.textContent = say(e); });
   }
 
   function showPage(mine, id){
@@ -158,8 +214,7 @@
       p.appendChild(el("h2",null,x.title)); p.appendChild(el("p","twz-sub",KINDS[x.kind]+" · "+when(x.starts_at)+(x.status==="draft"?" · DRAFT":"")));
       if(x.announcement) p.appendChild(el("p",null,x.announcement));
       if(!x.matches.length) p.appendChild(el("p",null,"The match card has not been announced yet."));
-      x.matches.forEach(function(m){ matchRow(p, m); });
-      if(x.matches.length) p.appendChild(el("p","twz-sub","Voting and results are not open yet."));
+      x.matches.forEach(function(m){ matchRow(p, m, x.status==="published"); });
     }).catch(function(e){ if(mine===run) p.textContent = say(e); });
   }
 
@@ -191,7 +246,13 @@
     p.appendChild(el("h2",null,s.ring_name)); p.appendChild(el("p","twz-sub",tag(s)+" · "+s.style));
     p.appendChild(el("p",null,s.gimmick));
     p.appendChild(el("div","twz-item","Signature moves: "+s.moves.join(", ")));
-    p.appendChild(el("div","twz-item","Matches and championships will appear here once TWZ matches start."));
+    var mine = run, box = el("div","twz-item","Loading record..."); p.appendChild(box);
+    pmRpc("twz_record",{p_id:s.id}).then(function(r){
+      if(mine!==run) return;
+      box.textContent = "Record: "+r.wins+(r.wins===1?" win, ":" wins, ")+r.losses+(r.losses===1?" loss":" losses");
+      if(!r.history.length) box.appendChild(el("small",null,"No results yet."));
+      r.history.forEach(function(h){ var a = el("a",null,h.outcome+" · "+TYPES[h.type]+" · "+h.title); a.href = "#twz-show-"+h.show_id; var line = el("small"); line.appendChild(a); box.appendChild(line); });
+    }).catch(function(e){ if(mine===run) box.textContent = say(e); });
   }
 
   function profile(mine, id){
@@ -260,6 +321,7 @@
       var h = (location.hash||"").slice(1);
       if(h==="twz-admin" && me.role) return admin(me);
       if(h==="twz-shows") return shows(mine);
+      if(h==="twz-matches") return matchCentre(mine);
       if(h.indexOf("twz-show-")===0) return showPage(mine, h.slice(9));
       if(h==="twz-roster") return roster(mine);
       if(h.indexOf("twz-star-")===0) return profile(mine, h.slice(9));
