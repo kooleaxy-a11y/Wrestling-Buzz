@@ -75,3 +75,7 @@
 .twz-bar{height:10px;border-radius:6px}
 .twz-bar i{background:linear-gradient(90deg,var(--crimson),var(--gold))}
 @media (prefers-reduced-motion:reduce){.twz-main .twz-logo{animation:none}.twz-tile,.twz-star{transition:none}}
+.twz-guide{grid-column:1/-1;min-height:76px;border:2px solid var(--gold);background:linear-gradient(110deg,rgba(237,186,62,.35),var(--canvas) 70%)}
+.twz-guide small{color:var(--rope)}
+.twz-list{margin:10px 0 0;padding-left:20px}.twz-list li{margin:6px 0}
+#v-twz .twz-step h2{font-size:24px}
