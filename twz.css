@@ -30,3 +30,48 @@
 .twz-audio button{background:none;border:0;font-weight:700;color:var(--rope);padding:4px}
 .twz-audio input{width:90px}
 .twz-preview{width:100%;margin-top:8px;border-radius:10px;max-height:50vh;background:#000}
+
+/* ---- arena look ---- */
+#v-twz{--sd:#2F7BFF}
+.twz-hero{position:relative;overflow:hidden;text-align:center;margin:12px 0 16px;padding:18px 14px 20px;border:1px solid var(--line);border-radius:18px;
+  background:linear-gradient(115deg,transparent 36%,rgba(255,255,255,.09) 45%,transparent 54%),linear-gradient(245deg,transparent 36%,rgba(255,255,255,.07) 45%,transparent 54%),
+  radial-gradient(120% 90% at 50% 0,rgba(224,27,50,.55),transparent 70%),var(--ring)}
+.twz-hero:after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:linear-gradient(90deg,var(--crimson),var(--gold),var(--crimson))}
+.twz-hero .twz-head{margin:0}
+.twz-logo{display:block;font-size:clamp(48px,15vw,96px);line-height:1;letter-spacing:.08em;color:var(--gold);text-shadow:0 2px 0 #8a6414,0 4px 0 var(--crimson),0 0 28px rgba(237,186,62,.55)}
+.twz-head b{display:block;color:var(--rope);font-size:.48em;letter-spacing:.22em;text-transform:uppercase}
+.twz-hero .twz-sub{margin:6px 0 0;color:var(--rope);opacity:.85}
+.twz-main{padding-top:38px;padding-bottom:34px}
+.twz-main .twz-logo{animation:twz-glow 2.6s ease-in-out infinite alternate}
+@keyframes twz-glow{to{text-shadow:0 2px 0 #8a6414,0 4px 0 var(--crimson),0 0 48px rgba(237,186,62,.9)}}
+#v-twz .card{border-radius:16px;border:1px solid var(--line);box-shadow:0 10px 26px rgba(0,0,0,.35);margin-top:14px}
+#v-twz .card h2{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:400;letter-spacing:.06em;text-transform:uppercase}
+#v-twz .card h2:before{content:"";flex:0 0 6px;height:1em;background:var(--crimson);transform:skewX(-12deg)}
+#v-twz .btn{border-radius:10px;text-transform:uppercase;letter-spacing:.05em}
+#v-twz .btn:not(.ghost):not(.wa){background:linear-gradient(180deg,#F0273E,#a80f22);box-shadow:0 5px 18px rgba(224,27,50,.45);color:#fff}
+.twz-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.twz-tile{display:flex;flex-direction:column;justify-content:flex-end;min-height:104px;padding:14px;border-radius:16px;text-decoration:none;color:var(--rope);border:1px solid var(--line);
+  background:linear-gradient(135deg,transparent 55%,rgba(224,27,50,.28)),var(--canvas);transition:transform .15s,border-color .15s}
+.twz-tile b{font-family:var(--display);font-weight:400;font-size:clamp(16px,4.8vw,22px);letter-spacing:.03em;text-transform:uppercase;overflow-wrap:anywhere}
+.twz-tile small{color:var(--steel);font-size:12px}
+.twz-tile:hover,.twz-tile:focus-visible{border-color:var(--gold);transform:translateY(-2px)}
+.twz-tile:active{transform:scale(.97)}
+.twz-hot{grid-column:1/-1;background:linear-gradient(110deg,#a80f22,var(--crimson) 55%,#6d0a16);border-color:#ff5c6e}
+.twz-hot b{font-size:30px}.twz-hot small{color:#fff}
+.twz-belt{border-color:var(--gold);background:linear-gradient(135deg,transparent 45%,rgba(237,186,62,.3)),var(--canvas)}
+.twz-belts{display:grid;gap:10px}
+#v-twz .twz-plate{border:2px solid var(--gold);border-radius:14px;padding:12px;text-align:center;font-family:var(--display);font-size:22px;letter-spacing:.04em;
+  background:linear-gradient(120deg,rgba(237,186,62,.25),rgba(237,186,62,.06) 50%,rgba(237,186,62,.22))}
+.twz-plate small{font-family:Barlow,sans-serif;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+#v-twz .twz-vacant{border-style:dashed;color:var(--steel)}
+#v-twz .twz-match{border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px;text-align:center;background:linear-gradient(100deg,rgba(224,27,50,.2),transparent 40%,transparent 60%,rgba(47,123,255,.2))}
+#v-twz .twz-title-match{border-color:var(--gold)}
+.twz-faceoff{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:8px 0}
+.twz-faceoff a{font-family:var(--display);font-size:23px;letter-spacing:.03em;text-decoration:none}
+.twz-faceoff .twz-vs{font-size:18px;border:1px solid var(--gold);border-radius:999px;padding:2px 10px;background:var(--ring)}
+.twz-match .twz-row{justify-content:center}
+.twz-star{box-shadow:0 8px 20px rgba(0,0,0,.35);transition:transform .15s}
+.twz-star:hover{transform:translateY(-3px)}
+.twz-bar{height:10px;border-radius:6px}
+.twz-bar i{background:linear-gradient(90deg,var(--crimson),var(--gold))}
+@media (prefers-reduced-motion:reduce){.twz-main .twz-logo{animation:none}.twz-tile,.twz-star{transition:none}}
