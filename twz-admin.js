@@ -95,6 +95,21 @@ window.TWZAdmin = function(root, me, ui){
     button(box, me.launched ? "Close TWZ to players" : "Open TWZ to players", function(){
       if(window.confirm(me.launched ? "Close TWZ to players?" : "Open TWZ to every signed-in player?")) act("twz_set_open",{p_open:!me.launched});
     });
+    countdownTools(box);
+  }
+
+  function countdownTools(box){
+    if(!window.TWZDrop) return;
+    TWZDrop.get().then(function(d){
+      if(!d) return;
+      if(TWZDrop.counting(d)){
+        box.appendChild(el("p",null,"Countdown running: TWZ opens "+TWZDrop.when(d)+" (Lagos)."));
+        button(box,"Cancel countdown",function(){ if(window.confirm("Cancel the countdown? TWZ stays hidden until you open it.")) act("twz_set_launch",{p_at:null}); });
+      }
+      button(box, TWZDrop.counting(d)?"Change time":"Start a countdown", function(){
+        askDate(box, "TWZ opens at (Lagos)", function(t){ if(window.confirm("TWZ will be hidden from players until then. Continue?")) act("twz_set_launch",{p_at:t}); });
+      });
+    });
   }
 
   /* intro video and theme music */
