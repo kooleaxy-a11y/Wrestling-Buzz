@@ -124,7 +124,7 @@
     var champs = panel(); champs.appendChild(el("h2",null,"Champions")); var belts = el("div","twz-belts"); champs.appendChild(belts);
     pmRpc("twz_titles_state").then(function(list){
       if(mine!==run) return;
-      list.forEach(function(t){ var d = el("div","twz-item twz-plate"+(t.champion?"":" twz-vacant"),t.champion ? holders(t.champion.holders) : "Vacant"); d.appendChild(el("small",null,t.name)); belts.appendChild(d); });
+      list.forEach(function(t){ var d = el("div","twz-item twz-plate"+(t.champion?"":" twz-vacant"),t.champion ? holders(t.champion.holders) : "Vacant"); d.appendChild(el("small",null,t.name)); if(t.art_path){ var pic = art(t.art_path, t.name); pic.className = "twz-belt-art"; d.insertBefore(pic, d.firstChild); } belts.appendChild(d); });
     }).catch(function(e){ if(mine===run) champs.appendChild(el("p",null,say(e))); });
     var next = panel(); next.appendChild(el("h2",null,"Next shows"));
     pmRpc("twz_show_list").then(function(list){
