@@ -1,21 +1,18 @@
 /* Background music upgrades for Wrestling Buzz:
    - lock-screen / notification controls (Media Session), so music keeps playing when the visitor leaves for another app
-   - a skip button, and the next song is pre-loaded so tracks flow without gaps
+   - a skip button (the main player already loads the next song shortly before the current one ends)
    Tracks are managed in Admin > Music library (upload mp3, switch on/off, delete). */
 (function(){
 "use strict";
 if(typeof setNowPlaying!=="function" || typeof musLoadTrack!=="function") return;
-var ms = navigator.mediaSession || null, warm = null;
+var ms = navigator.mediaSession || null;
 function icon(){ var l = document.querySelector('link[rel="apple-touch-icon"]') || document.querySelector('link[rel="icon"]'); return l ? l.href : ""; }
 function meta(title, credit){
   if(!ms || typeof MediaMetadata==="undefined") return;
   try{ var art = icon(); ms.metadata = new MediaMetadata({title:title, artist:credit||"Wrestling Buzz", album:"Wrestling Buzz", artwork: art ? [{src:art, sizes:"192x192", type:"image/png"},{src:art, sizes:"512x512", type:"image/png"}] : []}); }catch(e){}
 }
-function preload(){
-  try{ if(musMode!=="playlist" || musTracks.length<2) return; var n = musTracks[(musIdx+1)%musTracks.length]; if(!warm) warm = new Audio(); warm.preload = "auto"; warm.muted = true; warm.src = trackUrl(n.path); }catch(e){}
-}
 var _np = setNowPlaying;
-window.setNowPlaying = function(t){ _np(t); meta(t.title, t.credit); preload(); };
+window.setNowPlaying = function(t){ _np(t); meta(t.title, t.credit); };
 function skip(d){
   if(musMode!=="playlist" || !musTracks.length) return;
   musIdx = (musIdx + d + musTracks.length) % musTracks.length;
