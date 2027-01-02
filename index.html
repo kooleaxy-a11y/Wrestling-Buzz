@@ -750,10 +750,14 @@ select:focus{border-color:var(--gold);outline:none}
 .hm-cols{display:grid;gap:0 14px;margin-top:8px}
 .hm-card{display:block;text-decoration:none;color:var(--rope)}.hm-more{display:inline-block;margin-top:8px;color:var(--gold);font-weight:700;font-size:15px}
 .bnav,.sheet{display:none}
+nav a.nav-twz{color:var(--gold);border:1px solid var(--gold);font-weight:800}
+.bnav a,.bnav button{padding-left:0;padding-right:0;font-size:10.5px!important}
+.bnav a.bn-twz{color:var(--gold)}.bnav a.bn-twz svg{stroke:var(--gold);fill:rgba(237,186,62,.28)}
+.bnav a.bn-twz[aria-current="page"]{color:#fff;background:linear-gradient(180deg,rgba(237,186,62,.3),transparent)}
 @media (max-width:767px){
   body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px));overflow-x:hidden}
   .bar nav{display:none}
-  .bnav{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(20,8,11,.97);backdrop-filter:blur(10px);
+  .bnav{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(20,8,11,.97);backdrop-filter:blur(10px);
     border-top:2px solid var(--crimson);padding-bottom:env(safe-area-inset-bottom,0px)}
   .bnav a,.bnav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;background:none;border:0;color:var(--steel);text-decoration:none;font-size:11px;font-weight:700;cursor:pointer}
   .bnav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -821,6 +825,7 @@ body[data-view="home"] .title p{max-width:38ch}
     <a class="logo" href="#home">WRESTLING <b>BUZZ</b></a>
     <nav aria-label="Main">
       <a href="#home" data-nav="home">Home</a>
+      <a href="#twz" data-nav="twz" class="nav-twz">TWZ</a>
       <a href="#quiz" data-nav="quiz">WWE Quiz</a>
       <a href="#promoter" data-nav="promoter">Promoter</a>
       <a href="#story" data-nav="story"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:15px;height:15px;vertical-align:-2px;margin-right:5px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M9 7h6M9 11h6"/></svg>Story Mode</a>
@@ -1497,6 +1502,7 @@ body[data-view="home"] .title p{max-width:38ch}
 
 <nav class="bnav" id="bnav" aria-label="Primary">
   <a href="#home" data-nav="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
+  <a href="#twz" data-nav="twz" class="bn-twz"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1-5.4-3-5.4 3 1.1-6.1-4.5-4.2 6.1-.8z"/></svg><span>TWZ</span></a>
   <a href="#quiz" data-nav="quiz"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg><span>Quiz</span></a>
   <a href="#promoter" data-nav="promoter"><svg viewBox="0 0 24 24"><path d="M4 20V8l8-4 8 4v12M9 20v-6h6v6"/></svg><span>Promoter</span></a>
   <a href="#story" data-nav="story"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M9 7h6M9 11h6"/></svg><span>Story</span></a>
@@ -2458,8 +2464,8 @@ function showTwz(){
   if(window.TWZ){ window.TWZ.show(); return; }
   if(twzLoading) return;
   twzLoading = true;
-  var css = document.createElement("link"); css.rel = "stylesheet"; css.href = "twz.css?v=1"; document.head.appendChild(css);
-  var js = document.createElement("script"); js.src = "twz.js?v=1";
+  var css = document.createElement("link"); css.rel = "stylesheet"; css.href = "twz.css?v=2"; document.head.appendChild(css);
+  var js = document.createElement("script"); js.src = "twz.js?v=2";
   js.onerror = function(){ twzLoading = false; js.remove(); $("v-twz").textContent = "TWZ could not load. Check your connection and try again."; };
   document.head.appendChild(js);
 }
