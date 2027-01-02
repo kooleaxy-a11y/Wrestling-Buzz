@@ -2,6 +2,7 @@
 (function(){
   var root = document.getElementById("v-twz");
   var run = 0; /* ignores replies that arrive after the visitor has moved on */
+  var viewer = null; /* the last twz_me reply */
   var STYLES = ["Powerhouse","High Flyer","Technician","Brawler","Submission","All-Rounder"];
   var BRANDS = {raw:"RAW", smackdown:"SmackDown"};
   var KINDS = {raw:"RAW", smackdown:"SmackDown", special:"Special event"};
@@ -40,7 +41,7 @@
   function link(parent, href, text, cls){ var a = el("a","btn "+(cls||""),text); a.href = href; parent.appendChild(a); return a; }
   function back(){ var row = el("div","twz-row"); root.appendChild(row); link(row,"#twz","Back to TWZ","ghost"); return row; }
   function soon(extra, signIn){
-    header("A new wrestling universe is coming to Wrestling Buzz.");
+    header("The wrestling universe inside Wrestling Buzz.");
     var p = panel(); p.appendChild(el("p",null,extra));
     var row = el("div","twz-row"); p.appendChild(row);
     if(signIn) link(row,"#career","Sign in","ghost");
@@ -114,7 +115,8 @@
     link(row,"#twz-titles","Championships","ghost");
     link(row,"#twz-rankings","Rankings","ghost");
     if(me.role) link(row,"#twz-admin","Admin dashboard","ghost");
-    var mine = run, champs = panel(); champs.appendChild(el("h2",null,"Champions"));
+    var mine = run, forYou = panel(); forYou.hidden = true;
+    var champs = panel(); champs.appendChild(el("h2",null,"Champions"));
     pmRpc("twz_titles_state").then(function(list){
       if(mine!==run) return;
       list.forEach(function(t){ var d = el("div","twz-item",t.champion ? holders(t.champion.holders) : "Vacant"); d.appendChild(el("small",null,t.name)); champs.appendChild(d); });
@@ -122,6 +124,18 @@
     var next = panel(); next.appendChild(el("h2",null,"Next shows"));
     pmRpc("twz_show_list").then(function(list){
       if(mine!==run) return;
+      if(me.member && !me.suspended){
+        var waiting = 0, own = [];
+        list.forEach(function(x){ if(x.status==="published") x.matches.forEach(function(m){
+          if(!m.open) return; m.show_id = x.id;
+          if(m.mine) own.push(m); else if(!m.my_vote) waiting++;
+        }); });
+        if(waiting || own.length){
+          forYou.hidden = false; forYou.appendChild(el("h2",null,"Waiting for you"));
+          if(waiting){ forYou.appendChild(el("p",null,waiting+(waiting===1?" match needs your vote.":" matches need your vote."))); var vr = el("div","twz-row"); forYou.appendChild(vr); link(vr,"#twz-matches","Vote now"); }
+          own.forEach(function(m){ matchRow(forYou, m, true); });
+        }
+      }
       var soonest = list.filter(function(x){ return x.status==="published" && upcoming(x); }).reverse().slice(0,3);
       if(!soonest.length) next.appendChild(el("p",null,"No shows announced yet."));
       soonest.forEach(function(x){ showLink(next, x); });
@@ -151,6 +165,17 @@
   function sideName(m, side){ return m.stars.filter(function(w){ return w.side===side; }).map(function(w){ return w.ring_name; }).join(" & "); }
 
   /* vote=true shows voting buttons and results; the dashboard passes nothing and gets the card plus status */
+  /* opens WhatsApp with a ready message; the link goes to this match card */
+  function share(parent, m, sideName){
+    var show_ = m.show_id, names = m.stars.map(function(w){ return w.side; }).filter(function(x,i,all){ return all.indexOf(x)===i; })
+      .map(function(x){ return sideName(m,x); }).join(" vs ");
+    var text = (m.mine ? "I have a TWZ match! Vote for me: " : "Who wins? ")+names+(m.title_name?" for the "+m.title_name:"")
+      +". Voting closes "+when(m.closes_at)+". "+location.origin+location.pathname+"#twz-show-"+show_
+      +" (free account needed; new accounts can vote after 24 hours)";
+    var row = el("div","twz-row"), a = el("a","btn wa", m.mine ? "Vote for my match" : "Share match");
+    a.href = "https://wa.me/?text="+encodeURIComponent(text); a.target = "_blank"; a.rel = "noopener"; row.appendChild(a); parent.appendChild(row);
+  }
+
   function matchRow(parent, m, vote){
     var d = el("div","twz-item"); if(m.title_name) d.appendChild(el("p","twz-win",m.title_name)); d.appendChild(el("small",null,TYPES[m.type]+(m.note?" · "+m.note:"")));
     var stars = m.stars || [];
@@ -172,7 +197,11 @@
       d.appendChild(el("small",null,total+(total===1?" vote":" votes")));
     }
     (m.corrections||[]).forEach(function(c){ d.appendChild(el("small",null,(c.action==="void"?"Voided":"Re-run")+" by staff, "+when(c.at)+": "+c.reason)); });
-    if(vote && m.open){
+    if(vote && m.open && viewer && viewer.launched) share(d, m, sideName);
+    if(vote && m.open && viewer && !viewer.member){
+      var jr = el("div","twz-row"), jb = el("button","btn","Join TWZ to vote"); jb.type = "button"; jr.appendChild(jb); d.appendChild(jr);
+      jb.onclick = function(){ jb.disabled = true; pmRpc("twz_join").then(show).catch(function(e){ jb.disabled = false; window.alert(say(e)); }); };
+    } else if(vote && m.open){
       if(m.my_vote) d.appendChild(el("p",null,"You voted for "+sideName(m, m.my_vote)+". Results show when voting closes."));
       else if(m.mine) d.appendChild(el("p",null,"This is your match, so you cannot vote in it."));
       else {
@@ -255,7 +284,7 @@
       [["Open for voting", open, "No matches are open for voting."], ["Latest results", done.slice(0,10), "No results yet."]].forEach(function(g){
         var p = panel(); p.appendChild(el("h2",null,g[0]));
         if(!g[1].length) p.appendChild(el("p",null,g[2]));
-        g[1].forEach(function(pair){ showLink(p, pair[0]); matchRow(p, pair[1], true); });
+        g[1].forEach(function(pair){ showLink(p, pair[0]); pair[1].show_id = pair[0].id; matchRow(p, pair[1], true); });
       });
     }).catch(function(e){ if(mine===run) wait.textContent = say(e); });
   }
@@ -272,7 +301,7 @@
       p.appendChild(el("h2",null,x.title)); p.appendChild(el("p","twz-sub",KINDS[x.kind]+" · "+when(x.starts_at)+(x.status==="draft"?" · DRAFT":"")));
       if(x.announcement) p.appendChild(el("p",null,x.announcement));
       if(!x.matches.length) p.appendChild(el("p",null,"The match card has not been announced yet."));
-      x.matches.forEach(function(m){ matchRow(p, m, x.status==="published"); });
+      x.matches.forEach(function(m){ m.show_id = x.id; matchRow(p, m, x.status==="published"); });
     }).catch(function(e){ if(mine===run) p.textContent = say(e); });
   }
 
@@ -380,12 +409,23 @@
     document.head.appendChild(s);
   }
 
+  function signedOut(mine){
+    var closed = function(){ if(mine===run) soon("It is not open yet. Staff can sign in to preview it.", true); };
+    fetch(SUPABASE_URL+"/rest/v1/rpc/twz_is_open", {method:"POST", headers:{"apikey":SUPABASE_KEY, "Content-Type":"application/json"}, body:"{}"})
+      .then(function(r){ return r.ok ? r.json() : false; })
+      .then(function(open){
+        if(open!==true) return closed();
+        if(mine===run) soon("Sign in or create a free account to play and vote. New accounts can vote after 24 hours. Then open this link again.", true);
+      }).catch(closed);
+  }
+
   function show(){
     var mine = ++run;
-    if(!readSession()) return soon("It is not open yet. Staff can sign in to preview it.", true);
+    if(!readSession()) return signedOut(mine);
     header("Loading...");
     pmRpc("twz_me").then(function(me){
       if(mine!==run) return;
+      viewer = me;
       if(!me.role && !me.launched) return soon("It is not open yet. Check back soon.", false);
       var h = (location.hash||"").slice(1);
       if(h==="twz-admin" && me.role) return admin(me);
