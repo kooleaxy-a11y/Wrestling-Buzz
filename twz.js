@@ -44,6 +44,7 @@
     header("The wrestling universe inside Wrestling Buzz.");
     var p = panel(); p.appendChild(el("p",null,extra));
     var row = el("div","twz-row"); p.appendChild(row);
+    link(row,"#twz-how","How to play");
     if(signIn) link(row,"#career","Sign in","ghost");
     link(row,"#home","Back home","ghost");
   }
@@ -112,6 +113,7 @@
     } else if(!me.suspended) link(row,"#twz-me","My Superstar");
     var tiles = el("div","twz-tiles"); root.appendChild(tiles);
     function tile(href, name, sub, cls){ var a = el("a","twz-tile "+(cls||"")); a.href = href; a.appendChild(el("b",null,name)); a.appendChild(el("small",null,sub)); tiles.appendChild(a); }
+    tile("#twz-how","How to play","New here? Learn it in a minute","twz-guide");
     tile("#twz-matches","Match Centre","Vote and decide who wins","twz-hot");
     tile("#twz-roster","Roster","Meet the superstars");
     tile("#twz-shows","Shows","RAW, SmackDown and events");
@@ -412,6 +414,34 @@
     document.head.appendChild(s);
   }
 
+  /* the tutorial: anyone can read it, signed in or not */
+  function howTo(){
+    header("How to play"); back();
+    function card(title){ var p = panel(); p.appendChild(el("h2",null,title)); return p; }
+    function lines(p, list){ var u = el("ul","twz-list"); list.forEach(function(x){ u.appendChild(el("li",null,x)); }); p.appendChild(u); }
+    var why = card("Why play?");
+    lines(why, ["Create your own wrestler, with your name, style and signature moves.",
+      "Real players decide who wins by voting. Nothing is scripted by a computer.",
+      "Win matches, climb the rankings and fight to become champion.",
+      "Share your match on WhatsApp and call your friends to back you."]);
+    [["Join TWZ","Sign in to Wrestling Buzz with a confirmed email (More, then Profile / Locker Room). Open TWZ and tap Join TWZ."],
+     ["Create your superstar","Tap My Superstar. Choose a ring name, Face (good guy) or Heel (villain), a wrestling style, a gimmick and up to 3 signature moves. You can add a picture, which staff approve before others see it."],
+     ["Get drafted","Staff put your superstar on RAW or SmackDown. You need a brand before you can be booked."],
+     ["Get booked","Staff build the shows and match cards. RAW is on Mondays and SmackDown on Fridays. Check Shows to see when you fight."],
+     ["Vote","Open Match Centre, pick a side before the deadline and confirm."],
+     ["See who won","When voting closes, the result and percentages appear."]
+    ].forEach(function(x, i){ var p = card((i+1)+". "+x[0]); p.classList.add("twz-step"); p.appendChild(el("p",null,x[1])); });
+    lines(card("Voting rules"), ["Your account must be at least 24 hours old.",
+      "One vote per match, and you cannot change it.",
+      "You cannot vote in your own match.",
+      "Vote counts stay hidden until voting closes.",
+      "A tie, or fewer than 5 votes, means no contest. The champion keeps the title."]);
+    lines(card("Titles and rankings"), ["There are 5 titles: World Heavyweight, Universal Heavyweight, Intercontinental, Free Television and Tag Team.",
+      "Points: win 3, title win 10, title defence 5, each active week 1.",
+      "More votes don't give more points. Winning does."]);
+    var go = el("div","twz-row"); root.appendChild(go); link(go,"#twz","Start playing");
+  }
+
   function signedOut(mine){
     var closed = function(){ if(mine===run) soon("It is not open yet. Staff can sign in to preview it.", true); };
     fetch(SUPABASE_URL+"/rest/v1/rpc/twz_is_open", {method:"POST", headers:{"apikey":SUPABASE_KEY, "Content-Type":"application/json"}, body:"{}"})
@@ -424,6 +454,7 @@
 
   function show(){
     var mine = ++run;
+    if(location.hash==="#twz-how") return howTo();
     if(!readSession()) return signedOut(mine);
     header("Loading...");
     pmRpc("twz_me").then(function(me){
