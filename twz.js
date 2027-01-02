@@ -20,7 +20,7 @@
     no_superstar:"Superstar not found.", raw_monday:"RAW must be on a Monday.", smackdown_friday:"SmackDown must be on a Friday.",
     not_eligible:"A booked superstar is not on this brand, has no brand, or is unavailable.", bad_match:"Pick the right number of different superstars for this match type.",
     bad_show:"Check the title (3 to 80 characters), date and announcement.", drafts_only:"Only drafts can be deleted. Unpublish it first.",
-    remove_matches_first:"Remove the matches before changing the show type.", no_show:"Show not found.", no_match:"Match not found.", wrong_title_type:"The tag title needs a tag match; other titles need a non-tag match.",
+    remove_matches_first:"Remove the matches before changing the show type.", no_show:"Show not found.", no_match:"Match not found.", bad_media:"That file could not be used. Upload it again.", wrong_title_type:"The tag title needs a tag match; other titles need a non-tag match.",
     title_already_booked:"That title already has a match waiting for a result.", not_a_team:"Both sides of a tag title match must be registered tag teams.",
     champion_missing:"The current champion must be in this match.", no_champion:"That title is already vacant.", bad_team:"Pick two different superstars and a name of 3 to 40 characters.",
     team_taken:"That team name is taken, or a superstar is already in a team.", later_title_match:"This title has moved on, so the vote cannot be re-run. You can void it.", account_too_new:"Your account must be 24 hours old before you can vote.",
@@ -445,5 +445,6 @@
     });
   }
   window.TWZ = {show:show};
+  var media = document.createElement("script"); media.src = "twz-media.js?v=1"; document.head.appendChild(media);
   if((location.hash||"").indexOf("#twz")===0) show();
 })();
