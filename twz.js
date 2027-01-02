@@ -19,7 +19,10 @@
     no_superstar:"Superstar not found.", raw_monday:"RAW must be on a Monday.", smackdown_friday:"SmackDown must be on a Friday.",
     not_eligible:"A booked superstar is not on this brand, has no brand, or is unavailable.", bad_match:"Pick the right number of different superstars for this match type.",
     bad_show:"Check the title (3 to 80 characters), date and announcement.", drafts_only:"Only drafts can be deleted. Unpublish it first.",
-    remove_matches_first:"Remove the matches before changing the show type.", no_show:"Show not found.", no_match:"Match not found.", account_too_new:"Your account must be 24 hours old before you can vote.",
+    remove_matches_first:"Remove the matches before changing the show type.", no_show:"Show not found.", no_match:"Match not found.", wrong_title_type:"The tag title needs a tag match; other titles need a non-tag match.",
+    title_already_booked:"That title already has a match waiting for a result.", not_a_team:"Both sides of a tag title match must be registered tag teams.",
+    champion_missing:"The current champion must be in this match.", no_champion:"That title is already vacant.", bad_team:"Pick two different superstars and a name of 3 to 40 characters.",
+    team_taken:"That team name is taken, or a superstar is already in a team.", later_title_match:"This title has moved on, so the vote cannot be re-run. You can void it.", account_too_new:"Your account must be 24 hours old before you can vote.",
     voting_closed:"Voting has closed.", own_match:"You cannot vote in your own match.", already_voted:"You have already voted in this match.",
     voting_started:"Voting has started, so this can no longer be changed.", deadline_passed:"The voting deadline must be in the future.", bad_upload:"The picture did not upload. You may have reached the upload limit."};
 
@@ -108,8 +111,15 @@
     link(row,"#twz-matches","Match Centre","ghost");
     link(row,"#twz-roster","Roster","ghost");
     link(row,"#twz-shows","Shows","ghost");
+    link(row,"#twz-titles","Championships","ghost");
+    link(row,"#twz-rankings","Rankings","ghost");
     if(me.role) link(row,"#twz-admin","Admin dashboard","ghost");
-    var mine = run, next = panel(); next.appendChild(el("h2",null,"Next shows"));
+    var mine = run, champs = panel(); champs.appendChild(el("h2",null,"Champions"));
+    pmRpc("twz_titles_state").then(function(list){
+      if(mine!==run) return;
+      list.forEach(function(t){ var d = el("div","twz-item",t.champion ? holders(t.champion.holders) : "Vacant"); d.appendChild(el("small",null,t.name)); champs.appendChild(d); });
+    }).catch(function(e){ if(mine===run) champs.appendChild(el("p",null,say(e))); });
+    var next = panel(); next.appendChild(el("h2",null,"Next shows"));
     pmRpc("twz_show_list").then(function(list){
       if(mine!==run) return;
       var soonest = list.filter(function(x){ return x.status==="published" && upcoming(x); }).reverse().slice(0,3);
@@ -142,7 +152,7 @@
 
   /* vote=true shows voting buttons and results; the dashboard passes nothing and gets the card plus status */
   function matchRow(parent, m, vote){
-    var d = el("div","twz-item"); d.appendChild(el("small",null,TYPES[m.type]+(m.note?" · "+m.note:"")));
+    var d = el("div","twz-item"); if(m.title_name) d.appendChild(el("p","twz-win",m.title_name)); d.appendChild(el("small",null,TYPES[m.type]+(m.note?" · "+m.note:"")));
     var stars = m.stars || [];
     stars.forEach(function(w, i){
       if(i) d.appendChild(el("span","twz-vs", w.side===stars[i-1].side ? "&" : "vs"));
@@ -181,6 +191,54 @@
     }
     parent.appendChild(d);
     return d;
+  }
+
+  function holders(list){ return list.map(function(w){ return w.ring_name; }).join(" & "); }
+  function day(t){ return new Date(t).toLocaleDateString("en-GB",{timeZone:"Africa/Lagos", day:"numeric", month:"short", year:"numeric"}); }
+
+  function titles(mine){
+    header("Championships"); back();
+    var wait = panel(); wait.textContent = "Loading...";
+    pmRpc("twz_titles_state").then(function(list){
+      if(mine!==run) return;
+      wait.remove();
+      list.forEach(function(t){
+        var p = panel(), c = t.champion;
+        if(t.art_path){ var i = art(t.art_path, t.name); i.className = "twz-poster"; p.appendChild(i); }
+        p.appendChild(el("h2",null,t.name));
+        p.appendChild(el("p","twz-win", c ? "Champion: "+holders(c.holders) : "Vacant"));
+        if(c) p.appendChild(el("p","twz-sub","Since "+day(c.since)+" · "+c.defences+(c.defences===1?" successful defence":" successful defences")));
+        if(t.next){ var n = el("div","twz-item",(c?"Challenger: ":"Competing for the title: ")+holders(t.next.challengers)); var a = el("a",null,t.next.title); a.href = "#twz-show-"+t.next.show_id; var sm = el("small"); sm.appendChild(a); n.appendChild(sm); p.appendChild(n); }
+        t.history.forEach(function(r){
+          var d = el("div","twz-item",holders(r.holders));
+          d.appendChild(el("small",null,day(r.won_at)+" to "+(r.lost_at ? day(r.lost_at)+(r.ended==="vacated"?" (vacated)":"") : "now")+" · defences: "+r.defences)); p.appendChild(d);
+        });
+        t.vacancies.forEach(function(v){ p.appendChild(el("small","twz-sub","Vacated by staff on "+day(v.at)+": "+v.reason)); });
+      });
+    }).catch(function(e){ if(mine===run) wait.textContent = say(e); });
+  }
+
+  function rankings(mine){
+    header("Rankings"); back();
+    var row = el("div","twz-row"), p = panel(); root.insertBefore(row, p); p.textContent = "Loading...";
+    pmRpc("twz_rankings").then(function(r){
+      if(mine!==run) return;
+      function draw(which){
+        p.textContent = "";
+        var list = which==="teams" ? r.teams : r.stars.filter(function(x){
+          return which==="overall" || (which==="contenders" ? !x.champion : x.brand===which); });
+        if(!list.length) p.appendChild(el("p",null,"No ranked results yet."));
+        list.forEach(function(x, i){
+          var d = el("div","twz-item"), a = el(x.id?"a":"span",null,(i+1)+". "+(x.ring_name||x.name)); if(x.id) a.href = "#twz-star-"+x.id;
+          d.appendChild(a); d.appendChild(el("small",null,x.points+" points · "+x.wins+(x.wins===1?" win":" wins")+(x.champion?" · Champion":""))); p.appendChild(d);
+        });
+        p.appendChild(el("p","twz-sub","Win 3 · title win 10 · title defence 5 · each active week 1. Vote totals don't count."));
+      }
+      [["overall","Overall"],["raw","RAW"],["smackdown","SmackDown"],["contenders","Contenders"],["teams","Tag teams"]].forEach(function(o){
+        var b = el("button","btn ghost",o[1]); b.type = "button"; b.onclick = function(){ draw(o[0]); }; row.appendChild(b);
+      });
+      draw("overall");
+    }).catch(function(e){ if(mine===run) p.textContent = say(e); });
   }
 
   function matchCentre(mine){
@@ -260,7 +318,18 @@
     pmRpc("twz_roster").then(function(list){
       if(mine!==run) return;
       var s = list.filter(function(x){ return x.id===id; })[0];
-      if(s) card(s); else panel().textContent = "Superstar not found.";
+      if(!s) return void (panel().textContent = "Superstar not found.");
+      card(s);
+      var p = panel(); p.appendChild(el("h2",null,"Championships"));
+      pmRpc("twz_titles_state").then(function(all){
+        if(mine!==run) return;
+        var any = false;
+        all.forEach(function(t){ t.history.forEach(function(r){
+          if(!r.holders.some(function(w){ return w.id===id; })) return;
+          any = true; var d = el("div","twz-item",t.name); d.appendChild(el("small",null,(r.lost_at ? "Former champion, from " : "Current champion, since ")+day(r.won_at)+" · defences: "+r.defences)); p.appendChild(d);
+        }); });
+        if(!any) p.appendChild(el("p",null,"No championships yet."));
+      }).catch(function(e){ if(mine===run) p.appendChild(el("p",null,say(e))); });
     }).catch(function(e){ if(mine===run) panel().textContent = say(e); });
   }
 
@@ -322,6 +391,8 @@
       if(h==="twz-admin" && me.role) return admin(me);
       if(h==="twz-shows") return shows(mine);
       if(h==="twz-matches") return matchCentre(mine);
+      if(h==="twz-titles") return titles(mine);
+      if(h==="twz-rankings") return rankings(mine);
       if(h.indexOf("twz-show-")===0) return showPage(mine, h.slice(9));
       if(h==="twz-roster") return roster(mine);
       if(h.indexOf("twz-star-")===0) return profile(mine, h.slice(9));
