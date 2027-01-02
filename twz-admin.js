@@ -17,6 +17,7 @@ window.TWZAdmin = function(root, me, ui){
   function button(p, text, fn){ var b = el("button","btn ghost",text); b.type = "button"; b.onclick = fn; p.appendChild(b); }
 
   if(manager) shows();
+  if(boss) titlesAndTeams();
   if(mod) pictures();
 
   function pictures(){
@@ -159,9 +160,35 @@ window.TWZAdmin = function(root, me, ui){
     form.onsubmit = function(ev){ ev.preventDefault(); done(date.value+":00+01:00"); };
   }
 
+  var TITLES = [["world","World Heavyweight","single"],["universal","Universal Heavyweight","single"],["intercontinental","Intercontinental","single"],["tag","Tag Team","tag"],["television","Free Television","single"]];
+
+  function titlesAndTeams(){
+    var box = section("Championships");
+    load(box, "twz_titles_state", function(t){
+      var d = item(box, t.name, t.champion ? "Champion: "+t.champion.holders.map(function(w){ return w.ring_name; }).join(" & ") : "Vacant");
+      var row = el("div","twz-row"), file = el("input"); file.type = "file"; file.accept = "image/*"; file.setAttribute("aria-label","Artwork for "+t.name);
+      row.appendChild(el("label",null,"Belt artwork")); row.appendChild(file); d.appendChild(row);
+      file.onchange = function(){ if(!file.files[0]) return; ui.upload(file.files[0]).then(function(p){ act("twz_set_title_art",{p_title:t.id, p_path:p}); }).catch(function(e){ window.alert(ui.say(e)); }); };
+      if(t.champion) button(row, "Vacate title", function(){ var why = reason(); if(why!==null) act("twz_vacate_title",{p_title:t.id, p_reason:why}); });
+    });
+    var teams = section("Tag teams"), form = el("form","twz-row"), name = el("input"), a = choice([["","First superstar"]],"First superstar"), b = choice([["","Second superstar"]],"Second superstar"), save = el("button","btn","Create team");
+    name.placeholder = "Team name"; name.maxLength = 40; name.required = true;
+    [name,a,b,save].forEach(function(n){ form.appendChild(n); }); teams.appendChild(form);
+    pmRpc("twz_roster").then(function(list){ list.forEach(function(w){ [a,b].forEach(function(s){ var o = el("option",null,w.ring_name); o.value = w.id; s.appendChild(o); }); }); })
+      .catch(function(e){ item(teams, ui.say(e)); });
+    form.onsubmit = function(ev){ ev.preventDefault(); act("twz_create_team",{p_name:name.value, p_a:a.value||null, p_b:b.value||null}); };
+    load(teams, "twz_team_list", function(x){
+      var d = item(teams, x.name, x.members.map(function(w){ return w.ring_name; }).join(" & "));
+      button(d, "Disband", function(){ var why = reason(); if(why!==null) act("twz_disband_team",{p_id:x.id, p_reason:why}); });
+    });
+  }
+
   function matchTools(d, x, m){
     var row = el("div","twz-row"); d.appendChild(row);
     if(!m.result){
+      var t = choice([["","Not a title match"]].concat(TITLES.filter(function(o){ return (o[2]==="tag")===(m.type==="tag"); })), "Championship");
+      t.value = m.title_id||""; row.appendChild(t);
+      t.onchange = function(){ pmRpc("twz_set_match_title",{p_match:m.id, p_title:t.value}).then(ui.reload).catch(function(e){ t.value = m.title_id||""; window.alert(ui.say(e)); }); };
       button(row, "Set deadline", function(){ askDate(d, "Voting closes (Lagos)", function(t){ act("twz_set_deadline",{p_match:m.id, p_closes:t}); }); });
       button(row, "Remove match", function(){ if(window.confirm("Remove this match?")) act("twz_remove_match",{p_id:m.id}); });
     }
