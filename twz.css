@@ -80,3 +80,7 @@
 .twz-list{margin:10px 0 0;padding-left:20px}.twz-list li{margin:6px 0}
 #v-twz .twz-step h2{font-size:24px}
 .twz-belt-art{display:block;width:100%;height:130px;object-fit:contain;margin-bottom:8px}
+.twz-help{border:1px solid var(--line);border-radius:12px;padding:0 14px;margin-top:8px}
+.twz-help summary{cursor:pointer;font-weight:700;padding:13px 0}
+.twz-help[open]{border-color:var(--gold)}
+.twz-help .twz-list{margin:0 0 14px}
