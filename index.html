@@ -2464,8 +2464,8 @@ function showTwz(){
   if(window.TWZ){ window.TWZ.show(); return; }
   if(twzLoading) return;
   twzLoading = true;
-  var css = document.createElement("link"); css.rel = "stylesheet"; css.href = "twz.css?v=2"; document.head.appendChild(css);
-  var js = document.createElement("script"); js.src = "twz.js?v=2";
+  var css = document.createElement("link"); css.rel = "stylesheet"; css.href = "twz.css?v=3"; document.head.appendChild(css);
+  var js = document.createElement("script"); js.src = "twz.js?v=3";
   js.onerror = function(){ twzLoading = false; js.remove(); $("v-twz").textContent = "TWZ could not load. Check your connection and try again."; };
   document.head.appendChild(js);
 }
@@ -6362,5 +6362,7 @@ route();
 <script src="wb-icons.js?v=1" defer></script>
 <script src="wb-xmas.js?v=1" defer></script>
 <script src="wb-newyear.js?v=1" defer></script>
+<link rel="stylesheet" href="twz-drop.css?v=1">
+<script src="twz-drop.js?v=1"></script>
 </body>
 </html>
