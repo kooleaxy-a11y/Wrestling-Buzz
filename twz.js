@@ -35,7 +35,7 @@
   function panel(){ var p = el("div","card"); root.appendChild(p); return p; }
   function header(text){
     root.textContent = "";
-    var wrap = el("div"), h = el("h1","twz-head","TWZ "); h.appendChild(el("b",null,"The Wrestling Zone"));
+    var wrap = el("div","twz-hero"), h = el("h1","twz-head"); h.appendChild(el("span","twz-logo","TWZ")); h.appendChild(document.createTextNode(" ")); h.appendChild(el("b",null,"The Wrestling Zone"));
     wrap.appendChild(h); wrap.appendChild(el("p","twz-sub",text)); root.appendChild(wrap);
   }
   function link(parent, href, text, cls){ var a = el("a","btn "+(cls||""),text); a.href = href; parent.appendChild(a); return a; }
@@ -99,6 +99,7 @@
 
   function home(me){
     header("RAW on Mondays. SmackDown on Fridays.");
+    root.firstChild.classList.add("twz-main");
     var p = panel();
     if(me.role) p.appendChild(el("p",null,"Staff preview · your role: "+me.role.replace("_"," ")+(me.launched?"":" · hidden from players")));
     if(me.suspended) p.appendChild(el("p",null,"Your TWZ membership is suspended."));
@@ -109,17 +110,19 @@
       b.onclick = function(){ b.disabled = true;
         pmRpc("twz_join").then(show).catch(function(e){ b.disabled = false; msg.textContent = say(e); }); };
     } else if(!me.suspended) link(row,"#twz-me","My Superstar");
-    link(row,"#twz-matches","Match Centre","ghost");
-    link(row,"#twz-roster","Roster","ghost");
-    link(row,"#twz-shows","Shows","ghost");
-    link(row,"#twz-titles","Championships","ghost");
-    link(row,"#twz-rankings","Rankings","ghost");
-    if(me.role) link(row,"#twz-admin","Admin dashboard","ghost");
+    var tiles = el("div","twz-tiles"); root.appendChild(tiles);
+    function tile(href, name, sub, cls){ var a = el("a","twz-tile "+(cls||"")); a.href = href; a.appendChild(el("b",null,name)); a.appendChild(el("small",null,sub)); tiles.appendChild(a); }
+    tile("#twz-matches","Match Centre","Vote and decide who wins","twz-hot");
+    tile("#twz-roster","Roster","Meet the superstars");
+    tile("#twz-shows","Shows","RAW, SmackDown and events");
+    tile("#twz-titles","Championships","Who holds the gold","twz-belt");
+    tile("#twz-rankings","Rankings","Climb to number one");
+    if(me.role) tile("#twz-admin","Admin dashboard","Run the show");
     var mine = run, forYou = panel(); forYou.hidden = true;
-    var champs = panel(); champs.appendChild(el("h2",null,"Champions"));
+    var champs = panel(); champs.appendChild(el("h2",null,"Champions")); var belts = el("div","twz-belts"); champs.appendChild(belts);
     pmRpc("twz_titles_state").then(function(list){
       if(mine!==run) return;
-      list.forEach(function(t){ var d = el("div","twz-item",t.champion ? holders(t.champion.holders) : "Vacant"); d.appendChild(el("small",null,t.name)); champs.appendChild(d); });
+      list.forEach(function(t){ var d = el("div","twz-item twz-plate"+(t.champion?"":" twz-vacant"),t.champion ? holders(t.champion.holders) : "Vacant"); d.appendChild(el("small",null,t.name)); belts.appendChild(d); });
     }).catch(function(e){ if(mine===run) champs.appendChild(el("p",null,say(e))); });
     var next = panel(); next.appendChild(el("h2",null,"Next shows"));
     pmRpc("twz_show_list").then(function(list){
@@ -177,11 +180,11 @@
   }
 
   function matchRow(parent, m, vote){
-    var d = el("div","twz-item"); if(m.title_name) d.appendChild(el("p","twz-win",m.title_name)); d.appendChild(el("small",null,TYPES[m.type]+(m.note?" · "+m.note:"")));
-    var stars = m.stars || [];
+    var d = el("div","twz-item twz-match"+(m.title_name?" twz-title-match":"")); if(m.title_name) d.appendChild(el("p","twz-win",m.title_name)); d.appendChild(el("small",null,TYPES[m.type]+(m.note?" · "+m.note:"")));
+    var stars = m.stars || [], face = el("div","twz-faceoff"); d.appendChild(face);
     stars.forEach(function(w, i){
-      if(i) d.appendChild(el("span","twz-vs", w.side===stars[i-1].side ? "&" : "vs"));
-      var a = el("a",null,w.ring_name); a.href = "#twz-star-"+w.id; d.appendChild(a);
+      if(i) face.appendChild(el("span","twz-vs", w.side===stars[i-1].side ? "&" : "vs"));
+      var a = el("a",null,w.ring_name); a.href = "#twz-star-"+w.id; face.appendChild(a);
     });
     var sides = stars.map(function(w){ return w.side; }).filter(function(x,i,all){ return all.indexOf(x)===i; });
     if(m.open) d.appendChild(el("small",null,"Voting closes "+when(m.closes_at)));
