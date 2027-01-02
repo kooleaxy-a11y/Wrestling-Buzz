@@ -86,7 +86,7 @@ window.TWZAdmin = function(root, me, ui){
 
   var log = section("Audit log (latest 100)");
   load(log, "twz_audit_list", function(a){
-    item(log, a.action.replace(/_/g," "), when(a.created_at)+" · "+(a.actor_email||"setup")+(a.detail.reason?" · "+a.detail.reason:""));
+    item(log, a.action.replace(/_/g," "), when(a.created_at)+" · "+(a.actor_email||"system")+(a.detail.reason?" · "+a.detail.reason:""));
   });
 
   /* shows and match cards */
@@ -150,11 +150,31 @@ window.TWZAdmin = function(root, me, ui){
     };
   }
 
+  /* asks for a Lagos date and time, then calls done with it */
+  function askDate(parent, label, done){
+    if(parent.querySelector("form")) return;
+    var form = el("form","twz-row"), date = el("input"), save = el("button","btn","Save");
+    date.type = "datetime-local"; date.required = true; date.setAttribute("aria-label",label);
+    form.appendChild(el("label",null,label)); form.appendChild(date); form.appendChild(save); parent.appendChild(form);
+    form.onsubmit = function(ev){ ev.preventDefault(); done(date.value+":00+01:00"); };
+  }
+
+  function matchTools(d, x, m){
+    var row = el("div","twz-row"); d.appendChild(row);
+    if(!m.result){
+      button(row, "Set deadline", function(){ askDate(d, "Voting closes (Lagos)", function(t){ act("twz_set_deadline",{p_match:m.id, p_closes:t}); }); });
+      button(row, "Remove match", function(){ if(window.confirm("Remove this match?")) act("twz_remove_match",{p_id:m.id}); });
+    }
+    if(!boss || x.status!=="published") return;
+    if(m.result!=="void") button(row, "Void", function(){ var why = reason(); if(why!==null) act("twz_correct_result",{p_match:m.id, p_action:"void", p_reason:why}); });
+    if(m.result) button(row, "Re-run vote", function(){
+      askDate(d, "New voting deadline (Lagos)", function(t){ var why = reason(); if(why!==null) act("twz_correct_result",{p_match:m.id, p_action:"rerun", p_reason:why, p_closes:t}); });
+    });
+  }
+
   function showItem(box, x, roster){
     var d = item(box, x.title, ui.kinds[x.kind]+" · "+ui.when(x.starts_at)+" · "+(x.status==="draft"?"DRAFT":"Published"));
-    x.matches.forEach(function(m){
-      button(ui.matchRow(d, m), "Remove match", function(){ if(window.confirm("Remove this match?")) act("twz_remove_match",{p_id:m.id}); });
-    });
+    x.matches.forEach(function(m){ matchTools(ui.matchRow(d, m), x, m); });
     var row = el("div","twz-row"); d.appendChild(row);
     button(row, x.status==="draft"?"Publish":"Unpublish", function(){ act("twz_publish_show",{p_id:x.id, p_publish:x.status==="draft"}); });
     button(row, "Edit show", function(){ if(!d.querySelector("form[data-edit]")) showForm(d, x).setAttribute("data-edit",""); });
