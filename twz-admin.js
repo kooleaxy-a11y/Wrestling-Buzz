@@ -2,6 +2,7 @@
 window.TWZAdmin = function(root, me, ui){
   var boss = me.role==="owner" || me.role==="admin";
   var manager = boss || me.role==="show_manager", mod = boss || me.role==="moderator";
+  var TITLES = [["world","World Heavyweight","single"],["universal","Universal Heavyweight","single"],["intercontinental","Intercontinental","single"],["tag","Tag Team","tag"],["television","Free Television","single"]];
   ui.header("Admin dashboard");
   var back = el("a","btn ghost","Back to TWZ"); back.href = "#twz"; root.appendChild(back);
 
@@ -233,7 +234,6 @@ window.TWZAdmin = function(root, me, ui){
     form.onsubmit = function(ev){ ev.preventDefault(); done(date.value+":00+01:00"); };
   }
 
-  var TITLES = [["world","World Heavyweight","single"],["universal","Universal Heavyweight","single"],["intercontinental","Intercontinental","single"],["tag","Tag Team","tag"],["television","Free Television","single"]];
 
   function titlesAndTeams(){
     var box = section("Championships");
