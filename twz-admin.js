@@ -16,9 +16,18 @@ window.TWZAdmin = function(root, me, ui){
   function act(fn, body){ pmRpc(fn, body).then(ui.reload).catch(function(e){ window.alert(ui.say(e)); }); }
   function button(p, text, fn){ var b = el("button","btn ghost",text); b.type = "button"; b.onclick = fn; p.appendChild(b); }
 
+  if(me.role==="owner") opening();
   if(manager) shows();
   if(boss) titlesAndTeams();
   if(mod) pictures();
+
+  function opening(){
+    var box = section("Players");
+    box.appendChild(el("p",null, me.launched ? "TWZ is open to players." : "TWZ is hidden from players."));
+    button(box, me.launched ? "Close TWZ to players" : "Open TWZ to players", function(){
+      if(window.confirm(me.launched ? "Close TWZ to players?" : "Open TWZ to every signed-in player?")) act("twz_set_open",{p_open:!me.launched});
+    });
+  }
 
   function pictures(){
     var queue = section("Pictures waiting for approval");
