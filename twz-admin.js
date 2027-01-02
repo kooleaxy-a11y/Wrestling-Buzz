@@ -18,7 +18,7 @@ window.TWZAdmin = function(root, me, ui){
 
   if(me.role==="owner") opening();
   if(manager) shows();
-  if(boss) titlesAndTeams();
+  if(boss){ mediaSettings(); titlesAndTeams(); }
   if(mod) pictures();
 
   function opening(){
@@ -27,6 +27,70 @@ window.TWZAdmin = function(root, me, ui){
     button(box, me.launched ? "Close TWZ to players" : "Open TWZ to players", function(){
       if(window.confirm(me.launched ? "Close TWZ to players?" : "Open TWZ to every signed-in player?")) act("twz_set_open",{p_open:!me.launched});
     });
+  }
+
+  /* intro video and theme music */
+  function mediaSettings(){
+    var intro = section("TWZ Intro"), music = section("TWZ Theme Music");
+    pmRpc("twz_media_admin").then(function(s){ mediaForm(intro, music, s); }).catch(function(e){ item(intro, ui.say(e)); item(music, ui.say(e)); });
+  }
+
+  /* checks type and size, then sends the file straight to storage with a progress figure */
+  function send(file, kind, progress){
+    var ext = (file.name.split(".").pop()||"").toLowerCase(), video = kind==="intro";
+    var types = video ? {mp4:"video/mp4"} : {mp3:"audio/mpeg", m4a:"audio/mp4"}, max = video ? 50 : 15;
+    if(!types[ext]) return Promise.reject(new Error(video ? "Use an MP4 video." : "Use an MP3 or M4A file."));
+    if(file.size > max*1048576) return Promise.reject(new Error("That file is over "+max+" MB."));
+    return getUserToken().then(function(tok){
+      return new Promise(function(ok, no){
+        var path = readSession().uid+"/"+kind+"-"+Date.now().toString(36)+"."+ext, x = new XMLHttpRequest();
+        x.open("POST", SUPABASE_URL+"/storage/v1/object/twz-media/"+path);
+        x.setRequestHeader("apikey", SUPABASE_KEY); x.setRequestHeader("Authorization","Bearer "+tok);
+        x.setRequestHeader("Content-Type", types[ext]); x.setRequestHeader("cache-control","max-age=31536000");
+        x.upload.onprogress = function(e){ if(e.lengthComputable) progress(Math.round(100*e.loaded/e.total)); };
+        x.onload = function(){ x.status<300 ? ok(path) : no(new Error("The upload was refused (error "+x.status+"). Check the file size limit in Supabase Storage.")); };
+        x.onerror = function(){ no(new Error("The upload failed. Check your connection.")); };
+        x.send(file);
+      });
+    });
+  }
+
+  function remove(path){
+    return getUserToken().then(function(tok){ return fetch(SUPABASE_URL+"/storage/v1/object/twz-media/"+path, {method:"DELETE", headers:{"apikey":SUPABASE_KEY, "Authorization":"Bearer "+tok}}); }).catch(function(){});
+  }
+
+  function mediaForm(intro, music, s){
+    function build(box, kind){
+      var path = s[kind+"_path"], form = el("form","twz-row"), file = el("input"), on = el("input"), save = el("button","btn","Save"), msg = el("p","msg");
+      var player = el(kind==="intro"?"video":"audio","twz-preview"); player.controls = true; player.preload = "metadata"; player.setAttribute("playsinline",""); player.setAttribute("data-twz","1");
+      player.onplay = function(){ if(window.TWZMedia) window.TWZMedia.preview(true); };
+      player.onpause = player.onended = function(){ if(window.TWZMedia) window.TWZMedia.preview(false); };
+      item(box, path ? "Current file: "+path.split("/").pop()+(s[kind+"_on"]?" (ON)":" (OFF)") : "No file uploaded yet.");
+      if(path) player.src = window.TWZMedia.url(path); else player.hidden = true;
+      box.appendChild(player);
+      file.type = "file"; file.accept = kind==="intro" ? "video/mp4,.mp4" : "audio/mpeg,audio/mp4,.mp3,.m4a";
+      file.onchange = function(){ if(file.files[0]){ player.src = URL.createObjectURL(file.files[0]); player.hidden = false; } };
+      form.appendChild(el("label",null, (path?"Replace ":"Upload ")+(kind==="intro"?"video (MP4, up to 50 MB)":"music (MP3 or M4A, up to 15 MB)"))); form.appendChild(file);
+      function check(box2, text, value){ var l = el("label"); box2.type = "checkbox"; box2.checked = value; box2.style.flex = "0 0 auto"; l.appendChild(box2); l.appendChild(document.createTextNode(" "+text)); form.appendChild(l); }
+      check(on, kind==="intro" ? "Intro enabled" : "Theme music enabled", path ? s[kind+"_on"] : true);
+      var extra = el("input");
+      if(kind==="intro") check(extra, "Play the video's own sound", s.intro_sound);
+      else { extra.type = "range"; extra.min = 0; extra.max = 100; extra.value = s.theme_volume; form.appendChild(el("label",null,"Starting volume")); form.appendChild(extra); extra.setAttribute("aria-label","Starting volume");
+        extra.oninput = function(){ player.volume = extra.value/100; }; player.volume = extra.value/100; }
+      form.appendChild(save); form.appendChild(msg); box.appendChild(form);
+      form.onsubmit = function(ev){
+        ev.preventDefault(); save.disabled = true; msg.textContent = "Saving...";
+        var f = file.files[0], old = s[kind+"_path"];
+        (f ? send(f, kind, function(p){ msg.textContent = "Uploading "+p+"%"; }) : Promise.resolve(old)).then(function(p){
+          var n = {p_intro:s.intro_path, p_intro_on:s.intro_on, p_intro_sound:s.intro_sound, p_theme:s.theme_path, p_theme_on:s.theme_on, p_volume:s.theme_volume};
+          n["p_"+kind] = p; n["p_"+kind+"_on"] = on.checked;
+          if(kind==="intro") n.p_intro_sound = extra.checked; else n.p_volume = +extra.value;
+          return pmRpc("twz_save_media", n).then(function(){ if(old && old!==p) remove(old); });
+        }).then(function(){ player.pause(); ui.reload(); })
+          .catch(function(e){ save.disabled = false; msg.textContent = /^(Use|That file is|The upload)/.test(e.message) ? e.message : ui.say(e); });
+      };
+    }
+    build(intro, "intro"); build(music, "theme");
   }
 
   function pictures(){
