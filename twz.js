@@ -101,6 +101,7 @@
   function home(me){
     header("RAW on Mondays. SmackDown on Fridays.");
     root.firstChild.classList.add("twz-main");
+    sparks(root.firstChild);
     var p = panel();
     if(me.role) p.appendChild(el("p",null,"Staff preview · your role: "+me.role.replace("_"," ")+(me.launched?"":" · hidden from players")));
     if(me.suspended) p.appendChild(el("p",null,"Your TWZ membership is suspended."));
@@ -442,6 +443,15 @@
     var go = el("div","twz-row"); root.appendChild(go); link(go,"#twz","Start playing");
   }
 
+  /* gold sparks rising behind the TWZ logo */
+  function sparks(box){
+    for(var i=0;i<16;i++){
+      var s = el("i","twz-spark"); s.setAttribute("aria-hidden","true");
+      s.style.left = (3+Math.random()*94)+"%"; s.style.animationDuration = (2.2+Math.random()*2.6)+"s"; s.style.animationDelay = (-Math.random()*4)+"s";
+      box.appendChild(s);
+    }
+  }
+
   function signedOut(mine){
     var closed = function(){ if(mine===run) soon("It is not open yet. Staff can sign in to preview it.", true); };
     fetch(SUPABASE_URL+"/rest/v1/rpc/twz_is_open", {method:"POST", headers:{"apikey":SUPABASE_KEY, "Content-Type":"application/json"}, body:"{}"})
@@ -454,6 +464,7 @@
 
   function show(){
     var mine = ++run;
+    root.classList.toggle("twz-fx", location.hash!=="#twz-admin");   /* the dashboard stays still */
     if(location.hash==="#twz-how") return howTo();
     if(!readSession()) return signedOut(mine);
     header("Loading...");
