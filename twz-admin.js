@@ -17,10 +17,77 @@ window.TWZAdmin = function(root, me, ui){
   function act(fn, body){ pmRpc(fn, body).then(ui.reload).catch(function(e){ window.alert(ui.say(e)); }); }
   function button(p, text, fn){ var b = el("button","btn ghost",text); b.type = "button"; b.onclick = fn; p.appendChild(b); }
 
+  guide();
   if(me.role==="owner") opening();
   if(manager) shows();
   if(boss){ mediaSettings(); titlesAndTeams(); }
   if(mod) pictures();
+
+  /* staff tutorial: each person sees only the topics for the jobs their role can do */
+  function guide(){
+    var box = section("Staff guide");
+    box.appendChild(el("p",null,"Tap a topic to open it."));
+    function topic(allowed, title, lines){
+      if(!allowed) return;
+      var d = el("details","twz-help"), list = el("ol","twz-list");
+      d.appendChild(el("summary",null,title)); lines.forEach(function(x){ list.appendChild(el("li",null,x)); }); d.appendChild(list); box.appendChild(d);
+    }
+    topic(true, "Start here: your role", [
+      "Owner: everything, including opening TWZ and appointing administrators.",
+      "Administrator: everything except opening or closing TWZ and appointing administrators.",
+      "Show manager: shows and match cards.",
+      "Moderator: superstar pictures and members.",
+      "When the dashboard asks for a reason, write at least 3 characters. Staff actions are recorded in the audit log."]);
+    topic(manager, "Weekly routine", [
+      "Create the RAW show (a Monday) and the SmackDown show (a Friday). Times are Lagos time.",
+      "Book the matches while each show is still a draft.",
+      "Check title matches and voting deadlines, then publish well before the show starts. Publishing opens voting.",
+      "Share matches on WhatsApp so people vote.",
+      "After voting closes, open TWZ and check the results."]);
+    topic(manager, "Create and publish a show", [
+      "Under Shows, tap New show. Choose the type, title, date and time. The announcement and poster are optional.",
+      "Tap Save draft. Players cannot see drafts.",
+      "Tap Book a match for each match, then tap Publish.",
+      "Only a draft can be deleted. A show cannot be unpublished once anyone has voted."]);
+    topic(manager, "Book matches", [
+      "Only superstars with a brand can be booked. RAW and SmackDown take their own brand; special events take both.",
+      "Choose the match type and a different superstar in every box, then tap Add match.",
+      "Tag matches: the first two are one team and the last two the other.",
+      "Royal Rumble takes 3 to 30 entrants. Elimination Chamber takes exactly 6.",
+      "Voting closes when the show starts, unless you tap Set deadline. A match cannot be removed or its deadline changed once it has votes."]);
+    topic(manager, "Title matches", [
+      "Choose the title on the match card before anyone votes.",
+      "If the title has a champion, the champion must be in the match.",
+      "A title can have only one match waiting for a result.",
+      "The Tag Team title needs a tag match between two registered tag teams."]);
+    topic(manager, "Results", [
+      "Results are counted automatically. Nobody types in a winner.",
+      "A tie or fewer than 5 votes is a no contest, and the champion keeps the title."]);
+    topic(boss, "Fix a wrong result", [
+      "Void cancels the match result. Re-run vote opens a new round with a new deadline.",
+      "Both need a reason, and players can see that staff made a correction.",
+      "A title match cannot be re-run after a later match for that title has been booked or decided."]);
+    topic(boss, "Superstars, titles and tag teams", [
+      "Give every new superstar a brand under Superstars, or they cannot be booked.",
+      "Edit fixes a name or details. Retire removes a superstar from action; Restore brings them back.",
+      "Under Championships, choose a file to add belt artwork. Vacate title removes the current champion.",
+      "Under Tag teams, name the team, pick two superstars and tap Create team."]);
+    topic(mod, "Pictures and members", [
+      "Check each waiting picture. Approve it, or Reject it with a reason. Refuse anything rude, sexual or stolen.",
+      "Suspend stops a member from playing. Restore lets them back.",
+      "To suspend a staff member, their role has to be removed first."]);
+    topic(boss, "Intro video and theme music", [
+      "Choose a file, preview it, then tap Save.",
+      "Video: MP4 up to 50 MB. Music: MP3 or M4A up to 15 MB.",
+      "Untick enabled and Save to switch one off without deleting it.",
+      "Only upload video and music you have the right to use."]);
+    topic(boss, "Add or remove staff", [
+      "The person needs a Wrestling Buzz account with a confirmed email. Ask them to join TWZ too.",
+      "Under Staff, enter their email, pick a role, give a reason and tap Save role.",
+      "Pick Remove role to take access away. Only the owner can add or remove administrators."]);
+    topic(me.role==="owner", "Open or close TWZ", [
+      "Under Players, open TWZ when you are ready. Closing it hides TWZ from players; staff can still get in."]);
+  }
 
   function opening(){
     var box = section("Players");
